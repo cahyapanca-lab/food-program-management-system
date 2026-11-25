@@ -115,12 +115,13 @@ export default function RiwayatImplementasi({ aset, riwayat = KOSONG, editable =
             <b>{tgl(e.tanggal)}</b>
             <span>
               {e.program && <span className={`tag ${e.program}`}>{e.program}</span>}{' '}
-              <span className="m">{e.sumber === 'jadwal' ? 'dari Jadwal Aksi' : 'catatan manual'}</span>
+              <span className="m">{e.sumber === 'jadwal' ? 'laporan dari Jadwal Aksi' : 'catatan manual'}</span>
             </span>
           </div>
           <div className="m" style={{ marginTop: 4 }}>
             {[e.pm != null && `${fmt(e.pm)} penerima manfaat`, e.bantuan != null && `${fmt(e.bantuan)} ${e.satuan || ''}`.trim(), e.pelaksana && `Pelaksana: ${e.pelaksana}`, e.relawan && `Relawan: ${e.relawan}`, e.dana && `Dana: ${e.dana}`].filter(Boolean).join(' · ') || 'Tanpa rincian'}
           </div>
+          {e.story && <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}><b>Story implementasi</b><br />{e.story}</div>}
           {e.keterangan && <div style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{e.keterangan}</div>}
           {e.link && <div style={{ marginTop: 4 }}><a href={e.link} target="_blank" rel="noreferrer">📎 Buka link dokumentasi ↗</a></div>}
           {e.foto.length > 0 && <div className="thumbs">{e.foto.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`foto ${i + 1}`} loading="lazy" /></a>)}</div>}

@@ -23,6 +23,9 @@ export default function DetailAksi({ e, close }) {
     ['Relawan', (e.relawan || []).join(', ')],
     ['Kendala', [e.kendala_kategori, e.kendala_alasan].filter(Boolean).join(' - ')],
     ['Keterangan', e.keterangan],
+    ['Tersalurkan', e.jumlah_tersalur != null ? `${Number(e.jumlah_tersalur).toLocaleString('id-ID')} ${e.satuan || ''}` : ''],
+    ['Story implementasi', e.story_implementasi],
+    ['Link dokumentasi', e.link_dokumentasi ? <a href={e.link_dokumentasi} target="_blank" rel="noreferrer">📎 Buka link dokumentasi ↗</a> : ''],
   ].filter(([, v]) => v)
   return (
     <div className="modal" onClick={close}>
@@ -37,6 +40,7 @@ export default function DetailAksi({ e, close }) {
         <dl className="dl">
           {baris.map(([k, v]) => (<div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>))}
         </dl>
+        {(e.foto_dokumentasi || []).length > 0 && <div className="thumbs">{e.foto_dokumentasi.map((u, i) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`dokumentasi ${i + 1}`} loading="lazy" /></a>)}</div>}
         <PetaEmbed lat={e.latitude} lng={e.longitude} q={`${e.lokasi} ${e.kota || ''}`} />
       </div>
     </div>

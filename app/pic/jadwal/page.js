@@ -9,7 +9,8 @@ import { parseCoords } from '@/lib/maps'
 import ChipsInput from '@/components/ChipsInput'
 import TugasForm from '@/components/TugasForm'
 import { STATUS_TUGAS } from '@/lib/tugas'
-import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA } from '@/lib/util'
+import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA, compressImage } from '@/lib/util'
+import { uploadFoto } from '@/lib/storage'
 
 const KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
 
@@ -67,8 +68,22 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
   async function simpan() {
     if (!f.tanggal || !f.lokasi) return setErr('Isi tanggal dan lokasi')
     if (STATUS_KENDALA.includes(f.status_aksi) && !(f.kendala_alasan || '').trim()) return setErr('Isi alasan / kendala untuk status ini')
+    if (f.status_aksi === 'terlaksana') {
+      if (f.jumlah_tersalur === '' || f.jumlah_tersalur == null) return setErr('Laporan implementasi: isi jumlah yang tersalurkan')
+      if (!(f.relawan || []).length) return setErr('Laporan implementasi: isi relawan yang terlibat')
+      if (!(f.story_implementasi || '').trim()) return setErr('Laporan implementasi: tulis story implementasi')
+      if (!(f.foto_dokumentasi || []).length && !(f.link_dokumentasi || '').trim()) return setErr('Laporan implementasi: tambahkan minimal 1 foto atau link dokumentasi')
+      if ((f.link_dokumentasi || '').trim() && !/^https?:\/\//i.test(f.link_dokumentasi.trim())) return setErr('Link dokumentasi harus diawali http:// atau https://')
+    }
     const { id, ...rest } = f
     rest.selesai = rest.status_aksi === 'terlaksana'
+    if (rest.selesai) {
+      rest.story_implementasi = rest.story_implementasi.trim()
+      rest.link_dokumentasi = (rest.link_dokumentasi || '').trim() || null
+      rest.foto_dokumentasi = rest.foto_dokumentasi || []
+      rest.laporan_pada = rest.laporan_pada || new Date().toISOString()
+    }
+    if ('jumlah_tersalur' in rest) rest.jumlah_tersalur = rest.jumlah_tersalur === '' || rest.jumlah_tersalur == null ? null : Number(rest.jumlah_tersalur)
     rest.kendala_kategori = rest.kendala_kategori || null
     rest.kendala_alasan = (rest.kendala_alasan || '').trim() || null
     rest.relawan = rest.relawan || []
@@ -76,7 +91,7 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
     setBusy(true)
     const r = id ? await supabase.from('jadwal_aksi').update(rest).eq('id', id) : await supabase.from('jadwal_aksi').insert(rest)
     setBusy(false)
-    if (r.error) return setErr(r.error.message)
+    if (r.error) return setErr(/jumlah_tersalur|story_implementasi|foto_dokumentasi|link_dokumentasi|laporan_pada/.test(r.error.message) && /column|schema cache/.test(r.error.message) ? 'Kolom laporan implementasi belum ada di database. Jalankan migrasi_v14.sql di Supabase SQL Editor.' : r.error.message)
     reload(); close()
   }
   async function hapus() {
@@ -84,6 +99,30 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
     await supabase.from('jadwal_aksi').delete().eq('id', f.id)
     reload(); close()
   }
+  const terlaksana = f.status_aksi === 'terlaksana'
+  // pilih Terlaksana -> jumlah tersalur terisi otomatis dari jadwal (bisa diubah)
+  function ubahStatus(e) {
+    const v = e.target.value
+    setF((c) => ({ ...c, status_aksi: v, ...(v === 'terlaksana' && (c.jumlah_tersalur === '' || c.jumlah_tersalur == null) ? { jumlah_tersalur: c.jumlah_bantuan ?? '' } : {}) }))
+  }
+  async function tambahFoto(e) {
+    const files = [...e.target.files].slice(0, 10 - (f.foto_dokumentasi || []).length)
+    e.target.value = ''
+    if (!files.length) return
+    setBusy(true); setErr('')
+    try {
+      const urls = []
+      for (const file of files) urls.push(await uploadFoto('implementasi', await compressImage(file)))
+      setF((x) => ({ ...x, foto_dokumentasi: [...(x.foto_dokumentasi || []), ...urls] }))
+    } catch (er) { setErr('Gagal mengunggah foto: ' + er.message) }
+    setBusy(false)
+  }
+  const relawanUI = (
+    <>
+      <label>Relawan yang terlibat{terlaksana && <b className="err"> (wajib)</b>}</label>
+      <ChipsInput value={f.relawan || []} onChange={(v) => setF({ ...f, relawan: v })} saran={kenal} />
+    </>
+  )
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
       <h2>{f.id ? 'Ubah jadwal aksi' : 'Tambah jadwal aksi'}</h2>
@@ -99,7 +138,7 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
       <div className="f"><button type="button" className="sec" onClick={gps}>📍 Ambil titik lokasi saya</button>{f.titik_perkiraan && <span className="m">Titik perkiraan otomatis - periksa lalu simpan</span>}</div>
       <PetaEmbed lat={f.latitude} lng={f.longitude} q={`${f.lokasi || ''} ${f.kota || ''}`} />{inp('armada', 'Armada')}{inp('pic_driver', 'PIC / Driver')}{inp('keterangan', 'Keterangan')}
       <label>Status pelaksanaan
-        <select value={f.status_aksi || 'terjadwal'} onChange={set('status_aksi')}>
+        <select value={f.status_aksi || 'terjadwal'} onChange={ubahStatus}>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
@@ -111,8 +150,24 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
       <label>Alasan / kendala {STATUS_KENDALA.includes(f.status_aksi) && <b className="err">(wajib untuk status ini)</b>}
         <textarea rows={3} value={f.kendala_alasan ?? ''} onChange={set('kendala_alasan')} placeholder="Contoh: armada rusak sehingga distribusi mundur satu hari" />
       </label>
-      <label>Relawan yang terlibat</label>
-      <ChipsInput value={f.relawan || []} onChange={(v) => setF({ ...f, relawan: v })} saran={kenal} />
+      {!terlaksana && relawanUI}
+      {terlaksana && (
+        <div className="card" style={{ margin: '10px 0', borderColor: 'var(--a)' }}>
+          <h3 style={{ marginTop: 0 }}>Laporan implementasi <span className="m">(wajib untuk aksi terlaksana)</span></h3>
+          <label>Jumlah yang tersalurkan ({f.satuan || 'satuan'})<input type="number" min="0" step="any" value={f.jumlah_tersalur ?? ''} onChange={set('jumlah_tersalur')} /></label>
+          <div className="m" style={{ marginBottom: 8 }}>Terisi otomatis sesuai jadwal ({f.jumlah_bantuan || 0} {f.satuan}); ubah bila yang tersalur berbeda. {String(f.jumlah_tersalur ?? '') !== String(f.jumlah_bantuan ?? '') && <button type="button" className="sec" onClick={() => setF({ ...f, jumlah_tersalur: f.jumlah_bantuan ?? '' })}>Samakan dengan jadwal</button>}</div>
+          {relawanUI}
+          <label>Story implementasi<textarea rows={5} maxLength={5000} value={f.story_implementasi ?? ''} onChange={set('story_implementasi')} placeholder="Ceritakan jalannya implementasi: siapa yang dibantu, suasana, hal yang berkesan, dan kendala yang dihadapi" /></label>
+          <label>Dokumentasi implementasi (foto, maks. 10)</label>
+          <div className="thumbs">
+            {(f.foto_dokumentasi || []).map((u, i) => (
+              <div className="thumb" key={u}><img src={u} alt={`foto ${i + 1}`} />
+                <button type="button" onClick={() => setF((x) => ({ ...x, foto_dokumentasi: x.foto_dokumentasi.filter((y) => y !== u) }))} aria-label="Hapus foto">×</button></div>))}
+          </div>
+          {(f.foto_dokumentasi || []).length < 10 && <input type="file" accept="image/*" multiple onChange={tambahFoto} disabled={busy} style={{ marginTop: 8 }} />}
+          <label>Link dokumentasi (Google Drive / lainnya) <span className="m">- boleh dipakai sebagai pengganti foto</span><input value={f.link_dokumentasi ?? ''} onChange={set('link_dokumentasi')} inputMode="url" placeholder="https://drive.google.com/…" /></label>
+        </div>
+      )}
       {f.id && (
         <>
           <label>To-do terkait aksi ini ({tugasTerkait.length})</label>
