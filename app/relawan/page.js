@@ -1,10 +1,11 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { uploadFoto, uploadDokumen, DOK_EXT } from '@/lib/storage'
 import { compressImage, mapsLink } from '@/lib/util'
 import JadwalPublik from '@/components/JadwalPublik'
 import TopBar from '@/components/TopBar'
+import { bacaDraft, simpanDraft, bacaBerkas, simpanBerkas, hapusDraft } from '@/lib/draft'
 
 const MIN_FOTO = 5
 const MAX_FOTO = 10
@@ -27,6 +28,50 @@ export default function Relawan() {
   const [msg, setMsg] = useState('')
   const [docMsg, setDocMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pulih, setPulih] = useState('')
+  const siap = useRef(false)
+  const terbaru = useRef({})
+  terbaru.current = { f, loc, fotos, docs }
+
+  // Simpan sementara di perangkat: isian teks, titik lokasi, foto, dan berkas. Dipulihkan saat halaman dibuka lagi (mis. setelah pindah aplikasi).
+  const simpanSemua = () => {
+    if (!siap.current) return
+    const { f: ff, loc: ll, fotos: fo, docs: dd } = terbaru.current
+    const adaIsi = JSON.stringify(ff) !== JSON.stringify(AWAL) || ll || fo.some(Boolean) || dd.length > 0
+    if (!adaIsi) { hapusDraft(); return }
+    simpanDraft({ f: ff, loc: ll, t: Date.now() })
+    simpanBerkas({ fotos: fo.map((x) => (x ? x.file : null)), docs: dd })
+  }
+  useEffect(() => {
+    let batal = false
+    ;(async () => {
+      const d = bacaDraft()
+      const b = await bacaBerkas()
+      if (batal) return
+      let ada = false
+      if (d?.f) { setF({ ...AWAL, ...d.f, website: '' }); ada = true }
+      if (d?.loc) { setLoc(d.loc); ada = true }
+      if (b?.fotos?.some(Boolean)) {
+        setFotos(Array.from({ length: Math.min(MAX_FOTO, Math.max(MIN_FOTO, b.fotos.length)) }, (_, i) => (b.fotos[i] ? { file: b.fotos[i], url: URL.createObjectURL(b.fotos[i]) } : null)))
+        ada = true
+      }
+      if (b?.docs?.length) { setDocs(b.docs.slice(0, MAX_DOK)); ada = true }
+      if (ada) setPulih('Isian yang belum terkirim sudah dipulihkan dari penyimpanan sementara di perangkat ini.')
+      siap.current = true
+    })()
+    return () => { batal = true }
+  }, [])
+  useEffect(() => { const t = setTimeout(simpanSemua, 500); return () => clearTimeout(t) }, [f, loc, fotos, docs])
+  useEffect(() => {
+    const saat = () => { if (document.visibilityState === 'hidden') simpanSemua() }
+    document.addEventListener('visibilitychange', saat)
+    window.addEventListener('pagehide', simpanSemua)
+    return () => { document.removeEventListener('visibilitychange', saat); window.removeEventListener('pagehide', simpanSemua) }
+  }, [])
+  function mulaiBaru() {
+    if (!confirm('Hapus semua isian yang tersimpan sementara dan mulai dari awal?')) return
+    setF(AWAL); setFotos(Array(MIN_FOTO).fill(null)); setDocs([]); setLoc(null); setPulih(''); hapusDraft()
+  }
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const terisi = fotos.filter(Boolean).length
@@ -107,7 +152,7 @@ export default function Relawan() {
       if (hook) {
         fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...row, foto_urls: urls.join('\n'), dokumen_santri: dokumen.map((d) => d.nama).join('\n') }) }).catch(() => {})
       }
-      setMsg('ok'); setF(AWAL); setFotos(Array(MIN_FOTO).fill(null)); setDocs([]); setLoc(null)
+      setMsg('ok'); setF(AWAL); setFotos(Array(MIN_FOTO).fill(null)); setDocs([]); setLoc(null); setPulih(''); hapusDraft()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       setMsg('Gagal mengirim: ' + (err.message || 'coba lagi'))
@@ -121,7 +166,9 @@ export default function Relawan() {
     <div className="wrap" style={{ maxWidth: 760 }}>
       <h1>Form Pengajuan BUYD / FFC</h1>
       <p className="m">Sekolah Relawan - Program Pangan</p>
+      <p className="m">💾 Isian, foto, dan berkas tersimpan otomatis di perangkat ini sampai pengajuan terkirim, jadi aman bila kamu berpindah aplikasi sebentar.</p>
       {msg === 'ok' && <div className="card ok">✅ Terima kasih! Pengajuan sudah terkirim ke tim Program Pangan.</div>}
+      {pulih && <div className="card ok">💾 {pulih} <button type="button" className="sec" onClick={mulaiBaru}>Hapus &amp; mulai dari awal</button></div>}
 
       <form className="card" onSubmit={kirim}>
         <h2>Data Pengaju</h2>

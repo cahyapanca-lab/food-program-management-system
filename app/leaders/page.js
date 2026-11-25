@@ -1,5 +1,7 @@
 'use client'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import RiwayatImplementasi from '@/components/RiwayatImplementasi'
+import { bangunRiwayat, KOSONG } from '@/lib/riwayat'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { fmt, iso, hariKeMinggu, LABEL_MINGGU, RENTANG_MINGGU, STATUS_LABEL, mapsLink } from '@/lib/util'
@@ -155,7 +157,7 @@ function useLeaderData(fn) {
     const muat = async () => {
       const { data, error } = await supabase.rpc(fn)
       if (batal) return
-      if (error) setErr(error.message.includes(fn) ? `Fungsi ${fn} belum ada di Supabase. Jalankan migrasi_v10.sql.` : error.message)
+      if (error) setErr(error.message.includes(fn) ? `Fungsi ${fn} belum ada di Supabase. Jalankan migrasi terbaru (v10 untuk aset dan jadwal, v13 untuk riwayat implementasi).` : error.message)
       else { setErr(''); setRows(Array.isArray(data) ? data : []) }
     }
     muat()
@@ -203,30 +205,62 @@ function LeaderJadwal() {
 
 function LeaderAset() {
   const { rows, err } = useLeaderData('leader_aset')
+  const { rows: jad } = useLeaderData('leader_jadwal')
+  const { rows: impl, err: errImpl } = useLeaderData('leader_implementasi')
+  const AWAL_FILTER = { program: '', kota: '', cluster: '', status: '', tahun: '', impl: '', sejarah: '', dok: '' }
   const [q, setQ] = useState('')
-  const [prog, setProg] = useState('')
-  const [impl, setImpl] = useState('')
+  const [fl, setFl] = useState(AWAL_FILTER)
+  const [urut, setUrut] = useState('nama')
   const [mode, setMode] = useState('tabel')
   const [buka, setBuka] = useState(null)
+  const set = (k) => (e) => setFl((c) => ({ ...c, [k]: e.target.value }))
+  const rw = useMemo(() => bangunRiwayat(rows || [], jad || [], impl || []), [rows, jad, impl])
+  const r = (a) => rw.get(a.id) || KOSONG
+  const opsi = (k) => [...new Set((rows || []).map((a) => a[k]).filter((v) => v !== null && v !== undefined && v !== ''))].sort((x, y) => String(x).localeCompare(String(y), 'id', { numeric: true }))
+  const adaFilter = q || urut !== 'nama' || Object.values(fl).some(Boolean)
   const list = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return (rows || []).filter((a) => (!prog || a.program === prog)
-      && (!impl || (impl === 'ya') === !!a.sudah_implementasi)
+    const L = (rows || []).filter((a) => (!fl.program || a.program === fl.program) && (!fl.kota || a.kota === fl.kota) && (!fl.cluster || a.cluster === fl.cluster)
+      && (!fl.status || a.status === fl.status) && (!fl.tahun || String(a.tahun_aset) === fl.tahun)
+      && (!fl.impl || (fl.impl === 'ya') === !!a.sudah_implementasi)
+      && (!fl.sejarah || (fl.sejarah === 'ada') === ((rw.get(a.id) || KOSONG).tahunIni > 0))
+      && (!fl.dok || (fl.dok === 'ada') === !!a.link_dokumentasi)
       && (!t || [a.nama, a.kota, a.cluster, a.pic, a.pimpinan].some((v) => (v || '').toLowerCase().includes(t))))
-  }, [rows, q, prog, impl])
+    const rr = (a) => rw.get(a.id) || KOSONG
+    return L.sort((a, b) => (urut === 'pm' ? (b.jumlah_pm || 0) - (a.jumlah_pm || 0)
+      : urut === 'tahun' ? (b.tahun_aset || 0) - (a.tahun_aset || 0)
+      : urut === 'impl' ? rr(b).tahunIni - rr(a).tahunIni || rr(b).total - rr(a).total
+      : urut === 'terakhir' ? String(rr(b).terakhir || '').localeCompare(String(rr(a).terakhir || ''))
+      : String(a[urut] || '').localeCompare(String(b[urut] || ''), 'id')) || a.id - b.id)
+  }, [rows, rw, q, fl, urut])
   if (err) return <div className="err card" style={{ marginTop: 14 }}>{err}</div>
   if (!rows) return <div className="card m" style={{ marginTop: 14 }}>Memuat…</div>
   const titik = list.filter((a) => a.latitude != null && a.longitude != null)
+  const implTahunIni = list.reduce((n, a) => n + r(a).tahunIni, 0)
   return (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="f" style={{ margin: 0 }}>
         <input placeholder="Cari nama, kota, cluster, PIC…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
-        <select value={prog} onChange={(e) => setProg(e.target.value)}><option value="">Semua program</option><option value="FFC">FFC</option><option value="BUYD">BUYD</option></select>
-        <select value={impl} onChange={(e) => setImpl(e.target.value)}><option value="">Semua implementasi</option><option value="ya">Sudah implementasi</option><option value="belum">Belum implementasi</option></select>
         <button className={mode === 'tabel' ? '' : 'sec'} onClick={() => setMode('tabel')}>Tabel</button>
         <button className={mode === 'peta' ? '' : 'sec'} onClick={() => setMode('peta')}>Peta</button>
       </div>
-      <div className="m" style={{ margin: '8px 0' }}>Menampilkan {list.length} dari {rows.length} aset · {list.filter((a) => a.program === 'FFC').length} FFC · {list.filter((a) => a.program === 'BUYD').length} BUYD · {list.filter((a) => a.sudah_implementasi).length} sudah implementasi. Hanya untuk dilihat; nomor telepon dan dokumen santri tidak ditampilkan.</div>
+      <div className="f">
+        <select value={fl.program} onChange={set('program')}><option value="">Semua program</option><option value="FFC">FFC</option><option value="BUYD">BUYD</option></select>
+        <select value={fl.kota} onChange={set('kota')}><option value="">Semua kota</option>{opsi('kota').map((v) => <option key={v}>{v}</option>)}</select>
+        <select value={fl.cluster} onChange={set('cluster')}><option value="">Semua cluster</option>{opsi('cluster').map((v) => <option key={v}>{v}</option>)}</select>
+        <select value={fl.status} onChange={set('status')}><option value="">Semua status data</option><option value="terbaru">Terbaru</option><option value="perlu_update">Perlu update</option></select>
+        <select value={fl.tahun} onChange={set('tahun')}><option value="">Semua tahun perolehan</option>{opsi('tahun_aset').reverse().map((v) => <option key={v}>{v}</option>)}</select>
+        <select value={fl.impl} onChange={set('impl')}><option value="">Semua implementasi</option><option value="ya">Sudah implementasi</option><option value="belum">Belum implementasi</option></select>
+        <select value={fl.sejarah} onChange={set('sejarah')}><option value="">Implementasi tahun ini: semua</option><option value="ada">Ada implementasi tahun ini</option><option value="belum">Belum ada tahun ini</option></select>
+        <select value={fl.dok} onChange={set('dok')}><option value="">Semua dokumentasi</option><option value="ada">Punya link dokumentasi</option><option value="belum">Belum ada link</option></select>
+        <select value={urut} onChange={(e) => setUrut(e.target.value)} aria-label="Urutkan">
+          <option value="nama">Urutkan: Nama A-Z</option><option value="kota">Urutkan: Kota A-Z</option><option value="pm">Urutkan: Penerima manfaat terbanyak</option>
+          <option value="tahun">Urutkan: Tahun perolehan terbaru</option><option value="impl">Urutkan: Implementasi tahun ini terbanyak</option><option value="terakhir">Urutkan: Implementasi terakhir terbaru</option>
+        </select>
+        {adaFilter && <button className="sec" onClick={() => { setQ(''); setFl(AWAL_FILTER); setUrut('nama') }}>Reset filter</button>}
+      </div>
+      <div className="m" style={{ margin: '8px 0' }}>Menampilkan {list.length} dari {rows.length} aset · {list.filter((a) => a.program === 'FFC').length} FFC · {list.filter((a) => a.program === 'BUYD').length} BUYD · {list.filter((a) => a.sudah_implementasi).length} sudah implementasi · {implTahunIni}× implementasi tahun {new Date().getFullYear()}</div>
+      {errImpl && <div className="m" style={{ color: 'var(--r)', marginBottom: 6 }}>Catatan implementasi manual belum aktif (jalankan migrasi_v13.sql). Yang tampil baru dari Jadwal Aksi.</div>}
       {mode === 'peta' ? (
         <>
           <PetaSemua height={460} items={titik.map((a) => ({ id: a.id, lat: a.latitude, lng: a.longitude, title: a.nama, program: a.program, sub: `${a.kota || ''}${a.jumlah_pm ? ' - ' + a.jumlah_pm + ' PM' : ''}` }))} />
@@ -234,7 +268,7 @@ function LeaderAset() {
         </>
       ) : (
         <div className="sc"><table>
-          <thead><tr><th>Nama</th><th>Kota</th><th>Cluster</th><th>Program</th><th>PM</th><th>Beras kg/hari</th><th>PIC</th><th>Status</th><th>Tahun</th><th>Implementasi</th><th>Dokumentasi</th><th>Peta</th></tr></thead>
+          <thead><tr><th>Nama</th><th>Kota</th><th>Cluster</th><th>Program</th><th>PM</th><th>Beras kg/hari</th><th>PIC</th><th>Status</th><th>Tahun</th><th>Implementasi</th><th>Tahun ini / total</th><th>Dokumentasi</th><th>Peta</th></tr></thead>
           <tbody>
             {list.map((a) => (
               <Fragment key={a.id}>
@@ -246,11 +280,12 @@ function LeaderAset() {
                   <td>{a.status === 'perlu_update' ? 'Perlu update' : a.status === 'terbaru' ? 'Terbaru' : '-'}</td>
                   <td>{a.tahun_aset || '-'}{a.tahun_pembaruan ? ` / ${a.tahun_pembaruan}` : ''}</td>
                   <td>{a.sudah_implementasi ? '✅ Sudah' : 'Belum'}</td>
+                  <td>{r(a).tahunIni}× / {r(a).total}×</td>
                   <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi} onClick={(e) => e.stopPropagation()}>📎 Buka</a> : '-'}</td>
                   <td>{linkPeta(a) ? <a target="_blank" rel="noreferrer" href={linkPeta(a)} onClick={(e) => e.stopPropagation()}>Buka</a> : '-'}</td>
                 </tr>
                 {buka === a.id && (
-                  <tr><td colSpan={12} style={{ whiteSpace: 'normal' }}>
+                  <tr><td colSpan={13} style={{ whiteSpace: 'normal' }}>
                     <Rinci baris={[
                       ['Dokumentasi', a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>Buka link dokumentasi ↗</a> : ''],
                       ['Alamat', a.alamat], ['Pimpinan', a.pimpinan], ['Keterangan', a.keterangan],
@@ -259,11 +294,13 @@ function LeaderAset() {
                       ['Titik lokasi', a.titik_perkiraan ? 'Perkiraan (otomatis)' : ''],
                     ]} />
                     <Foto urls={a.foto_urls} />
+                    <div className="sect" style={{ marginTop: 12 }}><h3 style={{ margin: 0 }}>Riwayat implementasi</h3></div>
+                    <RiwayatImplementasi aset={a} riwayat={r(a)} />
                   </td></tr>
                 )}
               </Fragment>
             ))}
-            {list.length === 0 && <tr><td colSpan={12} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
+            {list.length === 0 && <tr><td colSpan={13} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
           </tbody>
         </table></div>
       )}

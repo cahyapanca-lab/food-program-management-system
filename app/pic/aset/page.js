@@ -13,6 +13,7 @@ import { STATUS_TUGAS } from '@/lib/tugas'
 import TombolUnduh from '@/components/TombolUnduh'
 import DokumenList from '@/components/DokumenList'
 import DetailAset from '@/components/DetailAset'
+import { bangunRiwayat, KOSONG } from '@/lib/riwayat'
 import { excelAset, profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
 
 function petaLink(a) {
@@ -24,7 +25,7 @@ function petaLink(a) {
 const COLS = [
   ['Selesai', 'sudah_implementasi'], ['Nama aset', 'nama'], ['Kota', 'kota'], ['Cluster', 'cluster'],
   ['Program', 'program'], ['PM', 'jumlah_pm'], ['PIC', 'pic'], ['Telepon', null], ['Status', 'status'], ['Tahun perolehan / pembaruan', 'tahun_aset'],
-  ['Dokumentasi', null], ['Maps', null], ['WhatsApp', null], ['', null],
+  ['Implementasi (tahun ini / total)', null], ['Dokumentasi', null], ['Maps', null], ['WhatsApp', null], ['', null],
 ]
 const SORTS = [
   ['nama:asc', 'Nama aset: A-Z'], ['nama:desc', 'Nama aset: Z-A'], ['kota:asc', 'Kota: A-Z'], ['kota:desc', 'Kota: Z-A'],
@@ -35,6 +36,9 @@ const SORTS = [
 export default function AsetPage() {
   const { rows, reload, error } = useTable('aset')
   const { rows: tugas } = useTable('tugas')
+  const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
+  const { rows: impl, reload: reloadImpl, error: implErr } = useTable('implementasi_aset', { order: 'tanggal' })
+  const rw = useMemo(() => bangunRiwayat(rows, jadwal, impl), [rows, jadwal, impl])
   const [q, setQ] = useState(''); const [fk, setFk] = useState(''); const [fc, setFc] = useState('')
   const [fp, setFp] = useState(''); const [fi, setFi] = useState('')
   const [sort, setSort] = useState('nama:asc')
@@ -129,17 +133,18 @@ export default function AsetPage() {
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>
                 <td>{a.status === 'perlu_update' ? 'Perlu update' : a.status === 'terbaru' ? 'Terbaru' : '-'}</td>
                 <td>{a.tahun_aset || '-'}{a.tahun_pembaruan ? ` / ${a.tahun_pembaruan}` : ''}</td>
+                <td>{(rw.get(a.id) || KOSONG).tahunIni}× / {(rw.get(a.id) || KOSONG).total}×</td>
                 <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>📎 Buka</a> : <span className="m">-</span>}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
                 <td style={{ whiteSpace: 'nowrap' }}><button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
               </tr>)
           })}
-            {list.length === 0 && <tr><td colSpan={14} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
+            {list.length === 0 && <tr><td colSpan={15} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
           </tbody></table></div>
         )}
       </div>
-      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} tutup={() => setDetail(null)} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
+      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
       {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={setHapus} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
       {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => t.aset_id === hapus.id).length} close={() => setHapus(null)} selesai={() => { setHapus(null); setEdit(null); reload() }} />}
     </>

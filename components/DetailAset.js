@@ -6,6 +6,8 @@ import { openUrl } from '@/lib/maps'
 import { waLink } from '@/lib/util'
 import { STATUS_TUGAS } from '@/lib/tugas'
 import { profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
+import RiwayatImplementasi from '@/components/RiwayatImplementasi'
+import { KOSONG } from '@/lib/riwayat'
 
 const kosong = (v) => v === null || v === undefined || v === ''
 function Baris({ l, children }) {
@@ -18,7 +20,7 @@ function Baris({ l, children }) {
 }
 
 // Detail aset (lihat saja), urutan dan isi mengikuti form pengajuan. Tombol Edit membuka form edit.
-export default function DetailAset({ a, tugas = [], tutup, edit }) {
+export default function DetailAset({ a, tugas = [], tutup, edit, riwayat = KOSONG, riwayatErr, onRiwayat }) {
   const wa = waLink(a.no_hp, `Assalamu'alaikum ${a.pic || ''}, kami dari Program Pangan Sekolah Relawan. Kami ingin berkoordinasi terkait ${a.nama}.`)
   const adaTitik = a.latitude != null && a.longitude != null
   const peta = adaTitik ? openUrl({ lat: a.latitude, lng: a.longitude })
@@ -58,6 +60,9 @@ export default function DetailAset({ a, tugas = [], tutup, edit }) {
       <Baris l="Tahun pembaruan aset">{a.tahun_pembaruan}</Baris>
       <Baris l="Implementasi">{a.sudah_implementasi ? `✅ Sudah terimplementasi${a.implementasi_terakhir ? ` (terakhir ${a.implementasi_terakhir})` : ''}` : 'Belum terimplementasi'}</Baris>
       <Baris l="Link dokumentasi">{a.link_dokumentasi && <a href={a.link_dokumentasi} target="_blank" rel="noreferrer">📎 Buka link dokumentasi ↗</a>}</Baris>
+
+      <h3 style={h}>Riwayat implementasi</h3>
+      <RiwayatImplementasi aset={a} riwayat={riwayat} editable onChanged={onRiwayat} err={riwayatErr ? 'Riwayat manual belum aktif: jalankan migrasi_v13.sql di Supabase.' : ''} />
 
       <h3 style={h}>Foto dokumentasi ({foto.length})</h3>
       {foto.length === 0 ? <div className="m">Belum ada foto.</div> : (
