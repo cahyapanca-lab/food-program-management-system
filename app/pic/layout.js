@@ -47,8 +47,8 @@ function Nav() {
   const kBaru = komentar.filter((k) => k.status === 'baru').length
   const baru = pengajuan.filter((p) => p.status === 'baru').length
   const telat = tugas.filter((t) => t.status !== 'selesai' && t.tenggat && t.tenggat < iso(new Date())).length
-  const items = [['/pic', 'Dashboard'], ['/pic/aset', 'Data Aset'], ['/pic/pengajuan', 'Pengajuan'], ['/pic/jadwal', 'Jadwal'], ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'], ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan']]
-  const aktif = (items.find(([h]) => h === path) || ['', 'PIC'])[1]
+  const items = [['/pic', 'Dashboard'], ['/pic/aset', 'Data Aset'], ['/pic/story', 'Story Aset'], ['/pic/pengajuan', 'Pengajuan'], ['/pic/jadwal', 'Jadwal'], ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'], ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan']]
+  const aktif = (items.find(([h]) => h === path) || ['', path === '/pic/impor' ? 'Impor data lama' : 'PIC'])[1]
   const lencana = (href) => (<>{href === '/pic/pengajuan' && baru > 0 && <span className="badge">{baru}</span>}{href === '/pic/tugas' && telat > 0 && <span className="badge">{telat}</span>}{href === '/pic/komentar' && kBaru > 0 && <span className="badge">{kBaru}</span>}</>)
   return (
     <nav className="nav">

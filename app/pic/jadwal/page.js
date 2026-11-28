@@ -9,8 +9,10 @@ import { parseCoords } from '@/lib/maps'
 import ChipsInput from '@/components/ChipsInput'
 import TugasForm from '@/components/TugasForm'
 import { STATUS_TUGAS } from '@/lib/tugas'
-import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA, compressImage } from '@/lib/util'
+import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA, compressImage, waNumber } from '@/lib/util'
 import { uploadFoto } from '@/lib/storage'
+import WaKirim from '@/components/WaKirim'
+import { ambilPrefWa, linkLaporanWa } from '@/lib/wa'
 
 const KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
 
@@ -52,6 +54,7 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
   const [f, setF] = useState(j)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [waSiap, setWaSiap] = useState(null) // link WhatsApp bila pop-up diblokir browser
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
   function pilihAset(e) {
@@ -89,10 +92,21 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
     rest.relawan = rest.relawan || []
     for (const k of ['jumlah_bantuan', 'jumlah_pm', 'aset_id', 'latitude', 'longitude']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
     setBusy(true)
+    // kirim otomatis ke WhatsApp: tab dibuka sekarang (saat klik) supaya tidak diblokir browser, diisi setelah laporan tersimpan
+    const pref = ambilPrefWa()
+    const kirimWa = rest.selesai && pref.auto && waNumber(pref.nomor)
+    const tabWa = kirimWa ? window.open('', '_blank') : null
     const r = id ? await supabase.from('jadwal_aksi').update(rest).eq('id', id) : await supabase.from('jadwal_aksi').insert(rest)
     setBusy(false)
+    if (r.error) tabWa?.close()
     if (r.error) return setErr(/jumlah_tersalur|story_implementasi|foto_dokumentasi|link_dokumentasi|laporan_pada/.test(r.error.message) && /column|schema cache/.test(r.error.message) ? 'Kolom laporan implementasi belum ada di database. Jalankan migrasi_v14.sql di Supabase SQL Editor.' : r.error.message)
-    reload(); close()
+    reload()
+    if (kirimWa) {
+      const url = linkLaporanWa(pref.nomor, rest)
+      if (tabWa) { tabWa.location.href = url; return close() }
+      return setWaSiap(url) // pop-up diblokir: tampilkan tombol sekali ketuk
+    }
+    close()
   }
   async function hapus() {
     if (!confirm('Hapus jadwal ini?')) return
@@ -122,6 +136,13 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
       <label>Relawan yang terlibat{terlaksana && <b className="err"> (wajib)</b>}</label>
       <ChipsInput value={f.relawan || []} onChange={(v) => setF({ ...f, relawan: v })} saran={kenal} />
     </>
+  )
+  if (waSiap) return (
+    <div className="modal"><div>
+      <h2>✅ Laporan tersimpan</h2>
+      <div className="m">Browser menahan jendela baru. Ketuk tombol di bawah untuk membuka WhatsApp.</div>
+      <div className="f"><a href={waSiap} target="_blank" rel="noreferrer" onClick={() => setTimeout(close, 300)}><button type="button">💬 Buka WhatsApp</button></a><button type="button" className="sec" onClick={close}>Tutup</button></div>
+    </div></div>
   )
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
@@ -166,6 +187,7 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
           </div>
           {(f.foto_dokumentasi || []).length < 10 && <input type="file" accept="image/*" multiple onChange={tambahFoto} disabled={busy} style={{ marginTop: 8 }} />}
           <label>Link dokumentasi (Google Drive / lainnya) <span className="m">- boleh dipakai sebagai pengganti foto</span><input value={f.link_dokumentasi ?? ''} onChange={set('link_dokumentasi')} inputMode="url" placeholder="https://drive.google.com/…" /></label>
+          <WaKirim j={f} />
         </div>
       )}
       {f.id && (

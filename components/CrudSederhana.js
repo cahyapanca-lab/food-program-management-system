@@ -15,6 +15,8 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
   const [ok, setOk] = useState('')
   const [fp, setFp] = useState('')
   const [urut, setUrut] = useState('terbaru')
+  const [formBuka, setFormBuka] = useState(false)
+  const [cari, setCari] = useState('')
   const kartu = useRef(null)
   const set = (k) => (e) => setF((c) => ({ ...c, [k]: e.target.value }))
 
@@ -34,15 +36,15 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
     setBusy(false)
     if (r.error) return setErr(r.error.message)
     if (editId != null && (!r.data || r.data.length === 0)) return setErr('Perubahan tidak tersimpan. Data mungkin sudah dihapus, atau akunmu tidak punya izin.')
-    setOk(editId != null ? 'Perubahan tersimpan.' : '')
-    setEditId(null); setF(kosong()); reload()
+    setOk(editId != null ? 'Perubahan tersimpan.' : 'Data tersimpan.')
+    setEditId(null); setF(kosong()); setFormBuka(false); reload()
   }
   function mulaiEdit(r) {
-    setErr(''); setOk(''); setEditId(r.id)
+    setErr(''); setOk(''); setEditId(r.id); setFormBuka(true)
     setF(Object.fromEntries(fields.map((x) => [x.k, r[x.k] == null ? '' : String(r[x.k])])))
     kartu.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  function batalEdit() { setEditId(null); setF(kosong()); setErr(''); setOk('') }
+  function batalEdit() { setEditId(null); setF(kosong()); setErr(''); setOk(''); setFormBuka(false) }
   async function hapus(r) {
     if (!confirm(konfirmasi)) return
     const { error: er } = await supabase.from(tabel).delete().eq('id', r.id)
@@ -53,13 +55,19 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
   let baris = pilahProgram ? rows.filter((r) => cocok(r, fp)) : rows
   if (pilahProgram && urut === 'terbesar') baris = [...baris].sort((p, q) => Number(q[totalKey] || 0) - Number(p[totalKey] || 0))
   if (pilahProgram && urut === 'terkecil') baris = [...baris].sort((p, q) => Number(p[totalKey] || 0) - Number(q[totalKey] || 0))
+  const kw = cari.trim().toLowerCase()
+  if (kw) baris = baris.filter((r) => kolom.some((c) => String(c.f ? c.f(r) : r[c.k] ?? '').toLowerCase().includes(kw)))
   const adaTanpa = rows.some((r) => !r.program)
 
   return (
     <div className="card" ref={kartu} style={editId != null ? { outline: '2px solid var(--a)' } : undefined}>
-      <h2>{judul}{editId != null && <span className="m"> · ✏️ Mengedit data</span>}</h2>
+      <div className="f" style={{ justifyContent: 'space-between', margin: '0 0 6px' }}>
+        <h2 style={{ margin: 0 }}>{judul} <span className="m">({rows.length})</span>{editId != null && <span className="m"> · ✏️ Mengedit data</span>}</h2>
+        {!formBuka && <button type="button" onClick={() => { setOk(''); setFormBuka(true) }}>+ Tambah</button>}
+      </div>
       {catatan && <div className="m">{catatan}</div>}
-      <form onSubmit={simpan}>
+      {ok && !formBuka && <div className="ok">{ok}</div>}
+      {formBuka && <form onSubmit={simpan}>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10 }}>
           {fields.map((x) => (
             <label key={x.k} style={x.t === 'textarea' ? { gridColumn: '1/-1' } : undefined}>{x.l}{x.wajib && ' *'}
@@ -76,11 +84,10 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
         </div>
         <div className="f">
           <button disabled={busy}>{busy ? 'Menyimpan…' : editId != null ? 'Simpan perubahan' : '+ Simpan'}</button>
-          {editId != null && <button type="button" className="sec" disabled={busy} onClick={batalEdit}>Batal</button>}
+          <button type="button" className="sec" disabled={busy} onClick={batalEdit}>Batal</button>
         </div>
-        {ok && <div className="ok">{ok}</div>}
         {err && <div className="err">{err}</div>}
-      </form>
+      </form>}
       {error && <div className="err">{error}</div>}
       {pilahProgram && (
         <>
@@ -95,20 +102,21 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
           <div className="m">Total per program: {['FFC', 'BUYD', 'Umum'].map((k) => `${k} Rp ${fmt(sum(rows.filter((r) => r.program === k), totalKey))}`).join(' · ')}{adaTanpa ? ` · Tanpa program Rp ${fmt(sum(rows.filter((r) => !r.program), totalKey))}` : ''}</div>
         </>
       )}
-      {ringkas && <div className="m"><b>{ringkas(baris, fp)}</b></div>}
-      <div className="sc"><table>
+      {ringkas && <div className="m" style={{ margin: '6px 0' }}><b>{ringkas(baris, fp)}</b></div>}
+      <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari di tabel…" style={{ width: '100%', margin: '4px 0 8px' }} />
+      <div className="scy"><table>
         <thead><tr>{kolom.map((c) => <th key={c.l}>{c.l}</th>)}<th /></tr></thead>
         <tbody>
           {baris.length === 0 && <tr><td colSpan={kolom.length + 1} className="m">{rows.length === 0 ? 'Belum ada data.' : 'Tidak ada data untuk pilihan ini.'}</td></tr>}
-          {baris.slice(0, 200).map((r) => (
+          {baris.map((r) => (
             <tr key={r.id} style={editId === r.id ? { background: 'var(--a2)' } : undefined}>
-              {kolom.map((c) => <td key={c.l}>{c.f ? c.f(r) : (r[c.k] ?? '-')}</td>)}
+              {kolom.map((c) => { const v = c.f ? c.f(r) : (r[c.k] ?? '-'); return <td key={c.l} title={typeof v === 'string' ? v : undefined}>{v}</td> })}
               <td style={{ whiteSpace: 'nowrap' }}>{bisaEdit && <><button type="button" className="sec" onClick={() => mulaiEdit(r)}>Edit</button>{' '}</>}<button type="button" className="sec" onClick={() => hapus(r)}>Hapus</button></td>
             </tr>
           ))}
         </tbody>
       </table></div>
-      {baris.length > 200 && <div className="m">Menampilkan 200 data teratas dari {baris.length}.</div>}
+      <div className="m" style={{ marginTop: 4 }}>Gulir tabel ke atas / bawah untuk melihat semua data.</div>
     </div>
   )
 }

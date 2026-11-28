@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
 import { rekapRelawan, peserta, norm } from '@/lib/relawan'
 import { excelRows } from '@/lib/ekspor'
-import TanggaJuara from '@/components/TanggaJuara'
+import InfografisRelawan from '@/components/InfografisRelawan'
 import TombolUnduh from '@/components/TombolUnduh'
 
 export default function RelawanPage() {
@@ -17,7 +17,7 @@ export default function RelawanPage() {
     const ikut = rekapRelawan(rows, null, false)
     const jalan = new Map(rekapRelawan(rows, null, true).map((r) => [r.key, r]))
     return ikut
-      .map((r) => ({ key: r.key, nama: r.nama, diikuti: r.jumlah, terlaksana: jalan.get(r.key)?.jumlah || 0, rank: jalan.get(r.key)?.rank || null }))
+      .map((r) => ({ key: r.key, nama: r.nama, diikuti: r.jumlah, terlaksana: jalan.get(r.key)?.jumlah || 0 }))
       .sort((a, b) => b.terlaksana - a.terlaksana || b.diikuti - a.diikuti || a.nama.localeCompare(b.nama, 'id'))
   }, [rows])
 
@@ -45,18 +45,18 @@ export default function RelawanPage() {
       <h1>Rekap Relawan</h1>
       <div className="m">Relawan yang sering ikut kegiatan Program Pangan. Nama diisi di tiap Jadwal Aksi.</div>
       {error && <div className="err">{error}</div>}
-      <div className="card"><TanggaJuara jadwal={rows} /></div>
+      <div className="card"><h2>Relawan yang terlibat</h2><InfografisRelawan jadwal={rows} /></div>
 
       <div className="card">
         <div className="f" style={{ justifyContent: 'space-between', margin: 0 }}>
           <h2 style={{ margin: 0 }}>Semua relawan ({daftar.length})</h2>
-          <TombolUnduh label="⬇ Excel rekap relawan" onRun={() => excelRows(daftar.map((r) => ({ 'Peringkat (terlaksana)': r.rank ?? '-', Nama: r.nama, 'Aksi terlaksana': r.terlaksana, 'Aksi diikuti (semua status)': r.diikuti })), 'Relawan', 'Rekap_Relawan.xlsx')} />
+          <TombolUnduh label="⬇ Excel rekap relawan" onRun={() => excelRows(daftar.map((r) => ({ Nama: r.nama, 'Aksi terlaksana': r.terlaksana, 'Aksi diikuti (semua status)': r.diikuti })), 'Relawan', 'Rekap_Relawan.xlsx')} />
         </div>
         {daftar.length === 0 && <div className="m" style={{ marginTop: 8 }}>Belum ada relawan tercatat. Isi kolom "Relawan yang terlibat" saat menambah atau mengubah jadwal aksi.</div>}
         {daftar.length > 0 && (
-          <div className="sc" style={{ marginTop: 8 }}><table>
-            <thead><tr><th>Peringkat</th><th>Nama</th><th>Aksi terlaksana</th><th>Aksi diikuti (semua status)</th></tr></thead>
-            <tbody>{daftar.map((r) => <tr key={r.key}><td>{r.rank ?? '-'}</td><td>{r.nama}</td><td>{r.terlaksana}</td><td>{r.diikuti}</td></tr>)}</tbody>
+          <div className="sc scy" style={{ marginTop: 8 }}><table>
+            <thead><tr><th>Nama</th><th>Aksi terlaksana</th><th>Aksi diikuti (semua status)</th></tr></thead>
+            <tbody>{daftar.map((r) => <tr key={r.key}><td>{r.nama}</td><td>{r.terlaksana}</td><td>{r.diikuti}</td></tr>)}</tbody>
           </table></div>
         )}
       </div>

@@ -78,7 +78,7 @@ export default function LaporanPage() {
           <TombolUnduh label="⬇ Excel daftar aksi saja" onRun={() => excelJadwal(st.aksi, `Aksi_${jenis}_${periode.mulai}.xlsx`)} />
         </div>
         <div className="m">
-          PPT berisi: sampul, ringkasan, infografis program dan kota, tren, kendala &amp; bottleneck, relawan terlibat, to-do &amp; tindak lanjut, {jenis === 'bulanan' ? 'apresiasi relawan (tangga juara), ' : ''}data aset keseluruhan (lama + baru), aset baru periode ini, kolaborasi mitra, penggunaan dana, stock opname alat, dan daftar aksi.
+          PPT berisi: sampul, ringkasan, infografis program dan kota, tren, kendala &amp; bottleneck, relawan terlibat, to-do &amp; tindak lanjut, data aset keseluruhan (lama + baru), aset baru periode ini, kolaborasi mitra, penggunaan dana, stock opname alat, dan daftar aksi.
           Excel lengkap berisi sheet ringkasan, aksi periode, kendala, seluruh data aset (data lama dan baru, ada kolom sumber data), pengajuan, relawan, dan to-do.
         </div>
       </div>
