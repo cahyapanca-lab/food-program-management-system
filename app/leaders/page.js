@@ -9,7 +9,7 @@ import Bars from '@/components/Bars'
 import PetaSemua from '@/components/PetaSemua'
 import JadwalBulan from '@/components/JadwalBulan'
 import DetailAksi from '@/components/DetailAksi'
-import StoryAset from '@/components/StoryAset'
+import { ProfilIsi } from '@/components/DetailAset'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const BLN = BULAN.map((b) => b.slice(0, 3))
@@ -204,20 +204,6 @@ function LeaderJadwal() {
   )
 }
 
-function LeaderStory() {
-  const { rows, err } = useLeaderData('leader_aset')
-  const { rows: jad } = useLeaderData('leader_jadwal')
-  const { rows: impl, err: errImpl } = useLeaderData('leader_implementasi')
-  if (err) return <div className="err card" style={{ marginTop: 14 }}>{err}</div>
-  if (!rows) return <div className="card m" style={{ marginTop: 14 }}>Memuat…</div>
-  return (
-    <div style={{ marginTop: 14 }}>
-      {errImpl && <div className="m err">{errImpl}</div>}
-      <StoryAset aset={rows} jadwal={jad || []} impl={impl || []} />
-    </div>
-  )
-}
-
 function LeaderAset() {
   const { rows, err } = useLeaderData('leader_aset')
   const { rows: jad } = useLeaderData('leader_jadwal')
@@ -301,16 +287,7 @@ function LeaderAset() {
                 </tr>
                 {buka === a.id && (
                   <tr><td colSpan={13} style={{ whiteSpace: 'normal' }}>
-                    <Rinci baris={[
-                      ['Dokumentasi', a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>Buka link dokumentasi ↗</a> : ''],
-                      ['Alamat', a.alamat], ['Pimpinan', a.pimpinan], ['Keterangan', a.keterangan],
-                      ['Implementasi terakhir', a.implementasi_terakhir ? tglPanjang(a.implementasi_terakhir) : ''],
-                      ['Cerita / latar belakang', a.story], ['Rekomendasi', a.rekomendasi],
-                      ['Titik lokasi', a.titik_perkiraan ? 'Perkiraan (otomatis)' : ''],
-                    ]} />
-                    <Foto urls={a.foto_urls} />
-                    <div className="sect" style={{ marginTop: 12 }}><h3 style={{ margin: 0 }}>Riwayat implementasi</h3></div>
-                    <RiwayatImplementasi aset={a} riwayat={r(a)} />
+                    <ProfilIsi a={a} riwayat={r(a)} ringkas />
                   </td></tr>
                 )}
               </Fragment>
@@ -427,14 +404,13 @@ function Isi({ user }) {
       </div>
 
       <div className="f">
-        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['story', '📖 Story aset'], ['pengajuan', '📝 Pengajuan']].map(([v, l]) => (
+        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Pengajuan']].map(([v, l]) => (
           <button key={v} className={tab === v ? '' : 'sec'} onClick={() => setTab(v)}>{l}</button>
         ))}
       </div>
 
       {tab === 'jadwal' && <LeaderJadwal />}
       {tab === 'aset' && <LeaderAset />}
-      {tab === 'story' && <LeaderStory />}
       {tab === 'pengajuan' && <LeaderPengajuan />}
 
       {tab === 'ringkasan' && (<>

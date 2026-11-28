@@ -20,6 +20,7 @@ export default function LaporanPage() {
   const { rows: dana } = useTable('penggunaan_dana', { order: 'tanggal' })
   const { rows: alat } = useTable('alat')
   const { rows: opname } = useTable('opname', { order: 'tanggal' })
+  const { rows: impl } = useTable('implementasi_aset', { order: 'tanggal' })
   const now = new Date()
   const [jenis, setJenis] = useState('mingguan')
   const [tgl, setTgl] = useState(iso(now))
@@ -82,7 +83,7 @@ export default function LaporanPage() {
           Excel lengkap berisi sheet ringkasan, aksi periode, kendala, seluruh data aset (data lama dan baru, ada kolom sumber data), pengajuan, relawan, dan to-do.
         </div>
       </div>
-      <LaporanDokumentasi aset={aset} asetBaru={st.asetBaru} label={periode.label} />
+      <LaporanDokumentasi aset={aset} jadwal={jadwal} impl={impl} mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
       <LaporanMitraDana mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
     </>
   )

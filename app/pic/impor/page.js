@@ -101,7 +101,7 @@ export default function ImporPage() {
       <h1>Impor Data Lama</h1>
       <div className="m">Masukkan aksi dari Januari dan bulan-bulan lalu sekaligus. Nama aset dicocokkan otomatis, lalu datanya tampil di Story Aset dan Riwayat implementasi.</div>
       {errImpl && <div className="err">Tabel riwayat belum terbaca ({errImpl}). Jalankan migrasi_v13.sql bila belum.</div>}
-      {hasil && <div className="card ok">{hasil} <Link href="/pic/story">Buka Story Aset →</Link></div>}
+      {hasil && <div className="card ok">{hasil} <Link href="/pic/aset">Buka Data Aset →</Link></div>}
 
       <div className="card">
         <h2>1. Siapkan data</h2>

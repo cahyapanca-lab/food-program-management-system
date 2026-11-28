@@ -15,7 +15,8 @@ import { STATUS_TUGAS } from '@/lib/tugas'
 import TombolUnduh from '@/components/TombolUnduh'
 import DokumenList from '@/components/DokumenList'
 import DetailAset from '@/components/DetailAset'
-import { bangunRiwayat, KOSONG } from '@/lib/riwayat'
+import { bangunRiwayat, KOSONG, hitungAksi } from '@/lib/riwayat'
+import SinkronAset from '@/components/SinkronAset'
 import { excelAset, profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
 
 function petaLink(a) {
@@ -27,22 +28,32 @@ function petaLink(a) {
 const COLS = [
   ['Selesai', 'sudah_implementasi'], ['Nama aset', 'nama'], ['Kota', 'kota'], ['Cluster', 'cluster'],
   ['Program', 'program'], ['PM', 'jumlah_pm'], ['PIC', 'pic'], ['Telepon', null], ['Status', 'status'], ['Tahun perolehan / pembaruan', 'tahun_aset'],
-  ['Implementasi (tahun ini / total)', null], ['Dokumentasi', null], ['Maps', null], ['WhatsApp', null], ['', null],
+  ['Aksi terakhir', 'aksi_terakhir'], ['Aksi 1 bln / 6 bln / 1 thn', null], ['Dokumentasi', null], ['Maps', null], ['WhatsApp', null], ['', null],
 ]
 const SORTS = [
   ['nama:asc', 'Nama aset: A-Z'], ['nama:desc', 'Nama aset: Z-A'], ['kota:asc', 'Kota: A-Z'], ['kota:desc', 'Kota: Z-A'],
   ['cluster:asc', 'Cluster: A-Z'], ['program:asc', 'Program: A-Z'], ['jumlah_pm:desc', 'Penerima manfaat: terbanyak'],
-  ['jumlah_pm:asc', 'Penerima manfaat: tersedikit'], ['tahun_aset:desc', 'Tahun perolehan: terbaru'], ['id:desc', 'Terakhir ditambahkan'],
+  ['jumlah_pm:asc', 'Penerima manfaat: tersedikit'], ['tahun_aset:desc', 'Tahun perolehan: terbaru'], ['aksi_terakhir:desc', 'Aksi terakhir: terbaru'], ['aksi_terakhir:asc', 'Aksi terakhir: paling lama'], ['id:desc', 'Terakhir ditambahkan'],
 ]
+
+const AKTIVITAS = [['', 'Semua aktivitas'], ['c1', 'Ada aksi 1 bulan terakhir'], ['c6', 'Ada aksi 6 bulan terakhir'], ['c12', 'Ada aksi 1 tahun terakhir'],
+  ['sepi6', 'Tidak ada aksi 6 bulan terakhir'], ['nol', 'Belum pernah ada aksi'], ['cerita', 'Punya cerita / story']]
+const cocokAkt = (x, f) => !!x && (f === 'c1' ? x.c1 > 0 : f === 'c6' ? x.c6 > 0 : f === 'c12' ? x.c12 > 0 : f === 'sepi6' ? x.c6 === 0 : f === 'nol' ? x.total === 0 : x.cerita)
 
 export default function AsetPage() {
   const { rows, reload, error } = useTable('aset')
   const { rows: tugas } = useTable('tugas')
-  const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
+  const { rows: jadwal, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const { rows: impl, reload: reloadImpl, error: implErr } = useTable('implementasi_aset', { order: 'tanggal' })
   const rw = useMemo(() => bangunRiwayat(rows, jadwal, impl), [rows, jadwal, impl])
+  // ringkasan aktivitas tiap aset (dihitung otomatis dari Jadwal Aksi + catatan implementasi)
+  const akt = useMemo(() => {
+    const m = new Map()
+    rows.forEach((a) => { const r = rw.get(a.id) || KOSONG; m.set(a.id, { ...hitungAksi(r.list), terakhir: r.terakhir, total: r.total, cerita: !!(a.story || r.list.some((e) => (e.story || e.keterangan || '').trim())) }) })
+    return m
+  }, [rows, rw])
   const [q, setQ] = useState(''); const [fk, setFk] = useState(''); const [fc, setFc] = useState('')
-  const [fp, setFp] = useState(''); const [fi, setFi] = useState('')
+  const [fp, setFp] = useState(''); const [fi, setFi] = useState(''); const [fa, setFa] = useState('')
   const [sort, setSort] = useState('nama:asc')
   const [edit, setEdit] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -67,19 +78,23 @@ export default function AsetPage() {
         (!kw || `${a.nama} ${a.kota} ${a.cluster} ${a.pic} ${a.no_hp}`.toLowerCase().includes(kw)) &&
         (!fk || a.kota === fk) && (!fc || a.cluster === fc) &&
         (!fp || (fp === '-' ? !a.program : a.program === fp)) &&
-        (fi === '' || String(a.sudah_implementasi) === fi))
-      .sort((a, b) => cmp(a, b, key, dir) || a.id - b.id)
-  }, [rows, q, fk, fc, fp, fi, key, dir])
+        (fi === '' || String(a.sudah_implementasi) === fi) && (!fa || cocokAkt(akt.get(a.id), fa)))
+      .sort((a, b) => {
+        if (key !== 'aksi_terakhir') return cmp(a, b, key, dir) || a.id - b.id
+        const x = akt.get(a.id)?.terakhir || '', y = akt.get(b.id)?.terakhir || ''
+        return (x < y ? -1 : x > y ? 1 : 0) * (dir === 'asc' ? 1 : -1) || a.id - b.id
+      })
+  }, [rows, q, fk, fc, fp, fi, fa, akt, key, dir])
 
   function klikKolom(k) {
     if (!k) return
-    setSort(k === key ? `${k}:${dir === 'asc' ? 'desc' : 'asc'}` : `${k}:${k === 'jumlah_pm' ? 'desc' : 'asc'}`)
+    setSort(k === key ? `${k}:${dir === 'asc' ? 'desc' : 'asc'}` : `${k}:${k === 'jumlah_pm' || k === 'aksi_terakhir' ? 'desc' : 'asc'}`)
   }
   async function centang(a, v) {
     await supabase.from('aset').update({ sudah_implementasi: v, implementasi_terakhir: v ? new Date().toISOString().slice(0, 10) : null }).eq('id', a.id)
     reload()
   }
-  const reset = () => { setQ(''); setFk(''); setFc(''); setFp(''); setFi(''); setSort('nama:asc') }
+  const reset = () => { setQ(''); setFk(''); setFc(''); setFp(''); setFi(''); setFa(''); setSort('nama:asc') }
 
   return (
     <>
@@ -87,6 +102,7 @@ export default function AsetPage() {
       <div className="m">Cari, urutkan, edit, dan hubungi PIC langsung lewat WhatsApp</div>
       {error && <div className="err">{error}</div>}
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
+      <SinkronAset jadwal={jadwal} aset={rows} impl={impl} reload={() => { reloadJadwal(); reload() }} />
       <div className="card">
         <div className="f">
           <input placeholder="Cari nama aset / kota / PIC / nomor" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
@@ -101,6 +117,7 @@ export default function AsetPage() {
           <select value={fc} onChange={(e) => setFc(e.target.value)}><option value="">Semua cluster</option>{clusters.map((k) => <option key={k}>{k}</option>)}</select>
           <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">Semua program</option><option>FFC</option><option>BUYD</option><option value="-">Belum dikategorikan</option></select>
           <select value={fi} onChange={(e) => setFi(e.target.value)}><option value="">Semua status implementasi</option><option value="true">Sudah implementasi</option><option value="false">Belum implementasi</option></select>
+          <select value={fa} onChange={(e) => setFa(e.target.value)} aria-label="Aktivitas aksi">{AKTIVITAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan berdasarkan">
             {SORTS.map(([v, l]) => <option key={v} value={v}>Urutkan: {l}</option>)}
             {!SORTS.some(([v]) => v === sort) && <option value={sort}>Urutan kolom: {key} {dir === 'asc' ? '↑' : '↓'}</option>}
@@ -136,14 +153,15 @@ export default function AsetPage() {
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>
                 <td>{a.status === 'perlu_update' ? 'Perlu update' : a.status === 'terbaru' ? 'Terbaru' : '-'}</td>
                 <td>{a.tahun_aset || '-'}{a.tahun_pembaruan ? ` / ${a.tahun_pembaruan}` : ''}</td>
-                <td>{(rw.get(a.id) || KOSONG).tahunIni}× / {(rw.get(a.id) || KOSONG).total}×</td>
+                <td>{akt.get(a.id)?.terakhir || <span className="m">-</span>}</td>
+                <td>{akt.get(a.id)?.c1 ?? 0}× / {akt.get(a.id)?.c6 ?? 0}× / {akt.get(a.id)?.c12 ?? 0}×</td>
                 <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>📎 Buka</a> : <span className="m">-</span>}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
                 <td style={{ whiteSpace: 'nowrap' }}><button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
               </tr>)
           })}
-            {list.length === 0 && <tr><td colSpan={15} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
+            {list.length === 0 && <tr><td colSpan={16} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
           </tbody></table></div>
         )}
       </div>
@@ -231,12 +249,12 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
     for (const k of ['program', 'status', 'implementasi_terakhir', 'kota', 'cluster', 'pic', 'no_hp', 'lokasi_maps', 'story', 'keterangan', 'alamat', 'pimpinan', 'rekomendasi']) if (!rest[k]) rest[k] = null
     if ('link_dokumentasi' in rest) rest.link_dokumentasi = String(rest.link_dokumentasi ?? '').trim() || null
     if (rest.link_dokumentasi && !/^https?:\/\//i.test(rest.link_dokumentasi)) return setErr('Link dokumentasi harus diawali http:// atau https://')
-    for (const k of ['organisasi', 'alamat_pengaju']) if (k in rest) rest[k] = String(rest[k] ?? '').trim() || null
+    for (const k of ['organisasi', 'alamat_pengaju', 'kondisi', 'kebutuhan']) if (k in rest) rest[k] = String(rest[k] ?? '').trim() || null
     setBusy(true)
     const r = id ? await supabase.from('aset').update(rest).eq('id', id) : await supabase.from('aset').insert(rest)
     setBusy(false)
     if (r.error && /link_dokumentasi/.test(r.error.message)) return setErr(/aset_link_dokumentasi_cek/.test(r.error.message) ? 'Link dokumentasi harus diawali http:// atau https://' : 'Kolom link dokumentasi belum ada di database. Jalankan migrasi_v11.sql di Supabase.')
-    if (r.error && /organisasi|alamat_pengaju/.test(r.error.message)) return setErr('Kolom organisasi / alamat pengaju belum ada di database. Jalankan migrasi_v12.sql di Supabase SQL Editor.')
+    if (r.error && /organisasi|alamat_pengaju|kondisi|kebutuhan/.test(r.error.message) && /column|schema cache/.test(r.error.message)) return setErr('Kolom baru belum ada di database. Jalankan migrasi_v12.sql dan migrasi_v16.sql di Supabase SQL Editor.')
     if (r.error) return setErr(/aset_unik_nama_kota/.test(r.error.message) ? 'Aset dengan nama dan kota yang sama sudah ada. Cari di daftar lalu edit data yang lama, atau gunakan Cek duplikat.' : r.error.message)
     if (id) await sinkronDariAset({ id, ...rest })
     reload(); close()
@@ -266,6 +284,8 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
       {inp('implementasi_terakhir', 'Implementasi terakhir', 'date')}
       <label>Kenapa harus dibantu? (story / biografi)<textarea rows={5} value={f.story ?? ''} onChange={set('story')} /></label>
       <label>Rekomendasi / keterangan tambahan (mis. program Ramadhan)<textarea rows={3} value={f.rekomendasi ?? ''} onChange={set('rekomendasi')} /></label>
+      <label>Kondisi aset (bangunan, fasilitas, keadaan lembaga)<textarea rows={2} maxLength={3000} value={f.kondisi ?? ''} onChange={set('kondisi')} /></label>
+      <label>Kebutuhan (yang diperlukan aset ini)<textarea rows={2} maxLength={3000} value={f.kebutuhan ?? ''} onChange={set('kebutuhan')} /></label>
       <label>Kategori santri / keterangan<textarea rows={2} value={f.keterangan ?? ''} onChange={set('keterangan')} /></label>
       <label>Link dokumentasi (Google Drive / lainnya)<input value={f.link_dokumentasi ?? ''} onChange={set('link_dokumentasi')} placeholder="https://drive.google.com/…" inputMode="url" /></label>
       {/^https?:\/\//i.test(f.link_dokumentasi || '') && <div className="m"><a href={f.link_dokumentasi} target="_blank" rel="noreferrer">Buka link dokumentasi ↗</a></div>}
