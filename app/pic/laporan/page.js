@@ -7,6 +7,7 @@ import { excelJadwal } from '@/lib/ekspor'
 import TombolUnduh from '@/components/TombolUnduh'
 import LaporanMitraDana from '@/components/LaporanMitraDana'
 import LaporanDokumentasi from '@/components/LaporanDokumentasi'
+import LaporanKegiatan from '@/components/LaporanKegiatan'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const fmtTgl = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -26,6 +27,7 @@ export default function LaporanPage() {
   const [tgl, setTgl] = useState(iso(now))
   const [bln, setBln] = useState(now.getMonth())
   const [thn, setThn] = useState(now.getFullYear())
+  const [pilihKeg, setPilihKeg] = useState(new Set())
   const [sem, setSem] = useState(now.getMonth() < 6 ? 0 : 1)
 
   const periode = useMemo(() => {
@@ -47,7 +49,7 @@ export default function LaporanPage() {
     ['FFC', st.ffc.length], ['BUYD', st.buyd.length], ['Total porsi', fmt(st.porsi)], ['Total beras (kg)', fmt(st.kg)], ['Penerima manfaat', fmt(st.pm)],
     ['Aset baru (periode)', st.asetBaru.length], ['Total aset (lama + baru)', st.totalAset],
     ['To-do selesai (periode)', st.tugasStat.selesai], ['To-do terlambat', st.tugasStat.terlambat]]
-  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname }
+  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
 
   return (
     <>
@@ -83,6 +85,7 @@ export default function LaporanPage() {
           Excel lengkap berisi sheet ringkasan, aksi periode, kendala, seluruh data aset (data lama dan baru, ada kolom sumber data), pengajuan, relawan, dan to-do.
         </div>
       </div>
+      <LaporanKegiatan aksi={st.aksi} label={periode.label} pilih={pilihKeg} setPilih={setPilihKeg} />
       <LaporanDokumentasi aset={aset} jadwal={jadwal} impl={impl} mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
       <LaporanMitraDana mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
     </>
