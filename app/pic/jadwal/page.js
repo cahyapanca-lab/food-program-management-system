@@ -11,10 +11,66 @@ import TugasForm from '@/components/TugasForm'
 import { STATUS_TUGAS } from '@/lib/tugas'
 import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA, compressImage, waNumber } from '@/lib/util'
 import { uploadFoto } from '@/lib/storage'
+import { useEffect, useMemo, useRef } from 'react'
+import { rencanaSinkron, terapkanSinkron, sinkronOtomatisAktif, setSinkronOtomatis } from '@/lib/sinkron'
 import WaKirim from '@/components/WaKirim'
 import { ambilPrefWa, linkLaporanWa } from '@/lib/wa'
 
 const KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
+
+// Sinkronisasi jadwal aksi dengan data aset: otomatis (bisa dimatikan) dan manual (tombol, dengan pratinjau)
+function SinkronAset({ rows, aset, reload }) {
+  const [auto, setAuto] = useState(true)
+  const [info, setInfo] = useState('')
+  const [pratinjau, setPratinjau] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const terakhir = useRef('')
+  const rencana = useMemo(() => (rows.length && aset.length ? rencanaSinkron(rows, aset) : []), [rows, aset])
+  useEffect(() => { setAuto(sinkronOtomatisAktif()) }, [])
+  useEffect(() => {
+    if (!auto || !rencana.length || busy) return
+    const sig = rencana.map((r) => r.j.id + JSON.stringify(r.patch)).join('|')
+    if (sig === terakhir.current) return // cegah pengulangan bila gagal
+    terakhir.current = sig
+    setBusy(true)
+    terapkanSinkron(rencana).then(({ ok, galat }) => {
+      setBusy(false)
+      setInfo(galat ? `Sinkron otomatis gagal sebagian: ${galat}` : `🔄 ${ok} jadwal otomatis disesuaikan dengan data aset.`)
+      reload()
+    })
+  }, [auto, rencana, busy, reload])
+  async function terapkan() {
+    setBusy(true)
+    const { ok, galat } = await terapkanSinkron(pratinjau)
+    setBusy(false); setPratinjau(null)
+    setInfo(galat ? `Sebagian gagal: ${galat}` : `✅ ${ok} jadwal disinkronkan dengan data aset.`)
+    reload()
+  }
+  return (
+    <div className="f" style={{ margin: '0 0 10px' }}>
+      <button type="button" className="sec" disabled={busy} onClick={() => { setInfo(''); rencana.length ? setPratinjau(rencana) : setInfo('✅ Semua jadwal sudah sesuai dengan data aset.') }}>🔄 Sinkronkan dengan data aset{rencana.length > 0 && <span className="badge">{rencana.length}</span>}</button>
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center', margin: 0, color: 'var(--t)' }}>
+        <input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); setSinkronOtomatis(e.target.checked); terakhir.current = '' }} /> Otomatis
+      </label>
+      {info && <span className="m">{info}</span>}
+      {pratinjau && (
+        <div className="modal" onClick={() => !busy && setPratinjau(null)}><div onClick={(e) => e.stopPropagation()}>
+          <h2>Sinkronkan {pratinjau.length} jadwal?</h2>
+          <div className="m">Nama lokasi, kota, titik peta, dan (untuk aksi yang belum terlaksana) jumlah penerima manfaat disamakan dengan data aset. Aksi yang sudah terlaksana tidak diubah angkanya.</div>
+          <div className="scy" style={{ maxHeight: 300, marginTop: 10 }}>
+            {pratinjau.map((r) => (
+              <div className="rel" key={r.j.id} style={{ padding: '8px 10px' }}>
+                <b>{r.j.tanggal}</b> · {r.aset.nama}
+                <div className="m">{r.ringkas.join(' · ')}</div>
+              </div>
+            ))}
+          </div>
+          <div className="f"><button type="button" disabled={busy} onClick={terapkan}>{busy ? 'Menyinkronkan…' : 'Terapkan'}</button><button type="button" className="sec" disabled={busy} onClick={() => setPratinjau(null)}>Batal</button></div>
+        </div></div>
+      )}
+    </div>
+  )
+}
 
 export default function JadwalPage() {
   const { rows, reload, error } = useTable('jadwal_aksi', { order: 'tanggal' })
@@ -32,6 +88,7 @@ export default function JadwalPage() {
       <div className="m">Klik tanggal kosong untuk menambah aksi, klik jadwal untuk mengubah atau menandai terlaksana. Item ☑ biru adalah to-do yang ditampilkan di jadwal.</div>
       {error && <div className="err">{error}</div>}
       <div className="card">
+        <SinkronAset rows={rows} aset={aset} reload={reload} />
         <div className="f" style={{ marginTop: 0 }}>
           <button onClick={() => setEdit({ ...KOSONG })}>+ Tambah jadwal</button>
           <button className="sec" onClick={() => setEditTugas({ tampil_di_jadwal: true })}>+ To-do</button>

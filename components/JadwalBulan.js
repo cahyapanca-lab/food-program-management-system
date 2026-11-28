@@ -53,7 +53,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [] }) {
       <h3 style={{ marginTop: 18 }}>Daftar aksi bulan ini</h3>
       {list.length === 0 && <div className="m">Belum ada jadwal di bulan ini.</div>}
       {list.length > 0 && (
-        <div className="sc"><table>
+        <div className="sc scy"><table>
           <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan</th><th>PM</th><th>Status</th></tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => pick(e)}>

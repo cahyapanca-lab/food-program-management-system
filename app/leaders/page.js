@@ -282,7 +282,7 @@ function LeaderAset() {
           <div className="m" style={{ marginTop: 8 }}>{titik.length} dari {list.length} aset punya titik lokasi.</div>
         </>
       ) : (
-        <div className="sc"><table>
+        <div className="sc scy tinggi"><table>
           <thead><tr><th>Nama</th><th>Kota</th><th>Cluster</th><th>Program</th><th>PM</th><th>Beras kg/hari</th><th>PIC</th><th>Status</th><th>Tahun</th><th>Implementasi</th><th>Tahun ini / total</th><th>Dokumentasi</th><th>Peta</th></tr></thead>
           <tbody>
             {list.map((a) => (
@@ -348,7 +348,7 @@ function LeaderPengajuan() {
         <input placeholder="Cari pondok, kota, pengaju…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
       </div>
       <div className="m" style={{ margin: '8px 0' }}>Hanya untuk dilihat. Persetujuan dilakukan PIC; nomor telepon dan dokumen santri tidak ditampilkan.</div>
-      <div className="sc"><table>
+      <div className="sc scy tinggi"><table>
         <thead><tr><th>Tanggal</th><th>Pondok / panti</th><th>Kota</th><th>Jenis</th><th>Program</th><th>Penghuni</th><th>Pengaju</th><th>Status</th></tr></thead>
         <tbody>
           {list.map((p) => (

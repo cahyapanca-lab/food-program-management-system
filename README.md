@@ -37,7 +37,7 @@ Halaman:
 - Jadwal Aksi punya status pelaksanaan (Terjadwal, Terlaksana, Terlambat, Ditunda, Dibatalkan, Bermasalah), kategori kendala, dan alasan.
   Aksi yang sudah lewat tanggal tapi belum dilaporkan juga otomatis dianggap terkendala di rekap. Tampil di slide "Kendala & Bottleneck" PPT.
 - Nama relawan diisi per aksi. Jumlah relawan tampil di PPT; menu Relawan berisi rekap dan alat merapikan ejaan nama.
-- Tangga juara di dashboard dihitung per bulan dari aksi berstatus Terlaksana. Rekap bulanan PPT memuat slide apresiasi dengan ucapan.
+- Menu Relawan menampilkan infografis relawan yang terlibat (lihat v23). Tangga juara dan ucapan selamat sudah dihapus.
 - Excel lengkap (menu Laporan) memuat seluruh data aset, lama dan baru, dengan kolom "Sumber data".
 - Sudah menjalankan schema.sql versi lama? Jalankan `migrasi_v4.sql` sekali.
 
@@ -79,3 +79,27 @@ Halaman:
 ## Detail aset (v20)
 - Jalankan `migrasi_v12.sql` sekali (menambah kolom organisasi dan alamat pengaju pada aset, ikut tersalin saat pengajuan disetujui).
 - PIC > Data Aset: klik nama aset atau tombol **Detail** untuk melihat data selengkap form pengajuan (pengaju, pondok/panti, foto, dokumen santri, lokasi, link dokumentasi). Tombol **Edit aset** di dalam detail (atau tombol Edit di tabel) membuka form edit dengan urutan dan label yang sama seperti form pengajuan. Foto di aset kini maksimal 10.
+
+## Draft otomatis, riwayat implementasi, filter leaders (v21)
+- Form `/relawan`: isian, titik lokasi, foto, dan berkas tersimpan otomatis di perangkat (localStorage + IndexedDB) dan dipulihkan saat halaman dibuka lagi; dihapus otomatis setelah pengajuan terkirim.
+- Jalankan `migrasi_v13.sql` sekali. PIC > Data Aset > Detail: bagian **Riwayat implementasi** (jumlah tahun ini, total, per tahun) dan tombol **+ Catat implementasi** untuk input manual (tanggal bulan/tahun sebelumnya, rincian, foto, link dokumentasi; bisa diedit/dihapus). Riwayat = catatan manual + aksi Terlaksana di Jadwal Aksi yang terhubung ke aset.
+- Dashboard leaders > Aset: filter kota, cluster, status data, tahun perolehan, implementasi, implementasi tahun ini, dokumentasi, urutan, dan riwayat implementasi per aset (hanya lihat).
+
+## Laporan implementasi wajib (v22)
+- Jalankan `migrasi_v14.sql` sekali. Di PIC > Jadwal Aksi, saat status diubah ke **Terlaksana**, muncul bagian **Laporan implementasi** yang wajib diisi: jumlah tersalurkan (terisi otomatis dari jadwal, bisa diubah), relawan yang terlibat, story implementasi, dan dokumentasi (minimal 1 foto atau link). Dijaga di form dan di database.
+- Total porsi / kg di laporan dan dashboard PIC memakai jumlah yang tersalurkan bila sudah dilaporkan, jika tidak memakai jumlah di jadwal.
+- Laporan tampil di Detail aksi, Riwayat implementasi aset (PIC dan leaders).
+
+## Versi 23: sederhana & interaktif (tanpa migrasi SQL baru)
+- **Relawan**: ucapan selamat dan tangga juara dihapus (juga dari slide PPT bulanan). Diganti infografis sederhana di PIC > Relawan: berapa relawan terlibat, berapa kali, dan di aksi apa saja. Pilih periode (bulan / 6 bulan / tahun / semua), lihat **Per relawan** atau **Per aksi**, klik baris untuk melihat rinciannya. Dihitung dari aksi berstatus Terlaksana.
+- **Mitra & Dana**: tampilan diringkas. Pilih tab Dana atau Mitra, form muncul lewat tombol **+ Tambah** (atau saat Edit), ada kolom cari, dan tabel bisa digulir atas-bawah dengan judul kolom tetap. Berlaku juga di Stok Alat.
+- **Kirim ke WhatsApp**: di Jadwal Aksi, saat status **Terlaksana**, ada kotak "Kirim laporan ke WhatsApp". Isi pesan diambil dari laporan implementasi (tanggal, lokasi, tersalurkan, relawan, story, link/foto dokumentasi). Nomor tujuan bisa diubah kapan saja (format 08xx atau 628xx) dan diingat di browser PIC. Bila "Buka WhatsApp otomatis" dicentang, WhatsApp (wa.me) terbuka sendiri setelah laporan disimpan; tombol **Kirim sekarang** untuk mengirim ulang. Catatan: wa.me hanya bisa ke nomor pribadi, bukan grup, dan WhatsApp tetap meminta tombol Kirim ditekan.
+- **Impor data lama**: PIC > Data Aset (atau Story Aset) > **Impor data lama**. Unduh template Excel, isi aksi dari Januari dan seterusnya (atau tempel langsung dari Excel), nama aset dicocokkan otomatis. Baris yang asetnya belum cocok bisa dipilih manual, baris yang sudah tercatat (aset + tanggal sama) dilewati agar tidak dobel. Data masuk ke Riwayat implementasi aset (tabel dari migrasi_v13.sql) dan langsung tampil di Story Aset.
+- **Story Aset** (PIC > Story Aset dan Leaders > Story aset): satu halaman berisi story, dokumentasi, tanggal aksi terakhir, dan jumlah aksi 1 bulan / 6 bulan / 1 tahun terakhir untuk setiap aset. Bisa dicari, difilter program, diurutkan, dan "Buka cerita lengkap" menampilkan seluruh perjalanan aksi aset itu.
+
+## Versi 24: dropdown bisa dicari + sinkron jadwal dengan aset (tanpa migrasi SQL baru)
+- **Dropdown bisa diketik**: semua dropdown dengan 8 pilihan atau lebih (aset, kota, cluster, nama relawan, dll) otomatis punya kolom cari. Ketik sebagian nama (boleh beberapa kata), panah atas/bawah + Enter untuk memilih, Esc untuk menutup. Dipasang sekali di `app/layout.js` (`components/DropdownCari.js`), jadi form baru otomatis ikut.
+- **Sinkron jadwal aksi dengan data aset**: PIC > Jadwal > **🔄 Sinkronkan dengan data aset**. Yang disamakan: nama lokasi, kota, titik peta, link maps, dan jumlah penerima manfaat (hanya aksi yang belum terlaksana). Jadwal yang belum terhubung tetapi namanya sama persis dengan sebuah aset otomatis dihubungkan. Program, satuan, dan angka aksi terlaksana tidak pernah diubah.
+  - Manual: tombol menampilkan pratinjau perubahan, lalu **Terapkan**.
+  - Otomatis (kotak **Otomatis**, aktif secara bawaan, pilihan diingat di browser): berjalan saat halaman Jadwal dibuka, dan setiap kali data aset disimpan di Data Aset.
+- (v24) Semua tabel (Data Aset, Stok Alat, Leaders, Laporan, rekap jadwal bulan, dokumentasi, impor) kini bisa digulir atas-bawah dengan judul kolom tetap; tabel besar setinggi maks. 70% layar.

@@ -70,7 +70,7 @@ export default function LaporanMitraDana({ mulai, akhir, label }) {
       <div className="grid" style={{ marginTop: 12 }}>{kpi.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}</div>
       <div className="grid" style={{ marginTop: 12 }}>{mini('Dana per program (periode)', perProg)}{mini(prog ? `Dana per kategori (${labelProg})` : 'Dana per kategori', perKat)}{mini(prog ? `Dana per sumber (${labelProg})` : 'Dana per sumber', perSumber)}</div>
       <h3 style={{ marginTop: 14 }}>Kondisi alat (pengecekan terakhir dalam periode)</h3>
-      <div className="sc"><table>
+      <div className="sc scy"><table>
         <thead><tr><th>Alat</th><th>Dicek terakhir</th><th>Baik</th><th>Rusak</th><th>Hilang</th><th>Jumlah pengecekan</th></tr></thead>
         <tbody>
           {stok.length === 0 && <tr><td colSpan={6} className="m">Belum ada alat.</td></tr>}

@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { sinkronDariAset } from '@/lib/sinkron'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
@@ -121,7 +122,7 @@ export default function AsetPage() {
             }))} />
           </>
         ) : (
-        <div className="sc"><table>
+        <div className="sc scy tinggi"><table>
           <thead><tr>{COLS.map(([l, k]) => (
             <th key={l || 'aksi'} className={k ? 's' : ''} onClick={() => klikKolom(k)}>{l}{k && k === key ? (dir === 'asc' ? ' ▲' : ' ▼') : ''}</th>))}</tr></thead>
           <tbody>{list.map((a) => {
@@ -237,6 +238,7 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
     if (r.error && /link_dokumentasi/.test(r.error.message)) return setErr(/aset_link_dokumentasi_cek/.test(r.error.message) ? 'Link dokumentasi harus diawali http:// atau https://' : 'Kolom link dokumentasi belum ada di database. Jalankan migrasi_v11.sql di Supabase.')
     if (r.error && /organisasi|alamat_pengaju/.test(r.error.message)) return setErr('Kolom organisasi / alamat pengaju belum ada di database. Jalankan migrasi_v12.sql di Supabase SQL Editor.')
     if (r.error) return setErr(/aset_unik_nama_kota/.test(r.error.message) ? 'Aset dengan nama dan kota yang sama sudah ada. Cari di daftar lalu edit data yang lama, atau gunakan Cek duplikat.' : r.error.message)
+    if (id) await sinkronDariAset({ id, ...rest })
     reload(); close()
   }
   return (

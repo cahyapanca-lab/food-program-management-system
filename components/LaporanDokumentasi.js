@@ -32,7 +32,7 @@ export default function LaporanDokumentasi({ aset, asetBaru, label }) {
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', margin: 0 }}><input type="checkbox" checked={hanyaLink} onChange={(e) => setHanyaLink(e.target.checked)} /> Hanya yang sudah ada link</label>
       </div>
       <div className="m" style={{ margin: '8px 0' }}><b>{punya.length}</b> dari {sumber.length} aset sudah punya link dokumentasi{sumber.length - punya.length > 0 ? ` · ${sumber.length - punya.length} belum` : ''}.</div>
-      <div className="sc"><table>
+      <div className="sc scy"><table>
         <thead><tr><th>Nama aset</th><th>Kota</th><th>Program</th><th>Dokumentasi</th></tr></thead>
         <tbody>
           {list.length === 0 && <tr><td colSpan={4} className="m">Tidak ada aset untuk pilihan ini.</td></tr>}

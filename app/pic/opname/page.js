@@ -16,7 +16,7 @@ export default function Opname() {
       <div className="m">Catat kondisi alat Program Pangan secara harian, mingguan, atau bulanan. Setiap catatan otomatis masuk ke halaman Laporan.</div>
       <div className="card">
         <h2>Kondisi terakhir</h2>
-        <div className="sc"><table>
+        <div className="sc scy"><table>
           <thead><tr><th>Alat</th><th>Dicek terakhir</th><th>Periode</th><th>Baik</th><th>Rusak</th><th>Hilang</th><th>Standar</th><th>Status</th></tr></thead>
           <tbody>
             {terakhir.length === 0 && <tr><td colSpan={8} className="m">Belum ada alat. Tambahkan di bagian Daftar alat di bawah.</td></tr>}
