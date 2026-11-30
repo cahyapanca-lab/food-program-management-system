@@ -3,9 +3,9 @@
 Next.js 15 + Supabase + Vercel. Tanpa TypeScript.
 
 Halaman:
-- `/relawan` (publik): form pengajuan BUYD/FFC (5 foto kamera + titik lokasi Google Maps) dan kalender jadwal aksi.
+- `/relawan` (publik): form usulan aset BUYD/FFC (5 foto kamera + titik lokasi Google Maps) dan kalender jadwal aksi.
 - `/pic` (login): Dashboard (infografis aset baru otomatis), `/pic/aset` (edit, cari, urutkan, chat WhatsApp PIC),
-  `/pic/pengajuan` (setujui/tolak), `/pic/jadwal` (kalender + info per bulan).
+  `/pic/pengajuan` = menu **Usulan Aset** (setujui/tolak), `/pic/jadwal` (kalender + info per bulan).
 
 ## Pasang dari nol
 1. Supabase: proyek baru > SQL Editor > jalankan `schema.sql`.
@@ -28,7 +28,7 @@ Halaman:
 
 ## Fitur unduhan dan rekap
 - Form relawan: keterangan opsional (rekomendasi Ramadhan dll), minimal 5 foto (maks. 10), dan data santri (PDF/Word/gambar, privat).
-- PIC > Data Aset dan Pengajuan: unduh Excel, profil Word, atau paket ZIP (Word + foto + dokumen santri) untuk diunggah manual ke Google Drive.
+- PIC > Data Aset dan Usulan Aset: unduh Excel, profil Word, atau paket ZIP (Word + foto + dokumen santri) untuk diunggah manual ke Google Drive.
 - PIC > Laporan: unduh rekap aksi mingguan atau bulanan sebagai PowerPoint yang bisa diedit (dengan grafik bawaan PowerPoint) dan Excel.
 - Pustaka Excel/Word/ZIP/PPT dimuat dari CDN jsDelivr saat tombol ditekan, jadi perangkat PIC perlu terhubung ke internet.
 - Sudah menjalankan schema.sql versi lama? Jalankan `migrasi_v3.sql` sekali.
@@ -44,13 +44,13 @@ Halaman:
 ## To-do, pengingat, dan notifikasi
 - Menu To-do: papan ala Trello (Akan dikerjakan, Sedang dikerjakan, Menunggu, Selesai). Seret kartu antar kolom; di HP pakai tombol ‹ ›.
   To-do bisa dihubungkan ke aset dan jadwal aksi, dan bisa ditampilkan di kalender Jadwal Aksi (khusus PIC). Rekap mingguan/bulanan memuat slide dan sheet To-do.
-- Dashboard PIC: kartu Pengingat (to-do terlambat/jatuh tempo, aksi hari ini sampai H-3, aksi lewat jadwal yang belum dilaporkan, pengajuan menunggu).
+- Dashboard PIC: kartu Pengingat (to-do terlambat/jatuh tempo, aksi hari ini sampai H-3, aksi lewat jadwal yang belum dilaporkan, usulan aset menunggu).
 - Halaman awal dan halaman relawan: ikon lonceng di kanan atas berisi pengingat aksi 7 hari ke depan (klik item untuk melihat detail jadwal),
   dan langganan kalender `/jadwal.ics` untuk notifikasi otomatis di HP. Ringkasan angka (kartu) hanya ada di dashboard PIC.
 - Sudah menjalankan schema.sql versi lama? Jalankan `migrasi_v5.sql` sekali (setelah migrasi_v4.sql).
 
 ## Tampilan
-- Semua halaman responsif (PC dan HP). PIC: ikon rumah = kembali ke halaman awal, lonceng = pengingat (to-do, aksi, pengajuan).
+- Semua halaman responsif (PC dan HP). PIC: ikon rumah = kembali ke halaman awal, lonceng = pengingat (to-do, aksi, usulan aset).
 - Fungsi `statistik_publik` dari migrasi_v5.sql tidak dipakai lagi oleh halaman awal (aman dibiarkan).
 
 ## Link dokumentasi aset + dana per program (v19)
@@ -65,23 +65,23 @@ Halaman:
 - Halaman pengelola kini di `/pic` (alamat lama `/admin` otomatis dialihkan). Semua tulisan "admin" di tampilan menjadi "PIC". Nama internal di database (`is_admin()`, policy `admin_*`) sengaja tidak diubah, jadi tidak perlu migrasi SQL.
 
 ## Hapus aset (v16)
-- PIC › Data Aset: tombol **Hapus** di setiap baris dan **🗑 Hapus aset** di form edit. Ada konfirmasi yang menampilkan jumlah jadwal aksi, to-do, dan pengajuan yang terhubung (data itu tetap ada, hanya terlepas dari aset). Penghapusan permanen; foto dan dokumen di penyimpanan tidak ikut dihapus. Tidak perlu migrasi SQL.
+- PIC › Data Aset: tombol **Hapus** di setiap baris dan **🗑 Hapus aset** di form edit. Ada konfirmasi yang menampilkan jumlah jadwal aksi, to-do, dan usulan aset yang terhubung (data itu tetap ada, hanya terlepas dari aset). Penghapusan permanen; foto dan dokumen di penyimpanan tidak ikut dihapus. Tidak perlu migrasi SQL.
 
 ## Dashboard Leaders (v9: hanya lihat + komentar)
 - Alamat: `/leaders`. Tombol **Masuk leaders** ada di halaman awal, di samping **Masuk PIC**.
 - Leaders (manaf@, rani@, umar@sekolahrelawan.org) hanya bisa MELIHAT ringkasan (aset, aksi, kendala, to-do terlambat, stok alat, mitra, dana, peta) dan MENULIS KOMENTAR. Tidak ada tombol ubah/hapus, dan database menolak perubahan dari akun leaders.
-- Tab di dashboard leaders (v10): **Ringkasan**, **Jadwal aksi** (kalender + detail), **Data aset** (cari, filter, tabel/peta, detail + foto), dan **Pengajuan** (menunggu/disetujui/ditolak). Semuanya hanya dilihat. Nomor telepon dan dokumen santri sengaja tidak ditampilkan. Jalankan `migrasi_v10.sql` sekali setelah `migrasi_v9.sql`.
+- Tab di dashboard leaders (v10): **Ringkasan**, **Jadwal aksi** (kalender + detail), **Data aset** (cari, filter, tabel/peta, detail + foto), dan **Usulan Aset** (menunggu/disetujui/ditolak). Semuanya hanya dilihat. Nomor telepon dan dokumen santri sengaja tidak ditampilkan. Jalankan `migrasi_v10.sql` sekali setelah `migrasi_v9.sql`.
 - PIC membaca dan membalas komentar di menu **Komentar** (lencana jingga = komentar baru) atau lewat tombol di Dashboard PIC.
 - Pasang: jalankan `migrasi_v9.sql` sekali di Supabase (prasyarat: `migrasi_v6.sql`). `migrasi_v8.sql` tidak perlu lagi. Lalu buat akun login di Authentication > Users > Add user (Auto Confirm) untuk tiga email di atas.
 - Peran ditentukan dari tabel `leaders` (berdasarkan email), bukan dari metadata akun. Akun yang tidak ada di tabel itu adalah PIC.
 - Tambah leaders: `insert into leaders (email, nama) values ('email@baru.org', 'Nama');` lalu buat akunnya di Authentication. Cabut akses: `delete from leaders where email = '...';`
 
 ## Detail aset (v20)
-- Jalankan `migrasi_v12.sql` sekali (menambah kolom organisasi dan alamat pengaju pada aset, ikut tersalin saat pengajuan disetujui).
-- PIC > Data Aset: klik nama aset atau tombol **Detail** untuk melihat data selengkap form pengajuan (pengaju, pondok/panti, foto, dokumen santri, lokasi, link dokumentasi). Tombol **Edit aset** di dalam detail (atau tombol Edit di tabel) membuka form edit dengan urutan dan label yang sama seperti form pengajuan. Foto di aset kini maksimal 10.
+- Jalankan `migrasi_v12.sql` sekali (menambah kolom organisasi dan alamat pengusul pada aset, ikut tersalin saat usulan aset disetujui).
+- PIC > Data Aset: klik nama aset atau tombol **Detail** untuk melihat data selengkap form usulan aset (pengusul, pondok/panti, foto, dokumen santri, lokasi, link dokumentasi). Tombol **Edit aset** di dalam detail (atau tombol Edit di tabel) membuka form edit dengan urutan dan label yang sama seperti form pengajuan. Foto di aset kini maksimal 10.
 
 ## Draft otomatis, riwayat implementasi, filter leaders (v21)
-- Form `/relawan`: isian, titik lokasi, foto, dan berkas tersimpan otomatis di perangkat (localStorage + IndexedDB) dan dipulihkan saat halaman dibuka lagi; dihapus otomatis setelah pengajuan terkirim.
+- Form `/relawan`: isian, titik lokasi, foto, dan berkas tersimpan otomatis di perangkat (localStorage + IndexedDB) dan dipulihkan saat halaman dibuka lagi; dihapus otomatis setelah usulan terkirim.
 - Jalankan `migrasi_v13.sql` sekali. PIC > Data Aset > Detail: bagian **Riwayat implementasi** (jumlah tahun ini, total, per tahun) dan tombol **+ Catat implementasi** untuk input manual (tanggal bulan/tahun sebelumnya, rincian, foto, link dokumentasi; bisa diedit/dihapus). Riwayat = catatan manual + aksi Terlaksana di Jadwal Aksi yang terhubung ke aset.
 - Dashboard leaders > Aset: filter kota, cluster, status data, tahun perolehan, implementasi, implementasi tahun ini, dokumentasi, urutan, dan riwayat implementasi per aset (hanya lihat).
 
@@ -119,4 +119,9 @@ Halaman:
 - **Jadwal Aksi**: kartu ringkas (aksi bulan ini, terlaksana, akan datang, perlu tindak lanjut, aksi berikutnya yang bisa diklik). Sinkronisasi dan titik peta dipindah ke menu **⚙ Alat bantu**.
 - **Stok Alat**: kartu angka yang juga berfungsi sebagai filter (Semua, Aman, Perlu perhatian, Belum dicek) plus total unit baik/rusak/hilang; Impor dan Excel dipindah ke menu **⋯ Lainnya**.
 - **To-do**: menu **⚙ Opsi** (urutkan: manual/tenggat/prioritas/terbaru; hanya yang terlambat; sembunyikan kolom Selesai) dan **🧹 Bersihkan to-do selesai** (yang lebih dari 7 hari, 30 hari, atau semua; ada konfirmasi). Tiap kartu punya menu ⋯: Tandai selesai / Buka kembali, Edit, Duplikat, Hapus.
-- (v26.1) Perbaikan bug: ikon lonceng menampilkan layar gelap karena nama kelas CSS `lb` (label lonceng) bentrok dengan penampil foto. Kelas penampil foto diganti `fxv-*`, dan kartu ringkasan Laporan memakai `.rkn` agar tidak bentrok dengan `.hero` di header Dashboard/Leaders.
+
+## Update v27 (usulan aset + jadwalkan dari Data Aset + checklist persiapan)
+- Istilah **"pengajuan" diganti "usulan aset"** di semua teks yang tampil (menu, judul, tombol, ekspor Excel/Word, notifikasi, dashboard leaders). Nama teknis (tabel `pengajuan`, alamat `/pic/pengajuan`, kolom `dari_pengajuan`, `nama_pengaju`) sengaja tidak diubah supaya data dan link lama tetap aman.
+- PIC > Data Aset: tombol **📅 Jadwalkan** di setiap baris (dan di dalam Detail aset) membuka form jadwal aksi yang sudah terisi dari data aset. Tinggal pilih tanggal.
+- **Checklist persiapan aksi**: tiap jadwal aksi bisa punya tahap Susun RAB > Pengajuan dana ke Finance > Konfirmasi ke lokasi aksi > Kesiapan kendaraan (hanya bila pelaksana SR) > Konfirmasi ke jejaring (bila pelaksana jejaring / nama jejaring diisi) > Implementasi > Dokumentasi > Susun LPD. Dibuat otomatis saat jadwal baru disimpan (bisa dimatikan), tampil sebagai daftar centang di form jadwal, dan juga muncul di halaman To-do. Tahap Implementasi dan Dokumentasi tercentang sendiri saat laporan implementasi disimpan. Selisih hari tenggat tiap tahap bisa diubah di `lib/checklist.js` (kolom `off`).
+- Jalankan `migrasi_v17.sql` sekali di Supabase SQL Editor (menambah kolom `tugas.tahap`).
