@@ -119,3 +119,4 @@ Halaman:
 - **Jadwal Aksi**: kartu ringkas (aksi bulan ini, terlaksana, akan datang, perlu tindak lanjut, aksi berikutnya yang bisa diklik). Sinkronisasi dan titik peta dipindah ke menu **⚙ Alat bantu**.
 - **Stok Alat**: kartu angka yang juga berfungsi sebagai filter (Semua, Aman, Perlu perhatian, Belum dicek) plus total unit baik/rusak/hilang; Impor dan Excel dipindah ke menu **⋯ Lainnya**.
 - **To-do**: menu **⚙ Opsi** (urutkan: manual/tenggat/prioritas/terbaru; hanya yang terlambat; sembunyikan kolom Selesai) dan **🧹 Bersihkan to-do selesai** (yang lebih dari 7 hari, 30 hari, atau semua; ada konfirmasi). Tiap kartu punya menu ⋯: Tandai selesai / Buka kembali, Edit, Duplikat, Hapus.
+- (v26.1) Perbaikan bug: ikon lonceng menampilkan layar gelap karena nama kelas CSS `lb` (label lonceng) bentrok dengan penampil foto. Kelas penampil foto diganti `fxv-*`, dan kartu ringkasan Laporan memakai `.rkn` agar tidak bentrok dengan `.hero` di header Dashboard/Leaders.

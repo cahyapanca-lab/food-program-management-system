@@ -73,7 +73,7 @@ export default function LaporanPage() {
           <b>{periode.label}</b>
         </div>
 
-        <div className="hero">
+        <div className="rkn">
           <div className="hg">
             <div><b>{st.terlaksana}<small style={{ fontSize: 14, opacity: .85 }}> / {st.aksi.length}</small></b><span>Aksi terlaksana</span></div>
             <div><b>{fmt(st.porsi)}</b><span>Porsi tersalurkan</span></div>
