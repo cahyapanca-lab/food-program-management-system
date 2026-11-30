@@ -130,11 +130,12 @@ export default function StokAlat() {
     const riwayat = opn.filter((x) => x.alat_id === a.id).sort((p, r) => r.tanggal.localeCompare(p.tanggal) || r.id - p.id)
     return { a, o: riwayat[0], riwayat }
   }), [alat, opn])
-  const list = data.filter(({ a, o }) => (!fl || (fl === 'perhatian' ? perhatian(a, o) : !o))
+  const list = data.filter(({ a, o }) => (!fl || (fl === 'perhatian' ? perhatian(a, o) : fl === 'belum' ? !o : !!o && !perhatian(a, o)))
     && (!q.trim() || `${a.nama} ${a.kategori} ${a.lokasi}`.toLowerCase().includes(q.trim().toLowerCase())))
     .sort((x, y) => String(x.a.nama).localeCompare(String(y.a.nama), 'id'))
   const nPerhatian = data.filter(({ a, o }) => perhatian(a, o)).length
   const nBelum = data.filter(({ o }) => !o).length
+  const tot = data.reduce((t, { o }) => (o ? { baik: t.baik + o.jumlah_baik, rusak: t.rusak + o.jumlah_rusak, hilang: t.hilang + o.jumlah_hilang } : t), { baik: 0, rusak: 0, hilang: 0 })
   const ada = (nama, lokasi, kecuali) => alat.some((a) => a.id !== kecuali && normTeks(a.nama) === normTeks(nama) && normTeks(a.lokasi) === normTeks(lokasi))
   const kategoriAda = [...new Set([...KATEGORI, ...alat.map((a) => a.kategori).filter(Boolean)])]
 
@@ -153,20 +154,27 @@ export default function StokAlat() {
       <div className="m">Kondisi alat Program Pangan. Setiap update stok tercatat sebagai riwayat dan otomatis masuk ke Laporan.</div>
       {error && <div className="err">{error}</div>}
       {impor && <ImporAlat alat={alat} kategori={kategoriAda} close={() => setImpor(false)} onSelesai={reload} />}
+      <div className="chipkpi">
+        {[['', 'Semua alat', data.length], ['aman', 'Aman', data.length - nPerhatian - nBelum], ['perhatian', 'Perlu perhatian', nPerhatian], ['belum', 'Belum dicek', nBelum]].map(([k, l, n]) => (
+          <button type="button" key={k} className={fl === k ? 'on' : ''} onClick={() => setFl(fl === k ? '' : k)}><b style={{ color: k === 'perhatian' && n ? 'var(--r)' : undefined }}>{n}</b><span>{l}</span></button>
+        ))}
+        <button type="button" style={{ cursor: 'default' }}><b>{tot.baik}<small style={{ fontSize: 12, color: 'var(--m)' }}> / {tot.baik + tot.rusak + tot.hilang}</small></b><span>Unit baik · rusak {tot.rusak} · hilang {tot.hilang}</span></button>
+      </div>
       <div className="card">
         <div className="f" style={{ margin: 0 }}>
           <input placeholder="Cari alat / kategori / lokasi" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 200px' }} />
-          <select value={fl} onChange={(e) => setFl(e.target.value)} aria-label="Filter status">
-            <option value="">Semua ({data.length})</option><option value="perhatian">Perlu perhatian ({nPerhatian})</option><option value="belum">Belum dicek ({nBelum})</option>
-          </select>
           <button onClick={() => setForm({})}>+ Tambah alat</button>
-          <button className="sec" onClick={() => setImpor(true)}>⬆ Impor Excel</button>
-          <TombolUnduh label="⬇ Excel" onRun={unduh} />
+          <details className="menu-o"><summary><span className="btn-line" style={{ cursor: 'pointer' }}>⋯ Lainnya</span></summary>
+            <div className="pop">
+              <button type="button" onClick={(e) => { setImpor(true); e.currentTarget.closest('details').open = false }}>⬆ Impor Excel</button>
+              <TombolUnduh label="⬇ Unduh Excel" onRun={unduh} />
+            </div>
+          </details>
         </div>
         <div className="sc scy tinggi" style={{ marginTop: 10 }}><table>
           <thead><tr><th>Alat</th><th>Lokasi</th><th>Baik</th><th>Rusak</th><th>Hilang</th><th>Standar</th><th>Status</th><th>Dicek</th><th /></tr></thead>
           <tbody>
-            {list.length === 0 && <tr><td colSpan={9} className="m" style={{ textAlign: 'center', padding: 24 }}>{alat.length ? 'Tidak ada alat yang cocok.' : 'Belum ada alat. Klik + Tambah alat atau Impor Excel.'}</td></tr>}
+            {list.length === 0 && <tr><td colSpan={9} className="m" style={{ textAlign: 'center', padding: 24 }}>{alat.length ? 'Tidak ada alat yang cocok. Klik kartu angka di atas untuk mengganti filter.' : 'Belum ada alat. Klik + Tambah alat atau Impor Excel.'}</td></tr>}
             {list.map(({ a, o, riwayat }) => (
               <Fragment key={a.id}>
                 <tr>

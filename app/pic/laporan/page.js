@@ -8,6 +8,7 @@ import TombolUnduh from '@/components/TombolUnduh'
 import LaporanMitraDana from '@/components/LaporanMitraDana'
 import LaporanDokumentasi from '@/components/LaporanDokumentasi'
 import LaporanKegiatan from '@/components/LaporanKegiatan'
+import LaporanEmail from '@/components/LaporanEmail'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const fmtTgl = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -45,24 +46,23 @@ export default function LaporanPage() {
   }, [jenis, tgl, bln, thn, sem])
 
   const st = hitungRekap({ jenis, ...periode, jadwal, aset, pengajuan, tugas })
-  const kpi = [['Total aksi', st.aksi.length], ['Terlaksana', st.terlaksana], ['Aksi terkendala', st.kendala.length], ['Relawan terlibat', st.relawan.length],
-    ['FFC', st.ffc.length], ['BUYD', st.buyd.length], ['Total porsi', fmt(st.porsi)], ['Total beras (kg)', fmt(st.kg)], ['Penerima manfaat', fmt(st.pm)],
-    ['Aset baru (periode)', st.asetBaru.length], ['Total aset (lama + baru)', st.totalAset],
-    ['To-do selesai (periode)', st.tugasStat.selesai], ['To-do terlambat', st.tugasStat.terlambat]]
+  const kpiLain = [['Aksi terkendala', st.kendala.length], ['FFC', st.ffc.length], ['BUYD', st.buyd.length], ['Total beras (kg)', fmt(st.kg)],
+    ['Aset baru (periode)', st.asetBaru.length], ['Total aset', st.totalAset], ['To-do selesai', st.tugasStat.selesai], ['To-do terlambat', st.tugasStat.terlambat]]
+  const nProg = Math.max(1, st.ffc.length + st.buyd.length)
   const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
 
   return (
     <>
       <h1>Laporan &amp; Rekap</h1>
-      <div className="m">Unduh rekap aksi dalam PowerPoint yang bisa diedit (lengkap dengan grafik), atau Excel</div>
+      <div className="m">Pilih periode, lihat ringkasannya, lalu unduh atau kirim lewat email.</div>
       {error && <div className="err">{error}</div>}
       <div className="card">
-        <div className="f">
-          <select value={jenis} onChange={(e) => setJenis(e.target.value)}>
-            <option value="mingguan">Rekap mingguan ({RENTANG_MINGGU})</option><option value="bulanan">Rekap bulanan</option><option value="semester">Rekap per 6 bulan</option><option value="tahunan">Rekap tahunan</option>
+        <div className="f" style={{ margin: 0 }}>
+          <select value={jenis} onChange={(e) => setJenis(e.target.value)} aria-label="Jenis laporan">
+            <option value="mingguan">Mingguan ({RENTANG_MINGGU})</option><option value="bulanan">Bulanan</option><option value="semester">Per 6 bulan</option><option value="tahunan">Tahunan</option>
           </select>
           {jenis === 'mingguan' ? (
-            <label style={{ margin: 0 }}>Pilih tanggal (minggu {RENTANG_MINGGU} yang memuat tanggal ini)<input type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} /></label>
+            <input type="date" value={tgl} onChange={(e) => setTgl(e.target.value)} aria-label="Tanggal dalam minggu yang dipilih" />
           ) : (
             <>
               {jenis === 'bulanan' && <select value={bln} onChange={(e) => setBln(Number(e.target.value))}>{BULAN.map((b, i) => <option key={b} value={i}>{b}</option>)}</select>}
@@ -70,24 +70,50 @@ export default function LaporanPage() {
               <select value={thn} onChange={(e) => setThn(Number(e.target.value))}>{[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => <option key={y}>{y}</option>)}</select>
             </>
           )}
+          <b>{periode.label}</b>
         </div>
-        <div className="m">Periode: <b>{periode.label}</b></div>
-        <div className="grid" style={{ marginTop: 12 }}>
-          {kpi.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}
+
+        <div className="hero">
+          <div className="hg">
+            <div><b>{st.terlaksana}<small style={{ fontSize: 14, opacity: .85 }}> / {st.aksi.length}</small></b><span>Aksi terlaksana</span></div>
+            <div><b>{fmt(st.porsi)}</b><span>Porsi tersalurkan</span></div>
+            <div><b>{fmt(st.pm)}</b><span>Penerima manfaat</span></div>
+            <div><b>{st.relawan.length}</b><span>Relawan terlibat</span></div>
+          </div>
+          <div className="split" title={`FFC ${st.ffc.length} · BUYD ${st.buyd.length}`}>
+            <i style={{ width: `${(st.ffc.length / nProg) * 100}%`, background: '#fff' }} /><i style={{ width: `${(st.buyd.length / nProg) * 100}%`, background: '#ffd89a' }} />
+          </div>
+          <span>■ FFC {st.ffc.length} &nbsp; <span style={{ color: '#ffd89a' }}>■</span> BUYD {st.buyd.length}</span>
         </div>
-        <div className="f" style={{ marginTop: 14 }}>
-          <TombolUnduh className="" label="⬇ Unduh PPT (editable)" onRun={() => buatRekap(data)} />
-          <TombolUnduh label="⬇ Excel lengkap (aksi + semua aset + relawan)" onRun={() => excelRekapLengkap(data)} />
-          <TombolUnduh label="⬇ Excel daftar aksi saja" onRun={() => excelJadwal(st.aksi, `Aksi_${jenis}_${periode.mulai}.xlsx`)} />
+        <details className="m"><summary style={{ cursor: 'pointer' }}>Angka lainnya</summary>
+          <div className="grid" style={{ marginTop: 8 }}>{kpiLain.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}</div>
+        </details>
+
+        <div className="f" style={{ marginTop: 12 }}>
+          <TombolUnduh className="" label="⬇ PPT" onRun={() => buatRekap(data)} />
+          <details className="menu-o"><summary><span className="btn-line" style={{ cursor: 'pointer' }}>⬇ Excel ▾</span></summary>
+            <div className="pop">
+              <TombolUnduh label="Excel lengkap" onRun={() => excelRekapLengkap(data)} />
+              <TombolUnduh label="Daftar aksi saja" onRun={() => excelJadwal(st.aksi, `Aksi_${jenis}_${periode.mulai}.xlsx`)} />
+            </div>
+          </details>
+          <LaporanEmail st={st} jenis={jenis} label={periode.label} />
         </div>
-        <div className="m">
-          PPT berisi: sampul, ringkasan, infografis program dan kota, tren, kendala &amp; bottleneck, relawan terlibat, to-do &amp; tindak lanjut, data aset keseluruhan (lama + baru), aset baru periode ini, kolaborasi mitra, penggunaan dana, stock opname alat, dan daftar aksi.
-          Excel lengkap berisi sheet ringkasan, aksi periode, kendala, seluruh data aset (data lama dan baru, ada kolom sumber data), pengajuan, relawan, dan to-do.
-        </div>
+        <div className="m">PPT: ringkasan, infografis, tren, kendala, relawan, to-do, aset, mitra, dana, stok alat, dan dokumentasi kegiatan yang Anda pilih di bawah.</div>
       </div>
-      <LaporanKegiatan aksi={st.aksi} label={periode.label} pilih={pilihKeg} setPilih={setPilihKeg} />
-      <LaporanDokumentasi aset={aset} jadwal={jadwal} impl={impl} mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
-      <LaporanMitraDana mulai={periode.mulai} akhir={periode.akhir} label={periode.label} />
+
+      <details className="lipat" open>
+        <summary><span>📸 Dokumentasi kegiatan <span className="m">({pilihKeg.size} dipilih)</span></span></summary>
+        <div className="isi"><LaporanKegiatan aksi={st.aksi} label={periode.label} pilih={pilihKeg} setPilih={setPilihKeg} /></div>
+      </details>
+      <details className="lipat">
+        <summary><span>🏠 Dokumentasi per aset</span></summary>
+        <div className="isi"><LaporanDokumentasi aset={aset} jadwal={jadwal} impl={impl} mulai={periode.mulai} akhir={periode.akhir} label={periode.label} /></div>
+      </details>
+      <details className="lipat">
+        <summary><span>🤝 Mitra &amp; dana</span></summary>
+        <div className="isi"><LaporanMitraDana mulai={periode.mulai} akhir={periode.akhir} label={periode.label} /></div>
+      </details>
     </>
   )
 }

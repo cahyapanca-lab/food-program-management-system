@@ -15,6 +15,10 @@ export default function TugasPage() {
   const [fpj, setFpj] = useState('')
   const [fpr, setFpr] = useState('')
   const [over, setOver] = useState('')
+  const [urut, setUrut] = useState('manual')
+  const [telatSaja, setTelatSaja] = useState(false)
+  const [sembunyiSelesai, setSembunyiSelesai] = useState(false)
+  const [info, setInfo] = useState('')
   const hari = iso(new Date())
 
   const pj = useMemo(() => [...new Set(rows.map((t) => t.penanggung_jawab).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')), [rows])
@@ -22,12 +26,39 @@ export default function TugasPage() {
   const aksi = useMemo(() => new Map(jadwal.map((j) => [j.id, j])), [jadwal])
   const list = rows.filter((t) =>
     (!q || `${t.judul} ${t.deskripsi || ''} ${t.penanggung_jawab || ''}`.toLowerCase().includes(q.toLowerCase())) &&
-    (!fpj || t.penanggung_jawab === fpj) && (!fpr || t.prioritas === fpr))
+    (!fpj || t.penanggung_jawab === fpj) && (!fpr || t.prioritas === fpr) && (!telatSaja || terlambatTugas(t, hari)))
+    .sort((a, b) => (urut === 'tenggat' ? (a.tenggat || '9999').localeCompare(b.tenggat || '9999')
+      : urut === 'prioritas' ? ['tinggi', 'sedang', 'rendah'].indexOf(a.prioritas) - ['tinggi', 'sedang', 'rendah'].indexOf(b.prioritas)
+      : urut === 'terbaru' ? String(b.dibuat_pada).localeCompare(String(a.dibuat_pada)) : 0))
+  const nSelesai = rows.filter((t) => t.status === 'selesai').length
+  const kolomTampil = sembunyiSelesai ? URUT_STATUS.filter((x) => x !== 'selesai') : URUT_STATUS
 
   async function pindah(t, status) {
     if (t.status === status) return
     const { error } = await supabase.from('tugas').update({ status, urutan: Date.now(), selesai_pada: status === 'selesai' ? new Date().toISOString() : null }).eq('id', t.id)
     if (error) alert(error.message)
+    reload()
+  }
+  // hari sejak ditandai selesai (bila tidak ada catatan waktunya, dianggap sudah lama)
+  const umurSelesai = (t) => (t.selesai_pada ? (Date.now() - new Date(t.selesai_pada).getTime()) / 86400000 : 9999)
+  async function bersihkan(hariMin) {
+    const target = rows.filter((t) => t.status === 'selesai' && umurSelesai(t) >= hariMin)
+    if (!target.length) return setInfo(hariMin ? `Tidak ada to-do selesai yang lebih dari ${hariMin} hari.` : 'Tidak ada to-do yang selesai.')
+    if (!confirm(`Hapus ${target.length} to-do yang sudah selesai${hariMin ? ` (lebih dari ${hariMin} hari)` : ''}? Tidak bisa dikembalikan.`)) return
+    const { error } = await supabase.from('tugas').delete().in('id', target.map((t) => t.id))
+    setInfo(error ? `Gagal: ${error.message}` : `🧹 ${target.length} to-do selesai dibersihkan.`)
+    reload()
+  }
+  async function duplikat(t) {
+    const { id, dibuat_pada, selesai_pada, ...sisa } = t
+    const { error } = await supabase.from('tugas').insert({ ...sisa, judul: `${t.judul} (salinan)`.slice(0, 200), status: 'todo', urutan: Date.now() })
+    setInfo(error ? `Gagal: ${error.message}` : 'To-do diduplikasi.')
+    reload()
+  }
+  async function hapusSatu(t) {
+    if (!confirm(`Hapus to-do "${t.judul}"?`)) return
+    const { error } = await supabase.from('tugas').delete().eq('id', t.id)
+    if (error) setInfo(`Gagal: ${error.message}`)
     reload()
   }
   function lepas(e, status) {
@@ -48,16 +79,32 @@ export default function TugasPage() {
           <select value={fpj} onChange={(e) => setFpj(e.target.value)}><option value="">Semua penanggung jawab</option>{pj.map((n) => <option key={n}>{n}</option>)}</select>
           <select value={fpr} onChange={(e) => setFpr(e.target.value)}><option value="">Semua prioritas</option>{Object.entries(PRIORITAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <button onClick={() => setEdit({})}>+ To-do</button>
+          <details className="menu-o"><summary><span className="btn-line" style={{ cursor: 'pointer' }}>⚙ Opsi ▾</span></summary>
+            <div className="pop">
+              <div className="m" style={{ padding: '4px 10px' }}>Urutkan kartu</div>
+              {[['manual', 'Urutan manual'], ['tenggat', 'Tenggat terdekat'], ['prioritas', 'Prioritas tertinggi'], ['terbaru', 'Terbaru dibuat']].map(([v, l]) => <button type="button" key={v} onClick={() => setUrut(v)}>{urut === v ? '●' : '○'} {l}</button>)}
+              <hr />
+              <label><input type="checkbox" checked={telatSaja} onChange={(e) => setTelatSaja(e.target.checked)} /> Hanya yang terlambat</label>
+              <label><input type="checkbox" checked={sembunyiSelesai} onChange={(e) => setSembunyiSelesai(e.target.checked)} /> Sembunyikan kolom Selesai</label>
+              <hr />
+              <div className="m" style={{ padding: '4px 10px' }}>🧹 Bersihkan to-do selesai ({nSelesai})</div>
+              <button type="button" disabled={!nSelesai} onClick={() => bersihkan(7)}>Yang lebih dari 7 hari</button>
+              <button type="button" disabled={!nSelesai} onClick={() => bersihkan(30)}>Yang lebih dari 30 hari</button>
+              <button type="button" disabled={!nSelesai} onClick={() => bersihkan(0)} style={{ color: 'var(--r)' }}>Semua yang selesai</button>
+            </div>
+          </details>
         </div>
+        {info && <div className="m" style={{ marginTop: 8 }}>{info}</div>}
       </div>
 
       <div className="kanban" style={{ marginTop: 14 }}>
-        {URUT_STATUS.map((st, idx) => {
+        {kolomTampil.map((st) => {
+          const idx = URUT_STATUS.indexOf(st)
           const kolom = list.filter((t) => t.status === st)
           return (
             <div key={st} className={`kcol${over === st ? ' over' : ''}`}
               onDragOver={(e) => { e.preventDefault(); setOver(st) }} onDragLeave={() => setOver('')} onDrop={(e) => lepas(e, st)}>
-              <h3><span>{STATUS_TUGAS[st]}</span><span className="m">{kolom.length}</span></h3>
+              <h3><span>{STATUS_TUGAS[st]}</span><span className="m">{st === 'selesai' && kolom.length > 0 ? <button type="button" className="sec" style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => bersihkan(0)}>🧹 Bersihkan</button> : null} {kolom.length}</span></h3>
               {kolom.map((t) => {
                 const telat = terlambatTugas(t, hari)
                 const a = t.jadwal_id ? aksi.get(t.jadwal_id) : null
@@ -74,6 +121,15 @@ export default function TugasPage() {
                       {a && <span>🗓 {a.lokasi}</span>}
                     </div>
                     <div className="mv" onClick={(e) => e.stopPropagation()}>
+                      <details className="menu-o"><summary aria-label="Opsi to-do" style={{ padding: '0 8px', fontWeight: 700 }}>⋯</summary>
+                        <div className="pop" style={{ minWidth: 170 }}>
+                          {t.status !== 'selesai' && <button type="button" onClick={() => pindah(t, 'selesai')}>✅ Tandai selesai</button>}
+                          {t.status === 'selesai' && <button type="button" onClick={() => pindah(t, 'todo')}>↩ Buka kembali</button>}
+                          <button type="button" onClick={() => setEdit(t)}>✏ Edit</button>
+                          <button type="button" onClick={() => duplikat(t)}>⧉ Duplikat</button>
+                          <button type="button" style={{ color: 'var(--r)' }} onClick={() => hapusSatu(t)}>🗑 Hapus</button>
+                        </div>
+                      </details>
                       <button type="button" disabled={idx === 0} onClick={() => pindah(t, URUT_STATUS[idx - 1])} aria-label="Pindah ke kolom sebelumnya">‹</button>
                       <button type="button" disabled={idx === URUT_STATUS.length - 1} onClick={() => pindah(t, URUT_STATUS[idx + 1])} aria-label="Pindah ke kolom berikutnya">›</button>
                     </div>
