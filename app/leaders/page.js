@@ -77,7 +77,7 @@ function Login() {
   )
 }
 
-const BAGIAN = ['Umum', 'Aset', 'Pengajuan', 'Aksi / jadwal', 'Kendala', 'To-do', 'Stok alat', 'Mitra & dana', 'Peta']
+const BAGIAN = ['Umum', 'Aset', 'Usulan Aset', 'Aksi / jadwal', 'Kendala', 'To-do', 'Stok alat', 'Mitra & dana', 'Peta']
 const LABEL_KOMENTAR = { baru: 'Terkirim', dibaca: 'Sudah dibaca PIC', ditanggapi: 'Ditanggapi' }
 const wktu = (s) => new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -149,7 +149,7 @@ function Komentar({ profil, periode }) {
   )
 }
 
-// ---- Data lengkap (hanya baca): jadwal aksi, data aset, pengajuan. Semua lewat fungsi database khusus leaders.
+// ---- Data lengkap (hanya baca): jadwal aksi, data aset, usulan aset. Semua lewat fungsi database khusus leaders.
 function useLeaderData(fn) {
   const [rows, setRows] = useState(null)
   const [err, setErr] = useState('')
@@ -322,11 +322,11 @@ function LeaderPengajuan() {
         {[['baru', `Menunggu (${n('baru')})`], ['disetujui', `Disetujui (${n('disetujui')})`], ['ditolak', `Ditolak (${n('ditolak')})`], ['', `Semua (${rows.length})`]].map(([v, l]) => (
           <button key={v || 'semua'} className={st === v ? '' : 'sec'} onClick={() => setSt(v)}>{l}</button>
         ))}
-        <input placeholder="Cari pondok, kota, pengaju…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
+        <input placeholder="Cari pondok, kota, pengusul…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
       </div>
       <div className="m" style={{ margin: '8px 0' }}>Hanya untuk dilihat. Persetujuan dilakukan PIC; nomor telepon dan dokumen santri tidak ditampilkan.</div>
       <div className="sc scy tinggi"><table>
-        <thead><tr><th>Tanggal</th><th>Pondok / panti</th><th>Kota</th><th>Jenis</th><th>Program</th><th>Penghuni</th><th>Pengaju</th><th>Status</th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Pondok / panti</th><th>Kota</th><th>Jenis</th><th>Program</th><th>Penghuni</th><th>Pengusul</th><th>Status</th></tr></thead>
         <tbody>
           {list.map((p) => (
             <Fragment key={p.id}>
@@ -352,7 +352,7 @@ function LeaderPengajuan() {
               )}
             </Fragment>
           ))}
-          {list.length === 0 && <tr><td colSpan={8} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada pengajuan.</td></tr>}
+          {list.length === 0 && <tr><td colSpan={8} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada usulan aset.</td></tr>}
         </tbody>
       </table></div>
     </div>
@@ -404,7 +404,7 @@ function Isi({ user }) {
       </div>
 
       <div className="f">
-        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Pengajuan']].map(([v, l]) => (
+        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Usulan Aset']].map(([v, l]) => (
           <button key={v} className={tab === v ? '' : 'sec'} onClick={() => setTab(v)}>{l}</button>
         ))}
       </div>

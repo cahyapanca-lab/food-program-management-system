@@ -52,7 +52,7 @@ export default function CekDuplikat({ rows, reload, tutup }) {
             {x.g.map((a) => (
               <label key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0', color: 'inherit', fontSize: 14 }}>
                 <input type="radio" name={`k-${x.key}`} checked={k.id === a.id} onChange={() => setKeep((c) => ({ ...c, [x.key]: a.id }))} style={{ width: 18, height: 18, padding: 0 }} />
-                <span><b>{a.nama}</b> · {a.kota || 'tanpa kota'} · {a.program || '-'} · PM {a.jumlah_pm ?? '-'} · PIC {a.pic || '-'} · {a.foto_urls?.length || 0} foto{a.dari_pengajuan ? ' · dari pengajuan' : ''}</span>
+                <span><b>{a.nama}</b> · {a.kota || 'tanpa kota'} · {a.program || '-'} · PM {a.jumlah_pm ?? '-'} · PIC {a.pic || '-'} · {a.foto_urls?.length || 0} foto{a.dari_pengajuan ? ' · dari usulan aset' : ''}</span>
               </label>
             ))}
             <div className="f"><button disabled={busy || n === 0} onClick={() => gabung(x)}>{n ? `Gabungkan ${n} data ke yang dipilih` : 'Tidak ada yang bisa digabung (kota berbeda)'}</button></div>
