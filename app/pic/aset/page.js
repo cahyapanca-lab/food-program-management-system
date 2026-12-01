@@ -17,6 +17,7 @@ import DokumenList from '@/components/DokumenList'
 import DetailAset from '@/components/DetailAset'
 import { bangunRiwayat, KOSONG, hitungAksi } from '@/lib/riwayat'
 import SinkronAset from '@/components/SinkronAset'
+import FormJadwal, { JADWAL_KOSONG } from '@/components/FormJadwal'
 import { excelAset, profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
 
 function petaLink(a) {
@@ -42,7 +43,7 @@ const cocokAkt = (x, f) => !!x && (f === 'c1' ? x.c1 > 0 : f === 'c6' ? x.c6 > 0
 
 export default function AsetPage() {
   const { rows, reload, error } = useTable('aset')
-  const { rows: tugas } = useTable('tugas')
+  const { rows: tugas, reload: reloadTugas } = useTable('tugas')
   const { rows: jadwal, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const { rows: impl, reload: reloadImpl, error: implErr } = useTable('implementasi_aset', { order: 'tanggal' })
   const rw = useMemo(() => bangunRiwayat(rows, jadwal, impl), [rows, jadwal, impl])
@@ -60,6 +61,11 @@ export default function AsetPage() {
   const [hapus, setHapus] = useState(null)
   const [tampil, setTampil] = useState('tabel')
   const [cek, setCek] = useState(false)
+  const [jadwalBaru, setJadwalBaru] = useState(null) // aset yang sedang dijadwalkan langsung dari tabel
+  const [info, setInfo] = useState('')
+  const kenal = useMemo(() => [...new Set(jadwal.flatMap((r) => r.relawan || []))], [jadwal])
+  // data awal form jadwal diisi dari aset (sama seperti memilih "Ambil dari data aset" di halaman Jadwal)
+  const awalJadwal = (a) => ({ ...JADWAL_KOSONG, aset_id: a.id, lokasi: a.nama, kota: a.kota || '', jumlah_pm: a.jumlah_pm ?? '', program: a.program || 'FFC', satuan: a.program === 'BUYD' ? 'kg' : 'porsi', latitude: a.latitude ?? '', longitude: a.longitude ?? '', lokasi_maps: a.lokasi_maps || '' })
   const nDup = useMemo(() => {
     const m = {}
     rows.forEach((a) => { const k = normTeks(a.nama); if (k) m[k] = (m[k] || 0) + 1 })
@@ -101,6 +107,7 @@ export default function AsetPage() {
       <h1>Data Aset</h1>
       <div className="m">Cari, urutkan, edit, dan hubungi PIC langsung lewat WhatsApp</div>
       {error && <div className="err">{error}</div>}
+      {info && <div className="ok">{info} <Link href="/pic/jadwal">Buka Jadwal</Link> <button type="button" className="sec" onClick={() => setInfo('')}>Tutup</button></div>}
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
       <SinkronAset jadwal={jadwal} aset={rows} impl={impl} reload={() => { reloadJadwal(); reload() }} />
       <div className="card">
@@ -112,7 +119,7 @@ export default function AsetPage() {
           <Link href="/pic/impor" className="btn-line">⬆ Impor data lama</Link>
           <button className="sec" onClick={() => setCek((v) => !v)}>🔍 Cek duplikat{nDup > 0 && <span className="badge">{nDup}</span>}</button>
         </div>
-        <div className="f">
+        <div className="f filt">
           <select value={fk} onChange={(e) => setFk(e.target.value)}><option value="">Semua kota</option>{kotas.map((k) => <option key={k}>{k}</option>)}</select>
           <select value={fc} onChange={(e) => setFc(e.target.value)}><option value="">Semua cluster</option>{clusters.map((k) => <option key={k}>{k}</option>)}</select>
           <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">Semua program</option><option>FFC</option><option>BUYD</option><option value="-">Belum dikategorikan</option></select>
@@ -158,21 +165,23 @@ export default function AsetPage() {
                 <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>📎 Buka</a> : <span className="m">-</span>}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}><button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
+                <td style={{ whiteSpace: 'nowrap' }}><button onClick={() => { setInfo(''); setJadwalBaru(a) }} title="Tambahkan aset ini ke Jadwal Aksi">📅 Jadwalkan</button> <button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
               </tr>)
           })}
             {list.length === 0 && <tr><td colSpan={16} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
           </tbody></table></div>
         )}
       </div>
-      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
+      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} jadwalkan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setInfo(''); setJadwalBaru(a) }} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
+      {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
+        onSaved={(j) => setInfo(`✅ ${j.lokasi} ditambahkan ke Jadwal Aksi (${j.tanggal}).`)} />}
       {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={setHapus} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
       {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => t.aset_id === hapus.id).length} close={() => setHapus(null)} selesai={() => { setHapus(null); setEdit(null); reload() }} />}
     </>
   )
 }
 
-// Hapus aset (permanen). Jadwal aksi, to-do, dan pengajuan yang terhubung TIDAK ikut terhapus; hanya terlepas dari aset ini.
+// Hapus aset (permanen). Jadwal aksi, to-do, dan usulan aset yang terhubung TIDAK ikut terhapus; hanya terlepas dari aset ini.
 function HapusAset({ a, nTugas, close, selesai }) {
   const [n, setN] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -202,8 +211,8 @@ function HapusAset({ a, nTugas, close, selesai }) {
       <div>Aset akan dihapus <b>permanen</b> dan tidak bisa dikembalikan.</div>
       <div className="m" style={{ marginTop: 6 }}>
         {n === null ? 'Memeriksa data terkait…' : (n.jadwal + n.pengajuan + nTugas === 0
-          ? 'Tidak ada jadwal aksi, to-do, atau pengajuan yang terhubung ke aset ini.'
-          : `Data terkait tetap ada dan hanya terlepas dari aset ini: ${n.jadwal} jadwal aksi, ${nTugas} to-do, ${n.pengajuan} pengajuan.`)}
+          ? 'Tidak ada jadwal aksi, to-do, atau usulan aset yang terhubung ke aset ini.'
+          : `Data terkait tetap ada dan hanya terlepas dari aset ini: ${n.jadwal} jadwal aksi, ${nTugas} to-do, ${n.pengajuan} usulan aset.`)}
         {' '}Foto dan dokumen di penyimpanan tidak ikut dihapus.
       </div>
       <div className="f"><TombolUnduh label="⬇ Cadangkan dulu (Word)" onRun={() => unduhDocx(profilAset(a))} /></div>
@@ -262,9 +271,9 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
       <h2>{a.id ? 'Edit aset' : 'Tambah aset'}</h2>
-      <h3 style={{ margin: '12px 0 0' }}>Data pengaju</h3>
-      {inp('pic', 'Nama pengaju / PIC')}{inp('no_hp', 'No. Telp / WhatsApp (08… atau 62…)')}{inp('organisasi', 'Nama organisasi')}
-      <label>Alamat pengaju<textarea rows={2} value={f.alamat_pengaju ?? ''} onChange={set('alamat_pengaju')} maxLength={400} /></label>
+      <h3 style={{ margin: '12px 0 0' }}>Data pengusul</h3>
+      {inp('pic', 'Nama pengusul / PIC')}{inp('no_hp', 'No. Telp / WhatsApp (08… atau 62…)')}{inp('organisasi', 'Nama organisasi')}
+      <label>Alamat pengusul<textarea rows={2} value={f.alamat_pengaju ?? ''} onChange={set('alamat_pengaju')} maxLength={400} /></label>
       <h3 style={{ margin: '16px 0 0' }}>Data pondok / panti</h3>
       <label>Program<select value={f.program || ''} onChange={set('program')}><option value="">-</option><option>FFC</option><option>BUYD</option></select></label>
       {inp('cluster', 'Jenis lembaga (cluster)')}{inp('nama', 'Nama pondok / panti / lokasi')}{inp('kota', 'Kota / Kabupaten')}

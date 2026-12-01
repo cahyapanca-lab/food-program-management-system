@@ -74,28 +74,28 @@ export default function LightboxFoto() {
   if (!v) return null
   const url = v.urls[v.i]
   return (
-    <div className="fxv" role="dialog" aria-modal="true" aria-label="Penampil foto" onClick={tutup}
+    <div className="lbx" role="dialog" aria-modal="true" aria-label="Penampil foto" onClick={tutup}
       onTouchStart={(e) => { sentuh.current = e.touches[0].clientX }}
       onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - (sentuh.current ?? 0); if (Math.abs(d) > 50) geser(d < 0 ? 1 : -1); sentuh.current = null }}>
-      <div className="fxv-top" onClick={(e) => e.stopPropagation()}>
+      <div className="lbx-top" onClick={(e) => e.stopPropagation()}>
         <span>{v.i + 1} / {v.urls.length}</span>
-        <span className="fxv-aksi">
+        <span className="lbx-aksi">
           {pic && <button type="button" onClick={bukaPanel}>＋ Jadwal aksi</button>}
           <a href={url} target="_blank" rel="noreferrer">Buka asli ↗</a>
           <button type="button" onClick={tutup} aria-label="Tutup">✕</button>
         </span>
       </div>
-      {v.urls.length > 1 && <button type="button" className="fxv-nav kiri" onClick={(e) => { e.stopPropagation(); geser(-1) }} aria-label="Foto sebelumnya">‹</button>}
+      {v.urls.length > 1 && <button type="button" className="lbx-nav kiri" onClick={(e) => { e.stopPropagation(); geser(-1) }} aria-label="Foto sebelumnya">‹</button>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={`Foto ${v.i + 1} dari ${v.urls.length}`} className="fxv-img" onClick={(e) => e.stopPropagation()} />
-      {v.urls.length > 1 && <button type="button" className="fxv-nav kanan" onClick={(e) => { e.stopPropagation(); geser(1) }} aria-label="Foto berikutnya">›</button>}
+      <img src={url} alt={`Foto ${v.i + 1} dari ${v.urls.length}`} className="lbx-img" onClick={(e) => e.stopPropagation()} />
+      {v.urls.length > 1 && <button type="button" className="lbx-nav kanan" onClick={(e) => { e.stopPropagation(); geser(1) }} aria-label="Foto berikutnya">›</button>}
       {v.urls.length > 1 && (
-        <div className="fxv-strip" onClick={(e) => e.stopPropagation()}>
+        <div className="lbx-strip" onClick={(e) => e.stopPropagation()}>
           {v.urls.map((u, n) => <img key={u} src={u} alt="" className={n === v.i ? 'on' : ''} onClick={() => setV({ ...v, i: n })} />)}
         </div>
       )}
       {panel && (
-        <div className="fxv-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="lbx-panel" onClick={(e) => e.stopPropagation()}>
           <b>Tambahkan foto ini ke jadwal aksi</b>
           {!jadwal ? <div className="m">{info || 'Memuat jadwal…'}</div> : (
             <>
