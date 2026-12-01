@@ -4,55 +4,15 @@ import RiwayatImplementasi from '@/components/RiwayatImplementasi'
 import { bangunRiwayat, KOSONG } from '@/lib/riwayat'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { fmt, iso, hariKeMinggu, LABEL_MINGGU, RENTANG_MINGGU, STATUS_LABEL, mapsLink } from '@/lib/util'
-import Bars from '@/components/Bars'
+import { mapsLink } from '@/lib/util'
+import { periodeDari, useDataPeriode } from '@/lib/dashboard'
+import DashboardTerpadu from '@/components/DashboardTerpadu'
+import TombolUnduh from '@/components/TombolUnduh'
+import { unduhPptLeaders, unduhExcelLeaders } from '@/lib/laporanLeaders'
 import PetaSemua from '@/components/PetaSemua'
 import JadwalBulan from '@/components/JadwalBulan'
 import DetailAksi from '@/components/DetailAksi'
 import { ProfilIsi } from '@/components/DetailAset'
-
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-const BLN = BULAN.map((b) => b.slice(0, 3))
-const fmtTgl = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-const rp = (n) => 'Rp ' + fmt(n)
-const tglPendek = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-
-function periodeDari(jenis, off) {
-  const now = new Date()
-  if (jenis === 'mingguan') {
-    const s = new Date(now.getFullYear(), now.getMonth(), now.getDate() - hariKeMinggu(now.getDay()) + off * 7)
-    const e = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6)
-    return { mulai: iso(s), akhir: iso(e), label: `${fmtTgl(s)} - ${fmtTgl(e)}` }
-  }
-  if (jenis === 'bulanan') {
-    const d = new Date(now.getFullYear(), now.getMonth() + off, 1)
-    return { mulai: iso(d), akhir: iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)), label: `${BULAN[d.getMonth()]} ${d.getFullYear()}` }
-  }
-  if (jenis === 'semester') {
-    const idx = now.getFullYear() * 2 + (now.getMonth() < 6 ? 0 : 1) + off
-    const y = Math.floor(idx / 2), h = idx % 2
-    return { mulai: iso(new Date(y, h * 6, 1)), akhir: iso(new Date(y, h * 6 + 6, 0)), label: `Semester ${h + 1} ${y}` }
-  }
-  const y = now.getFullYear() + off
-  return { mulai: iso(new Date(y, 0, 1)), akhir: iso(new Date(y, 12, 0)), label: `Tahun ${y}` }
-}
-
-// tren aksi: mingguan per hari, bulanan per minggu, semester/tahunan per bulan
-function tren(jenis, mulai, perTanggal) {
-  const m = Object.fromEntries((perTanggal || []).map(([t, n]) => [t, n]))
-  if (jenis === 'mingguan') {
-    return LABEL_MINGGU.map((l, i) => { const [y, mo, d] = mulai.split('-').map(Number); return [l, m[iso(new Date(y, mo - 1, d + i))] || 0] })
-  }
-  if (jenis === 'bulanan') {
-    const v = [0, 0, 0, 0, 0]
-    Object.entries(m).forEach(([t, n]) => { v[Math.min(5, Math.ceil(Number(t.slice(8, 10)) / 7)) - 1] += n })
-    return v.map((n, i) => [`Minggu ${i + 1}`, n])
-  }
-  const m0 = Number(mulai.slice(5, 7)) - 1
-  const v = Array(jenis === 'tahunan' ? 12 : 6).fill(0)
-  Object.entries(m).forEach(([t, n]) => { v[Number(t.slice(5, 7)) - 1 - m0] += n })
-  return v.map((n, i) => [BLN[m0 + i], n])
-}
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -362,35 +322,24 @@ function LeaderPengajuan() {
 function Isi({ user }) {
   const [jenis, setJenis] = useState('bulanan')
   const [off, setOff] = useState(0)
-  const [d, setD] = useState(null)
-  const [err, setErr] = useState('')
   const [profil, setProfil] = useState(null)
   const [tab, setTab] = useState('ringkasan')
   const per = useMemo(() => periodeDari(jenis, off), [jenis, off])
+  const { d, err } = useDataPeriode(per)
+  const { rows: asetL, err: errAset } = useLeaderData('leader_aset')
+  const { rows: jadL, err: errJad } = useLeaderData('leader_jadwal')
 
   useEffect(() => {
     supabase.rpc('profil_leader').then(({ data }) => setProfil(data || null))
   }, [user?.id])
 
-  useEffect(() => {
-    let batal = false
-    const muat = async () => {
-      const { data, error } = await supabase.rpc('data_leader', { p_mulai: per.mulai, p_akhir: per.akhir })
-      if (batal) return
-      if (error) setErr(error.message.includes('data_leader') ? 'Fungsi data_leader belum ada di Supabase. Jalankan migrasi_v9.sql.' : error.message)
-      else { setErr(''); setD(data) }
-    }
-    setD(null); muat()
-    const t = setInterval(muat, 60000)
-    return () => { batal = true; clearInterval(t) }
-  }, [per.mulai, per.akhir])
-
-  const a = d?.aksi, as = d?.aset
-  const kpi = d ? [
-    ['Total aset', fmt(as.total)], ['Penerima manfaat', fmt(as.pm)], ['Aksi terlaksana', `${a.terlaksana} / ${a.total}`],
-    ['Aksi terkendala', a.terkendala, a.terkendala ? 'var(--r)' : undefined], ['Total porsi (FFC)', fmt(a.porsi)], ['Beras (kg, BUYD)', fmt(a.kg)],
-    ['Dana digunakan', rp(d.dana.total)], ['Mitra terlibat', d.mitra.unik],
-  ] : []
+  // Unduh laporan (hanya membaca): isinya persis data yang tampil di dashboard ini.
+  const unduh = d && asetL && jadL ? (
+    <>
+      <TombolUnduh className="" label="⬇ PowerPoint (.pptx)" onRun={() => unduhPptLeaders({ jenis, per, d, aset: asetL, jadwal: jadL })} />
+      <TombolUnduh className="" label="⬇ Excel (.xlsx)" onRun={() => unduhExcelLeaders({ jenis, per, d, aset: asetL, jadwal: jadL })} />
+    </>
+  ) : <span className="m">Menunggu data selesai dimuat…</span>
 
   return (
     <div className="wrap">
@@ -413,88 +362,10 @@ function Isi({ user }) {
       {tab === 'aset' && <LeaderAset />}
       {tab === 'pengajuan' && <LeaderPengajuan />}
 
-      {tab === 'ringkasan' && (<>
-      <div className="card">
-        <div className="f" style={{ margin: 0 }}>
-          <select value={jenis} onChange={(e) => { setJenis(e.target.value); setOff(0) }}>
-            <option value="mingguan">Mingguan ({RENTANG_MINGGU})</option><option value="bulanan">Bulanan</option>
-            <option value="semester">Per 6 bulan</option><option value="tahunan">Tahunan</option>
-          </select>
-          <button className="sec" onClick={() => setOff((o) => o - 1)} aria-label="Periode sebelumnya">◀</button>
-          <b style={{ flex: '1 1 auto', textAlign: 'center' }}>{per.label}</b>
-          <button className="sec" onClick={() => setOff((o) => o + 1)} aria-label="Periode berikutnya">▶</button>
-          {off !== 0 && <button className="sec" onClick={() => setOff(0)}>Periode ini</button>}
-        </div>
-      </div>
-
-      {err && <div className="err card">{err}</div>}
-      {!d && !err && <div className="card m">Memuat…</div>}
-      {d && (
-        <>
-          <div className="grid" style={{ marginTop: 14 }}>
-            {kpi.map(([n, v, w]) => <div className="card kpi" key={n}><b style={w ? { color: w } : undefined}>{v}</b><span>{n}</span></div>)}
-          </div>
-
-          <div className="grid2">
-            <div className="card"><h3>Tren aksi</h3><Bars data={tren(jenis, per.mulai, d.per_tanggal)} /></div>
-            <div className="card"><h3>Aksi per kota (8 teratas)</h3><Bars data={d.per_kota} /></div>
-          </div>
-
-          <div className="sect"><h2>Perlu perhatian</h2></div>
-          <div className="grid2" style={{ marginTop: 8 }}>
-            <div className="card">
-              <h3>Aksi terkendala ({d.kendala.length})</h3>
-              {d.kendala.length === 0 && <div className="ok">✅ Tidak ada kendala pada periode ini.</div>}
-              {d.kendala.map((k, i) => (
-                <div className="row" key={i} style={{ display: 'block' }}>
-                  <b>{k.lokasi}</b> <span className="m">{tglPendek(k.tanggal)}{k.kota ? ` · ${k.kota}` : ''}</span>
-                  <div className="m">{STATUS_LABEL[k.status] || k.status}{k.kategori ? ` · ${k.kategori}` : ''}{k.alasan ? ` - ${k.alasan}` : ''}</div>
-                </div>
-              ))}
-            </div>
-            <div className="card">
-              <h3>To-do terlambat ({d.tugas.terlambat})</h3>
-              {d.tugas_terlambat.length === 0 && <div className="ok">✅ Tidak ada to-do terlambat.</div>}
-              {d.tugas_terlambat.map((t, i) => (
-                <div className="row" key={i} style={{ display: 'block' }}><b>{t.judul}</b><div className="m">{t.pj || 'Tanpa PJ'} · tenggat {tglPendek(t.tenggat)}</div></div>
-              ))}
-              <div className="m" style={{ marginTop: 8 }}>Sedang dikerjakan {d.tugas.proses} · menunggu {d.tugas.menunggu} · selesai pada periode {d.tugas.selesai}</div>
-            </div>
-            <div className="card">
-              <h3>Stok alat ({d.alat.perhatian} perlu perhatian)</h3>
-              {d.alat_perhatian.length === 0 && <div className="ok">✅ Semua alat yang dicek dalam kondisi aman.</div>}
-              {d.alat_perhatian.map((x, i) => (
-                <div className="row" key={i} style={{ display: 'block' }}><b>{x.nama}</b><div className="m">Baik {x.baik} · rusak {x.rusak} · hilang {x.hilang}{x.standar != null ? ` · standar ${x.standar}` : ''}</div></div>
-              ))}
-              {d.alat.belum_dicek > 0 && <div className="m" style={{ marginTop: 8 }}>{d.alat.belum_dicek} alat belum pernah dicek</div>}
-            </div>
-          </div>
-
-          <div className="sect"><h2>Mitra &amp; dana</h2></div>
-          <div className="grid2" style={{ marginTop: 8 }}>
-            <div className="card">
-              <h3>Kolaborasi mitra ({d.mitra.jumlah})</h3>
-              <div className="m">Nilai kontribusi: <b>{rp(d.mitra.nilai)}</b></div>
-              {d.mitra_daftar.length === 0 && <div className="m">Belum ada kolaborasi pada periode ini.</div>}
-              {d.mitra_daftar.map((m, i) => <div className="row" key={i}><b>{m.mitra}</b>&nbsp;<span className="m">{m.jenis || ''}{m.nilai ? ` · ${rp(m.nilai)}` : ''}</span></div>)}
-            </div>
-            <div className="card">
-              <h3>Dana per kategori (Rp)</h3>
-              <Bars data={d.dana_kategori.map(([k, n]) => [k, Number(n)])} />
-              <div className="m" style={{ marginTop: 8 }}>{d.dana.transaksi} transaksi · total {rp(d.dana.total)}</div>
-            </div>
-          </div>
-
-          <div className="sect"><h2>Peta sebaran aset</h2></div>
-          <div className="card" style={{ marginTop: 8 }}>
-            <PetaSemua height={340} items={d.titik.map((t) => ({
-              id: t.id, lat: t.lat, lng: t.lng, title: t.nama, program: t.program, sub: `${t.kota || ''}${t.pm ? ' - ' + t.pm + ' PM' : ''}`,
-            }))} />
-            <div className="m" style={{ marginTop: 8 }}>{d.titik.length} dari {as.total} aset punya titik lokasi · {as.ffc} FFC · {as.buyd} BUYD · {as.implementasi} sudah implementasi · {as.baru} aset baru pada periode ini</div>
-          </div>
-        </>
+      {tab === 'ringkasan' && (
+        <DashboardTerpadu mode="leader" jenis={jenis} onJenis={(v) => { setJenis(v); setOff(0) }} off={off} onOff={setOff}
+          per={per} d={d} err={err} aset={asetL} jadwal={jadL} errSumber={errAset || errJad} unduh={unduh} />
       )}
-      </>)}
 
       <Komentar profil={profil} periode={tab === 'ringkasan' ? per.label : null} />
     </div>
@@ -503,6 +374,8 @@ function Isi({ user }) {
 
 export default function Leaders() {
   const [ses, setSes] = useState(undefined)
+  // aksen warna biru khusus leaders (berbeda dari PIC yang hijau); dipasang di body agar jendela dan dropdown ikut
+  useEffect(() => { document.body.classList.add('tema-leader'); return () => document.body.classList.remove('tema-leader') }, [])
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSes(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSes(s))

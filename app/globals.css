@@ -402,3 +402,14 @@ iframe.map{border-radius:var(--rad-s)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
+
+/* =====================================================================
+   Tema leaders: aksen biru (dashboard PIC tetap hijau). Dipasang lewat class "tema-leader" di <body>.
+   ===================================================================== */
+body.tema-leader{--a:#3157d5;--a2:#e9eeff;--b:#e3e7f3;--bi:#d3d9ec;--bg:#f6f7fb;--bg2:#f0f2f9;--t:#1b2233;--m:#677089;--ring:0 0 0 3px rgba(49,87,213,.18)}
+body.tema-leader .hero{background:linear-gradient(135deg,#3157d5,#1e3a9e)}
+body.tema-leader .hero button{color:#1e3a9e}
+@media(prefers-color-scheme:dark){
+  body.tema-leader{--a:#6b86f2;--a2:#222c52;--b:#262d45;--bi:#353e5e;--bg:#0f1220;--c:#171b2e;--bg2:#1b2038;--t:#e8ebf7;--m:#98a1c0;--ring:0 0 0 3px rgba(143,168,255,.28)}
+  body.tema-leader .hero button{color:#1e3a9e}
+}
