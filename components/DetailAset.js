@@ -50,10 +50,10 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, o
       </div>
 
       <h3 id={id('ident')} style={h}>Identitas aset</h3>
-      <B l="Nama pengusul / PIC">{a.pic}</B>
+      <B l="Nama pengaju / PIC">{a.pic}</B>
       {editable && <B l="No. Telp / WhatsApp">{a.no_hp && (wa ? <a href={wa} target="_blank" rel="noopener noreferrer">{a.no_hp} · Chat WhatsApp</a> : a.no_hp)}</B>}
       {editable && <B l="Nama organisasi">{a.organisasi}</B>}
-      {editable && <B l="Alamat pengusul">{a.alamat_pengaju}</B>}
+      {editable && <B l="Alamat pengaju">{a.alamat_pengaju}</B>}
       <B l="Program">{a.program}</B>
       <B l="Jenis lembaga (cluster)">{a.cluster}</B>
       <B l="Pimpinan pondok / panti">{a.pimpinan}</B>
@@ -112,17 +112,16 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, o
 }
 
 // Profil aset (PIC): satu tempat untuk seluruh informasi aset. Tombol Edit membuka form edit.
-export default function DetailAset({ a, tugas = [], tutup, edit, jadwalkan, riwayat = KOSONG, riwayatErr, onRiwayat }) {
+export default function DetailAset({ a, tugas = [], tutup, edit, riwayat = KOSONG, riwayatErr, onRiwayat }) {
   return (
     <div className="modal" onClick={tutup}><div className="profil" onClick={(e) => e.stopPropagation()}>
       <div className="f" style={{ justifyContent: 'space-between', alignItems: 'flex-start', margin: 0 }}>
         <div>
-          {a.program && <span className={`tag ${a.program}`}>{a.program}</span>} {a.dari_pengajuan && <span className="badge">dari usulan aset</span>}
+          {a.program && <span className={`tag ${a.program}`}>{a.program}</span>} {a.dari_pengajuan && <span className="badge">dari pengajuan</span>}
           <h2 style={{ margin: '6px 0 0' }}>{a.nama}</h2>
           <div className="m">{[a.kota, a.cluster].filter(Boolean).join(' · ')}</div>
         </div>
         <div className="f" style={{ margin: 0 }}>
-          {jadwalkan && <button onClick={jadwalkan}>📅 Jadwalkan</button>}
           <button onClick={edit}>✏️ Edit aset</button>
           <button type="button" className="ib" onClick={tutup} aria-label="Tutup"><IkonTutup /></button>
         </div>

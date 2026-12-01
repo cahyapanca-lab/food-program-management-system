@@ -120,8 +120,8 @@ export default function Relawan() {
     if (terisi < MIN_FOTO) return setMsg(`Foto dokumentasi minimal ${MIN_FOTO} (baru ${terisi}).`)
     if (!loc && !f.lokasi_maps.trim()) return setMsg('Ambil titik lokasi atau tempel link Google Maps.')
     const { data: ada } = await supabase.rpc('cek_aset_ada', { p_nama: f.nama_pondok, p_kota: f.kota })
-    if (ada === 'aset') return setMsg('Aset dengan nama dan kota ini sudah terdaftar, jadi tidak perlu diusulkan lagi. Hubungi PIC bila datanya perlu diperbarui.')
-    if (ada === 'menunggu') return setMsg('Usulan aset ini sudah masuk dan sedang diperiksa PIC.')
+    if (ada === 'aset') return setMsg('Aset dengan nama dan kota ini sudah terdaftar, jadi tidak perlu diajukan lagi. Hubungi PIC bila datanya perlu diperbarui.')
+    if (ada === 'menunggu') return setMsg('Pengajuan untuk aset ini sudah masuk dan sedang diperiksa PIC.')
     setBusy(true)
     try {
       const urls = []
@@ -164,21 +164,21 @@ export default function Relawan() {
     <>
     <TopBar kembali />
     <div className="wrap" style={{ maxWidth: 760 }}>
-      <h1>Form Usulan Aset BUYD / FFC</h1>
+      <h1>Form Pengajuan BUYD / FFC</h1>
       <p className="m">Sekolah Relawan - Program Pangan</p>
-      <p className="m">💾 Isian, foto, dan berkas tersimpan otomatis di perangkat ini sampai usulan terkirim, jadi aman bila kamu berpindah aplikasi sebentar.</p>
-      {msg === 'ok' && <div className="card ok">✅ Terima kasih! Usulan aset sudah terkirim ke tim Program Pangan.</div>}
+      <p className="m">💾 Isian, foto, dan berkas tersimpan otomatis di perangkat ini sampai pengajuan terkirim, jadi aman bila kamu berpindah aplikasi sebentar.</p>
+      {msg === 'ok' && <div className="card ok">✅ Terima kasih! Pengajuan sudah terkirim ke tim Program Pangan.</div>}
       {pulih && <div className="card ok">💾 {pulih} <button type="button" className="sec" onClick={mulaiBaru}>Hapus &amp; mulai dari awal</button></div>}
 
       <form className="card" onSubmit={kirim}>
-        <h2>Data Pengusul</h2>
-        <label>Nama pengusul<input required value={f.nama_pengaju} onChange={set('nama_pengaju')} maxLength={120} /></label>
+        <h2>Data Pengaju</h2>
+        <label>Nama pengaju<input required value={f.nama_pengaju} onChange={set('nama_pengaju')} maxLength={120} /></label>
         <label>No. Telp / WhatsApp<input required inputMode="tel" value={f.no_telp} onChange={set('no_telp')} maxLength={20} /></label>
         <label>Nama organisasi<input value={f.organisasi} onChange={set('organisasi')} maxLength={150} /></label>
-        <label>Alamat pengusul<textarea rows={2} value={f.alamat_pengaju} onChange={set('alamat_pengaju')} maxLength={400} /></label>
+        <label>Alamat pengaju<textarea rows={2} value={f.alamat_pengaju} onChange={set('alamat_pengaju')} maxLength={400} /></label>
 
         <h2 style={{ marginTop: 22 }}>Data Pondok / Panti</h2>
-        <label>Program yang diusulkan
+        <label>Program yang diajukan
           <select value={f.program} onChange={set('program')}>
             <option value="BUYD">BUYD - Beras Untuk Yatim Dhuafa</option>
             <option value="FFC">FFC - Free Food Car</option>
@@ -240,7 +240,7 @@ export default function Relawan() {
 
         <input className="hp" tabIndex={-1} autoComplete="off" name="website" value={f.website} onChange={set('website')} aria-hidden="true" />
 
-        <div className="f" style={{ marginTop: 18 }}><button disabled={busy}>{busy ? 'Mengirim… (jangan tutup halaman)' : 'Kirim Usulan Aset'}</button></div>
+        <div className="f" style={{ marginTop: 18 }}><button disabled={busy}>{busy ? 'Mengirim… (jangan tutup halaman)' : 'Kirim Pengajuan'}</button></div>
         {msg && msg !== 'ok' && <div className="err">{msg}</div>}
       </form>
 

@@ -35,7 +35,7 @@ export default function Dashboard() {
           <div className="hd">{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
         </div>
         <div className="f" style={{ margin: 0 }}>
-          {menunggu > 0 && <Link href="/pic/pengajuan"><button>🔔 {menunggu} usulan aset baru</button></Link>}
+          {menunggu > 0 && <Link href="/pic/pengajuan"><button>🔔 {menunggu} pengajuan baru</button></Link>}
           {komBaru > 0 && <Link href="/pic/komentar"><button>💬 {komBaru} komentar leaders</button></Link>}
         </div>
       </div>

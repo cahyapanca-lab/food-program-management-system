@@ -16,33 +16,33 @@ export default function PengajuanPage() {
 
   async function setujui(id) {
     const { error } = await supabase.rpc('setujui_pengajuan', { p_id: id })
-    setMsg(error ? (/aset_unik_nama_kota/.test(error.message) ? 'Gagal: aset dengan nama dan kota yang sama sudah ada di Data Aset. Tolak usulan aset ini, atau perbarui aset lama lewat Data Aset.' : 'Gagal: ' + error.message.replace(/pengajuan/gi, 'usulan aset')) : 'ok')
+    setMsg(error ? (/aset_unik_nama_kota/.test(error.message) ? 'Gagal: aset dengan nama dan kota yang sama sudah ada di Data Aset. Tolak pengajuan ini, atau perbarui aset lama lewat Data Aset.' : 'Gagal: ' + error.message) : 'ok')
     reload()
   }
   async function tolak(id) {
-    if (!confirm('Tolak usulan aset ini?')) return
+    if (!confirm('Tolak pengajuan ini?')) return
     await supabase.from('pengajuan').update({ status: 'ditolak' }).eq('id', id)
     reload()
   }
 
   return (
     <>
-      <h1>Usulan Aset dari Relawan</h1>
+      <h1>Pengajuan Aset dari Relawan</h1>
       <div className="m">Masuk otomatis dari form relawan. Setelah disetujui, aset muncul di Data Aset dan infografis dashboard.</div>
       {error && <div className="err">{error}</div>}
       <div className="f">
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="baru">Menunggu</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option><option value="">Semua</option>
         </select>
-        <span className="m">{list.length} usulan aset</span>
+        <span className="m">{list.length} pengajuan</span>
         <TombolUnduh label="⬇ Excel (sesuai filter)" onRun={() => excelPengajuan(list)} />
       </div>
-      {msg === 'ok' && <div className="ok">Usulan aset disetujui dan masuk ke <Link href="/pic/aset">Data Aset</Link>.</div>}
+      {msg === 'ok' && <div className="ok">Pengajuan disetujui dan masuk ke <Link href="/pic/aset">Data Aset</Link>.</div>}
       {msg && msg !== 'ok' && <div className="err">{msg}</div>}
-      {list.length === 0 && <div className="card m">Tidak ada usulan aset.</div>}
+      {list.length === 0 && <div className="card m">Tidak ada pengajuan.</div>}
       {list.map((p) => {
         const peta = p.latitude && p.longitude ? `https://www.google.com/maps?q=${p.latitude},${p.longitude}` : p.lokasi_maps
-        const wa = waLink(p.no_telp, `Assalamu'alaikum ${p.nama_pengaju}, kami dari Program Pangan Sekolah Relawan. Terima kasih atas usulan aset ${p.nama_pondok}.`)
+        const wa = waLink(p.no_telp, `Assalamu'alaikum ${p.nama_pengaju}, kami dari Program Pangan Sekolah Relawan. Terima kasih atas pengajuan ${p.nama_pondok}.`)
         return (
           <div className="card" key={p.id}>
             <b>{p.nama_pondok}</b> <span className={`tag ${p.program}`}>{p.program}</span>{' '}
@@ -57,11 +57,11 @@ export default function PengajuanPage() {
               <div className="thumbs">{p.foto_urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="dokumentasi" /></a>)}</div>)}
             {p.dokumen_santri?.length > 0 && (<><div className="m" style={{ marginTop: 8 }}>Dokumen data santri (privat):</div><DokumenList dokumen={p.dokumen_santri} /></>)}
             <div className="m" style={{ marginTop: 8 }}>
-              Pengusul: {p.nama_pengaju} ({p.organisasi || '-'}) - {p.alamat_pengaju || ''}
+              Pengaju: {p.nama_pengaju} ({p.organisasi || '-'}) - {p.alamat_pengaju || ''}
             </div>
             <div className="f">
               {peta && <a href={peta} target="_blank" rel="noreferrer"><button type="button" className="sec">📍 Buka Google Maps</button></a>}
-              {wa && <a href={wa} target="_blank" rel="noreferrer"><button type="button" className="sec">💬 WhatsApp pengusul</button></a>}
+              {wa && <a href={wa} target="_blank" rel="noreferrer"><button type="button" className="sec">💬 WhatsApp pengaju</button></a>}
               <TombolUnduh label="⬇ Word" onRun={() => unduhDocx(profilPengajuan(p))} />
               <TombolUnduh label="⬇ Paket ZIP" onRun={() => unduhPaket(profilPengajuan(p))} />
               {p.status === 'baru' && (<><button onClick={() => setujui(p.id)}>Setujui</button><button className="red" onClick={() => tolak(p.id)}>Tolak</button></>)}

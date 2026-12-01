@@ -50,7 +50,7 @@ export default function TugasPage() {
     reload()
   }
   async function duplikat(t) {
-    const { id, dibuat_pada, selesai_pada, tahap, ...sisa } = t // tahap checklist tidak ikut disalin
+    const { id, dibuat_pada, selesai_pada, ...sisa } = t
     const { error } = await supabase.from('tugas').insert({ ...sisa, judul: `${t.judul} (salinan)`.slice(0, 200), status: 'todo', urutan: Date.now() })
     setInfo(error ? `Gagal: ${error.message}` : 'To-do diduplikasi.')
     reload()
