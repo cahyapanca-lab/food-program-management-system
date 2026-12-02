@@ -82,6 +82,10 @@ function Nav() {
 export default function AdminLayout({ children }) {
   const [ses, setSes] = useState(undefined)
   useEffect(() => {
+    document.body.classList.add('tema-pic')
+    return () => document.body.classList.remove('tema-pic')
+  }, [])
+  useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSes(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSes(s))
     return () => data.subscription.unsubscribe()

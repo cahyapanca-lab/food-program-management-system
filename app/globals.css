@@ -413,3 +413,43 @@ body.tema-leader .hero button{color:#1e3a9e}
   body.tema-leader{--a:#6b86f2;--a2:#222c52;--b:#262d45;--bi:#353e5e;--bg:#0f1220;--c:#171b2e;--bg2:#1b2038;--t:#e8ebf7;--m:#98a1c0;--ring:0 0 0 3px rgba(143,168,255,.28)}
   body.tema-leader .hero button{color:#1e3a9e}
 }
+
+
+/* =====================================================================
+   Tema PIC: biru navy sebagai warna utama, orange sebagai aksen.
+   Dipasang oleh app/pic/layout.js agar semua halaman PIC konsisten.
+   ===================================================================== */
+body.tema-pic{
+  --bg:#f5f7fa;--c:#fff;--t:#1d2a38;--m:#65758a;--a:#315b88;--a2:#eaf1f8;--b:#dfe7ef;--r:#c8403a;--o:#df8735;--bg2:#eef2f7;--bi:#d4dee9;--ring:0 0 0 3px rgba(49,91,136,.17);--sh:0 1px 2px rgba(24,49,77,.04),0 5px 18px rgba(24,49,77,.045)
+}
+body.tema-pic .hero{background:linear-gradient(125deg,#203e5d,#315b88);box-shadow:inset 4px 0 0 #df8735}
+body.tema-pic .hero button{color:#23496d}
+body.tema-pic .nav{box-shadow:0 2px 12px rgba(24,49,77,.035)}
+body.tema-pic .nav a.tab.on{background:linear-gradient(135deg,#315b88,#416f9d)}
+body.tema-pic .badge{background:#df8735}
+body.tema-pic .tag.FFC{background:#e7eff8;color:#284f78}
+body.tema-pic .tag.BUYD{background:#fff0df;color:#925317}
+body.tema-pic input:focus,body.tema-pic select:focus,body.tema-pic textarea:focus{outline-color:var(--a)}
+body.tema-pic .report-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+body.tema-pic .report-period-pill{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--b);border-radius:999px;background:var(--c);color:var(--a);font-size:12px;font-weight:700}
+body.tema-pic .report-card{padding:18px}
+body.tema-pic .report-filter-title{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+body.tema-pic .report-filter-row{align-items:center;gap:9px}
+body.tema-pic .report-filter-row select,body.tema-pic .report-filter-row input{min-width:145px}
+body.tema-pic .report-hero{margin-top:14px}
+body.tema-pic .report-export{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--b)}
+body.tema-pic .report-export-actions{justify-content:flex-end}
+body.tema-pic .report-note{margin-top:10px}
+@media(prefers-color-scheme:dark){
+  body.tema-pic{--bg:#101722;--c:#182333;--t:#e7edf5;--m:#9aaabd;--a:#79a6d2;--a2:#21354c;--b:#2c3d52;--r:#ff8c82;--o:#f1a451;--bg2:#1c2a3b;--bi:#364a61;--ring:0 0 0 3px rgba(121,166,210,.25);--sh:none}
+  body.tema-pic .hero{background:linear-gradient(125deg,#172d45,#27496b)}
+  body.tema-pic .hero button{color:#1d3553}
+  body.tema-pic .tag.FFC{background:#243e59;color:#c6ddf2}
+  body.tema-pic .tag.BUYD{background:#50391f;color:#ffd6a7}
+}
+@media(max-width:640px){
+  body.tema-pic .report-heading{align-items:flex-start;flex-direction:column}
+  body.tema-pic .report-export{align-items:stretch;flex-direction:column}
+  body.tema-pic .report-export-actions{justify-content:stretch}
+  body.tema-pic .report-export-actions>*{flex:1 1 auto}
+}

@@ -53,11 +53,14 @@ export default function LaporanPage() {
 
   return (
     <>
-      <h1>Laporan &amp; Rekap</h1>
-      <div className="m">Pilih periode, lihat ringkasannya, lalu unduh atau kirim lewat email.</div>
+      <header className="report-heading">
+        <div><h1>Laporan PIC</h1><div className="m">Pantau capaian program dan susun laporan sesuai periode.</div></div>
+        <span className="report-period-pill">{periode.label}</span>
+      </header>
       {error && <div className="err">{error}</div>}
-      <div className="card">
-        <div className="f" style={{ margin: 0 }}>
+      <div className="card report-card">
+        <div className="report-filter-title"><b>Periode laporan</b><span className="m">Pilih rentang waktu untuk memperbarui seluruh rekap.</span></div>
+        <div className="f report-filter-row" style={{ margin: 0 }}>
           <select value={jenis} onChange={(e) => setJenis(e.target.value)} aria-label="Jenis laporan">
             <option value="mingguan">Mingguan ({RENTANG_MINGGU})</option><option value="bulanan">Bulanan</option><option value="semester">Per 6 bulan</option><option value="tahunan">Tahunan</option>
           </select>
@@ -70,10 +73,9 @@ export default function LaporanPage() {
               <select value={thn} onChange={(e) => setThn(Number(e.target.value))}>{[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => <option key={y}>{y}</option>)}</select>
             </>
           )}
-          <b>{periode.label}</b>
         </div>
 
-        <div className="hero">
+        <div className="hero report-hero">
           <div className="hg">
             <div><b>{st.terlaksana}<small style={{ fontSize: 14, opacity: .85 }}> / {st.aksi.length}</small></b><span>Aksi terlaksana</span></div>
             <div><b>{fmt(st.porsi)}</b><span>Porsi tersalurkan</span></div>
@@ -89,8 +91,10 @@ export default function LaporanPage() {
           <div className="grid" style={{ marginTop: 8 }}>{kpiLain.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}</div>
         </details>
 
-        <div className="f" style={{ marginTop: 12 }}>
-          <TombolUnduh className="" label="⬇ PPT" onRun={() => buatRekap(data)} />
+        <div className="report-export">
+          <div><b>Ekspor laporan</b><div className="m">Unduh untuk presentasi, pengolahan data, atau pengiriman.</div></div>
+          <div className="f report-export-actions" style={{ marginTop: 0 }}>
+          <TombolUnduh className="" label="⬇ PowerPoint" onRun={() => buatRekap(data)} />
           <details className="menu-o"><summary><span className="btn-line" style={{ cursor: 'pointer' }}>⬇ Excel ▾</span></summary>
             <div className="pop">
               <TombolUnduh label="Excel lengkap" onRun={() => excelRekapLengkap(data)} />
@@ -98,8 +102,9 @@ export default function LaporanPage() {
             </div>
           </details>
           <LaporanEmail st={st} jenis={jenis} label={periode.label} />
+          </div>
         </div>
-        <div className="m">PPT: ringkasan, infografis, tren, kendala, relawan, to-do, aset, mitra, dana, stok alat, dan dokumentasi kegiatan yang Anda pilih di bawah.</div>
+        <div className="m report-note">PowerPoint mencakup ringkasan, tren, kendala, relawan, tindak lanjut, aset, mitra, dana, stok alat, dan dokumentasi yang dipilih.</div>
       </div>
 
       <details className="lipat" open>

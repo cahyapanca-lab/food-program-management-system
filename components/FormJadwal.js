@@ -12,7 +12,7 @@ import { ambilPrefWa, linkLaporanWa } from '@/lib/wa'
 import { TAHAP, URUT_TAHAP, LABEL_TAHAP, tahapKurang, buatChecklist, selesaikanTahapLaporan, pesanKolomTahap } from '@/lib/checklist'
 
 // Form jadwal aksi. Dipakai di halaman Jadwal dan di Data Aset (tombol "Jadwalkan").
-export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
+export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', kendala_lainnya: '', relawan: [] }
 
 export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tugasTerkait = [], onTambahTugas, reloadTugas }) {
   const [f, setF] = useState(j)
@@ -56,9 +56,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
     if ('jumlah_tersalur' in rest) rest.jumlah_tersalur = rest.jumlah_tersalur === '' || rest.jumlah_tersalur == null ? null : Number(rest.jumlah_tersalur)
     rest.kendala_kategori = rest.kendala_kategori || null
     rest.kendala_alasan = (rest.kendala_alasan || '').trim() || null
-    rest.bottleneck = (rest.bottleneck || '').trim() || null
-    rest.bottleneck_tahap = rest.bottleneck_tahap || null
-    if (!rest.bottleneck && !rest.bottleneck_tahap && !('bottleneck' in j)) { delete rest.bottleneck; delete rest.bottleneck_tahap } // belum diisi dan kolom belum ada: aman tanpa migrasi_v18
+    rest.kendala_lainnya = (rest.kendala_lainnya || '').trim() || null
     rest.relawan = rest.relawan || []
     for (const k of ['jumlah_bantuan', 'jumlah_pm', 'aset_id', 'latitude', 'longitude']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
     setBusy(true)
@@ -68,7 +66,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
     const tabWa = kirimWa ? window.open('', '_blank') : null
     const r = id ? await supabase.from('jadwal_aksi').update(rest).eq('id', id) : await supabase.from('jadwal_aksi').insert(rest).select('id')
     if (r.error) { setBusy(false); tabWa?.close() }
-    if (r.error) return setErr(/bottleneck/.test(r.error.message) && /column|schema cache/.test(r.error.message) ? 'Kolom bottleneck belum ada di database. Jalankan migrasi_v18.sql di Supabase SQL Editor.' : /jumlah_tersalur|story_implementasi|foto_dokumentasi|link_dokumentasi|laporan_pada/.test(r.error.message) && /column|schema cache/.test(r.error.message) ? 'Kolom laporan implementasi belum ada di database. Jalankan migrasi_v14.sql di Supabase SQL Editor.' : r.error.message)
+    if (r.error) return setErr(/jumlah_tersalur|story_implementasi|foto_dokumentasi|link_dokumentasi|laporan_pada|kendala_lainnya/.test(r.error.message) && /column|schema cache/.test(r.error.message) ? (/kendala_lainnya/.test(r.error.message) ? 'Kolom Kendala Lainnya belum ada. Jalankan migrasi_v18.sql di Supabase SQL Editor.' : 'Kolom laporan implementasi belum ada di database. Jalankan migrasi_v14.sql di Supabase SQL Editor.') : r.error.message)
     const idAksi = id || r.data?.[0]?.id
     let errCl = ''
     if (!id && idAksi && buatCl) errCl = (await buatChecklist({ ...rest, id: idAksi }, [], iso(new Date()))).error || ''
@@ -160,20 +158,12 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
         </select>
       </label>
       <label>Alasan / kendala {STATUS_KENDALA.includes(f.status_aksi) && <b className="err">(wajib untuk status ini)</b>}
-        <textarea rows={3} value={f.kendala_alasan ?? ''} onChange={set('kendala_alasan')} placeholder="Contoh: armada rusak sehingga distribusi mundur satu hari" />
+        <textarea rows={3} value={f.kendala_alasan ?? ''} onChange={set('kendala_alasan')} placeholder="Jelaskan kendala utama dan dampaknya terhadap kegiatan" />
       </label>
-      <div className="card" style={{ margin: '10px 0' }}>
-        <h3 style={{ marginTop: 0 }}>Bottleneck / kendala lainnya</h3>
-        <div className="m">Hambatan yang belum tentu membuat aksi tertunda (mis. dana belum cair, izin lokasi, kendaraan). Catatan ini tidak mengubah status aksi dan akan tampil di laporan.</div>
-        <label>Tahap yang tertahan
-          <select value={f.bottleneck_tahap || ''} onChange={set('bottleneck_tahap')}>
-            <option value="">-</option>{TAHAP.map((t) => <option key={t.k} value={t.k}>{t.label}</option>)}<option value="lainnya">Lainnya</option>
-          </select>
-        </label>
-        <label>Catatan bottleneck / kendala lainnya
-          <textarea rows={2} value={f.bottleneck ?? ''} onChange={set('bottleneck')} placeholder="Contoh: pengajuan dana ke Finance belum diproses, menunggu persetujuan" />
-        </label>
-      </div>
+      <label>Kendala lainnya <span className="m">(opsional)</span>
+        <textarea rows={3} maxLength={2000} value={f.kendala_lainnya ?? ''} onChange={set('kendala_lainnya')} placeholder="Tuliskan kendala tambahan yang belum terwakili oleh kategori atau alasan di atas" />
+        <span className="m">Gunakan kolom ini untuk catatan tambahan. Isi ini akan ikut tersimpan dan ditampilkan pada rekap laporan.</span>
+      </label>
       {!terlaksana && relawanUI}
       {terlaksana && (
         <div className="card" style={{ margin: '10px 0', borderColor: 'var(--a)' }}>

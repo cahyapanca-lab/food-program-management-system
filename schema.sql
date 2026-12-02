@@ -68,7 +68,7 @@ create table jadwal_aksi (
   jumlah_pm int, segmentasi text,
   armada text, pic_driver text, keterangan text,
   status_aksi text not null default 'terjadwal' check (status_aksi in ('terjadwal','terlaksana','terlambat','ditunda','dibatalkan','bermasalah')),
-  kendala_kategori text, kendala_alasan text,
+  kendala_kategori text, kendala_alasan text, kendala_lainnya text,
   relawan text[] not null default '{}',
   lokasi_maps text, latitude double precision, longitude double precision,
   titik_perkiraan boolean not null default false,
