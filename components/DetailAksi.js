@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import PetaEmbed from '@/components/PetaEmbed'
 import { IkonTutup } from '@/components/Ikon'
 import { statusAksi, STATUS_LABEL, STATUS_IKON } from '@/lib/util'
+import { LABEL_TAHAP } from '@/lib/checklist'
 
 // Detail satu jadwal aksi (modal). Kolom internal (pelaksana, kendala, relawan, dll) hanya muncul bila datanya ada (PIC).
 export default function DetailAksi({ e, close }) {
@@ -22,6 +23,7 @@ export default function DetailAksi({ e, close }) {
     ['Pelaksana', e.pelaksana], ['Jejaring', e.jejaring], ['Sumber dana', e.sumber_dana], ['Armada', e.armada], ['PIC / Driver', e.pic_driver],
     ['Relawan', (e.relawan || []).join(', ')],
     ['Kendala', [e.kendala_kategori, e.kendala_alasan].filter(Boolean).join(' - ')],
+    ['Bottleneck / kendala lainnya', [e.bottleneck_tahap ? `Tahap ${LABEL_TAHAP[e.bottleneck_tahap] || 'lainnya'}` : '', e.bottleneck].filter(Boolean).join(' - ')],
     ['Keterangan', e.keterangan],
     ['Tersalurkan', e.jumlah_tersalur != null ? `${Number(e.jumlah_tersalur).toLocaleString('id-ID')} ${e.satuan || ''}` : ''],
     ['Story implementasi', e.story_implementasi],

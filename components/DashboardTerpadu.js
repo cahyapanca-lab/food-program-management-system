@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { fmt, sum, count, iso, porsiOf, kgOf, statusAksi, STATUS_LABEL, TAHUN, RENTANG_MINGGU } from '@/lib/util'
 import { STATUS_TUGAS, URUT_STATUS } from '@/lib/tugas'
 import { rp, tglPendek, tren } from '@/lib/dashboard'
+import { LABEL_TAHAP } from '@/lib/checklist'
 import Bars from '@/components/Bars'
 import Donut from '@/components/Donut'
 import PetaSemua from '@/components/PetaSemua'
@@ -26,6 +27,7 @@ export default function DashboardTerpadu({ mode = 'leader', jenis, onJenis, off,
   const terbaru = [...baru].sort((x, y) => y.id - x.id).slice(0, 6)
   const titik = A.filter((a) => a.latitude != null && a.longitude != null)
 
+  const bottleneck = J.filter((j) => (j.tanggal || '') >= per.mulai && (j.tanggal || '') <= per.akhir && (String(j.bottleneck || '').trim() || j.bottleneck_tahap)).sort((x, y) => y.tanggal.localeCompare(x.tanggal))
   const as = d?.aset, a = d?.aksi
   const kpi = d ? [
     ['Aksi terlaksana', `${a.terlaksana} / ${a.total}`], ['Aksi terkendala', a.terkendala, a.terkendala ? 'var(--r)' : undefined],
@@ -124,6 +126,17 @@ export default function DashboardTerpadu({ mode = 'leader', jenis, onJenis, off,
                 <div className="row" key={i} style={{ display: 'block' }}><b>{t.judul}</b><div className="m">{t.pj || 'Tanpa PJ'} · tenggat {tglPendek(t.tenggat)}</div></div>
               ))}
               <div className="m" style={{ marginTop: 8 }}>Sedang dikerjakan {d.tugas.proses} · menunggu {d.tugas.menunggu} · selesai pada periode {d.tugas.selesai}</div>
+            </div>
+            <div className="card">
+              <h3>Bottleneck &amp; kendala lainnya ({bottleneck.length})</h3>
+              {bottleneck.length === 0 && <div className="ok">✅ Tidak ada bottleneck tercatat pada periode ini.</div>}
+              {bottleneck.slice(0, 6).map((j) => (
+                <div className="row" key={j.id} style={{ display: 'block' }}>
+                  <b>{j.lokasi}</b> <span className="m">{tglPendek(j.tanggal)}{j.kota ? ` · ${j.kota}` : ''}</span>
+                  <div className="m">{j.bottleneck_tahap ? `Tahap ${LABEL_TAHAP[j.bottleneck_tahap] || 'lainnya'}` : ''}{j.bottleneck_tahap && j.bottleneck ? ' - ' : ''}{j.bottleneck}</div>
+                </div>
+              ))}
+              {bottleneck.length > 6 && <div className="m" style={{ marginTop: 8 }}>+{bottleneck.length - 6} lainnya (lihat laporan)</div>}
             </div>
             <div className="card">
               <div className="f" style={{ justifyContent: 'space-between', margin: 0 }}><h3 style={{ margin: 0 }}>Stok alat ({d.alat.perhatian} perlu perhatian)</h3>{tautan('/pic/opname', 'Buka stok')}</div>
