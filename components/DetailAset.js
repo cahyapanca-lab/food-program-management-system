@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import PetaEmbed from '@/components/PetaEmbed'
 import DokumenList from '@/components/DokumenList'
 import TombolUnduh from '@/components/TombolUnduh'
@@ -21,7 +21,7 @@ function lalu(s) {
 
 // Isi profil aset: identitas, lokasi, kondisi & kebutuhan, perkembangan (aksi + riwayat), cerita, foto, dokumen.
 // editable=true (PIC): riwayat bisa dicatat/diedit dan dokumen santri tampil. ringkas=true: baris kosong disembunyikan (leaders).
-export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, onRiwayat, riwayatErr, ringkas = false }) {
+export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], dataLamaErr = '', editable = false, onRiwayat, riwayatErr, ringkas = false }) {
   const [semuaFoto, setSemuaFoto] = useState(false)
   const wa = editable ? waLink(a.no_hp, `Assalamu'alaikum ${a.pic || ''}, kami dari Program Pangan Sekolah Relawan. Kami ingin berkoordinasi terkait ${a.nama}.`) : null
   const adaTitik = a.latitude != null && a.longitude != null
@@ -41,7 +41,7 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, o
       <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{kosong(children) ? <span className="m">-</span> : children}</div>
     </div>
   ))
-  const bagian = [['ident', 'Identitas'], ['lokasi', 'Lokasi'], ['kondisi', 'Kondisi & kebutuhan'], ['kembang', 'Perkembangan'], ['cerita', 'Cerita'], ['foto', 'Foto'], ...(editable ? [['dok', 'Dokumen santri']] : [])]
+  const bagian = [['ident', 'Identitas'], ['lokasi', 'Lokasi'], ['kondisi', 'Kondisi & kebutuhan'], ['kembang', 'Perkembangan'], ...(dataLama.length ? [['arsip', 'Data lama']] : []), ['cerita', 'Cerita'], ['foto', 'Foto'], ...(editable ? [['dok', 'Dokumen santri']] : [])]
 
   return (
     <div>
@@ -85,6 +85,32 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, o
       <div className="m" style={{ marginBottom: 6 }}>Total {riwayat.total}× aksi · {a.sudah_implementasi ? '✅ Sudah terimplementasi' : 'Belum terimplementasi'}. Diambil otomatis dari Jadwal Aksi (Terlaksana) dan catatan implementasi.</div>
       <RiwayatImplementasi aset={a} riwayat={riwayat} editable={editable} onChanged={onRiwayat} err={riwayatErr ? 'Riwayat manual belum aktif: jalankan migrasi_v13.sql di Supabase.' : ''} />
 
+      {dataLama.length > 0 && (
+        <>
+          <h3 id={id('arsip')} style={h}>Data dari file lama ({dataLama.length} baris)</h3>
+          <div className="m" style={{ marginBottom: 8 }}>Semua kolom asli dari file impor disimpan di sini, termasuk informasi yang belum memiliki kolom khusus pada Data Aset.
+          </div>
+          {dataLama.map((r) => (
+            <details key={r.id} className="card" style={{ margin: '8px 0', padding: 12 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                {r.tanggal_data ? tgl(r.tanggal_data) : 'Tanggal tidak tersedia'} · {r.nama_file || 'File lama'} · Baris {r.nomor_baris || '-'}
+              </summary>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(110px, 0.8fr) minmax(0, 2fr)', gap: '8px 12px', marginTop: 12 }}>
+                {Object.entries(r.data_asli || {}).map(([k, v]) => (
+                  <Fragment key={k}>
+                    <div className="m" style={{ fontSize: 12 }}>{k}</div>
+                    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                      {v === null || v === '' ? <span className="m">-</span> : (/^https?:\/\//i.test(String(v)) ? <a href={String(v)} target="_blank" rel="noreferrer">Buka tautan ↗</a> : String(v))}
+                    </div>
+                  </Fragment>
+                ))}
+              </div>
+            </details>
+          ))}
+        </>
+      )}
+      {dataLamaErr && <div className="m">Arsip data lama belum aktif. Jalankan migrasi_v20.sql di Supabase untuk menampilkan arsip.</div>}
+
       <h3 id={id('cerita')} style={h}>Cerita aset</h3>
       {a.story ? <div style={{ whiteSpace: 'pre-wrap' }}><div className="m">Tentang aset</div>{a.story}</div> : <div className="m">Belum ada cerita latar belakang aset.</div>}
       {terbaruCerita && <div className="story-q" style={{ WebkitLineClamp: 'unset', marginTop: 10 }}><div className="m" style={{ fontStyle: 'normal' }}>Cerita implementasi terbaru · {tgl(terbaruCerita.tanggal)}</div>“{cerita(terbaruCerita)}”</div>}
@@ -112,7 +138,7 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], editable = false, o
 }
 
 // Profil aset (PIC): satu tempat untuk seluruh informasi aset. Tombol Edit membuka form edit.
-export default function DetailAset({ a, tugas = [], tutup, edit, jadwalkan, riwayat = KOSONG, riwayatErr, onRiwayat }) {
+export default function DetailAset({ a, tugas = [], dataLama = [], dataLamaErr = '', tutup, edit, jadwalkan, riwayat = KOSONG, riwayatErr, onRiwayat }) {
   return (
     <div className="modal" onClick={tutup}><div className="profil" onClick={(e) => e.stopPropagation()}>
       <div className="f" style={{ justifyContent: 'space-between', alignItems: 'flex-start', margin: 0 }}>
@@ -127,7 +153,7 @@ export default function DetailAset({ a, tugas = [], tutup, edit, jadwalkan, riwa
           <button type="button" className="ib" onClick={tutup} aria-label="Tutup"><IkonTutup /></button>
         </div>
       </div>
-      <ProfilIsi a={a} riwayat={riwayat} tugas={tugas} editable onRiwayat={onRiwayat} riwayatErr={riwayatErr} />
+      <ProfilIsi a={a} riwayat={riwayat} tugas={tugas} dataLama={dataLama} dataLamaErr={dataLamaErr} editable onRiwayat={onRiwayat} riwayatErr={riwayatErr} />
       <div className="f" style={{ marginTop: 18 }}>
         <TombolUnduh label="⬇ Profil (Word)" onRun={() => unduhDocx(profilAset(a))} />
         <TombolUnduh label="⬇ Paket ZIP (untuk Google Drive)" onRun={() => unduhPaket(profilAset(a))} />

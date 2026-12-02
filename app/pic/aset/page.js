@@ -46,6 +46,7 @@ export default function AsetPage() {
   const { rows: tugas, reload: reloadTugas } = useTable('tugas')
   const { rows: jadwal, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const { rows: impl, reload: reloadImpl, error: implErr } = useTable('implementasi_aset', { order: 'tanggal' })
+  const { rows: arsipDataLama, error: arsipLamaErr } = useTable('aset_data_lama', { order: 'id' })
   const rw = useMemo(() => bangunRiwayat(rows, jadwal, impl), [rows, jadwal, impl])
   // ringkasan aktivitas tiap aset (dihitung otomatis dari Jadwal Aksi + catatan implementasi)
   const akt = useMemo(() => {
@@ -172,7 +173,7 @@ export default function AsetPage() {
           </tbody></table></div>
         )}
       </div>
-      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} jadwalkan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setInfo(''); setJadwalBaru(a) }} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
+      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} dataLama={arsipDataLama.filter((r) => r.aset_id === detail.id)} dataLamaErr={arsipLamaErr} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} jadwalkan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setInfo(''); setJadwalBaru(a) }} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
       {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
         onSaved={(j) => setInfo(`✅ ${j.lokasi} ditambahkan ke Jadwal Aksi (${j.tanggal}).`)} />}
       {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={setHapus} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
