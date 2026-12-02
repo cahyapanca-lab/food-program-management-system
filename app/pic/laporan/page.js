@@ -1,6 +1,7 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTable } from '@/lib/useTable'
+import { supabase } from '@/lib/supabase'
 import { iso, fmt, hariKeMinggu, RENTANG_MINGGU } from '@/lib/util'
 import { buatRekap, hitungRekap, excelRekapLengkap } from '@/lib/rekap'
 import { excelJadwal } from '@/lib/ekspor'
@@ -30,6 +31,11 @@ export default function LaporanPage() {
   const [thn, setThn] = useState(now.getFullYear())
   const [pilihKeg, setPilihKeg] = useState(new Set())
   const [sem, setSem] = useState(now.getMonth() < 6 ? 0 : 1)
+  const [kendalaManual, setKendalaManual] = useState('')
+  const [picId, setPicId] = useState(null)
+  const [catatanLoading, setCatatanLoading] = useState(true)
+  const [catatanSaving, setCatatanSaving] = useState(false)
+  const [catatanStatus, setCatatanStatus] = useState('')
 
   const periode = useMemo(() => {
     if (jenis === 'mingguan') {
@@ -45,16 +51,87 @@ export default function LaporanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jenis, tgl, bln, thn, sem])
 
+  // Catatan manual disimpan terpisah per akun PIC dan periode laporan.
+  // Dengan begitu, catatan tidak perlu dikaitkan dengan satu jadwal aksi tertentu.
+  useEffect(() => {
+    let aktif = true
+    async function muatCatatan() {
+      setCatatanLoading(true)
+      setCatatanStatus('')
+      setKendalaManual('')
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (!aktif) return
+      if (authError || !authData?.user?.id) {
+        setPicId(null)
+        setKendalaManual('')
+        setCatatanStatus('Sesi login tidak ditemukan. Silakan masuk kembali.')
+        setCatatanLoading(false)
+        return
+      }
+      const uid = authData.user.id
+      setPicId(uid)
+      const { data, error: loadError } = await supabase
+        .from('laporan_pic_catatan')
+        .select('kendala_lainnya')
+        .eq('pic_id', uid)
+        .eq('jenis_periode', jenis)
+        .eq('periode_mulai', periode.mulai)
+        .eq('periode_akhir', periode.akhir)
+        .maybeSingle()
+      if (!aktif) return
+      if (loadError) {
+        setCatatanStatus(/laporan_pic_catatan|permission|schema cache|relation/i.test(loadError.message)
+          ? 'Catatan manual belum dapat dibaca. Jalankan file migrasi_v19.sql di Supabase > SQL Editor.'
+          : `Gagal memuat catatan: ${loadError.message}`)
+      } else {
+        setKendalaManual(data?.kendala_lainnya || '')
+      }
+      setCatatanLoading(false)
+    }
+    muatCatatan()
+    return () => { aktif = false }
+  }, [jenis, periode.mulai, periode.akhir])
+
+  async function simpanCatatan() {
+    if (!picId) {
+      setCatatanStatus('Sesi login tidak ditemukan. Silakan masuk kembali.')
+      return
+    }
+    setCatatanSaving(true)
+    setCatatanStatus('')
+    try {
+      const { error: saveError } = await supabase.from('laporan_pic_catatan').upsert({
+        pic_id: picId,
+        jenis_periode: jenis,
+        periode_mulai: periode.mulai,
+        periode_akhir: periode.akhir,
+        kendala_lainnya: kendalaManual.trim(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'pic_id,jenis_periode,periode_mulai,periode_akhir' })
+      if (saveError) {
+        setCatatanStatus(/laporan_pic_catatan|permission|schema cache|relation/i.test(saveError.message)
+          ? 'Belum tersimpan. Jalankan file migrasi_v19.sql di Supabase > SQL Editor, lalu muat ulang halaman.'
+          : `Gagal menyimpan: ${saveError.message}`)
+      } else {
+        setCatatanStatus('Catatan berhasil disimpan untuk periode ini.')
+      }
+    } catch (e) {
+      setCatatanStatus(`Gagal menyimpan catatan: ${e?.message || 'Terjadi kesalahan.'}`)
+    } finally {
+      setCatatanSaving(false)
+    }
+  }
+
   const st = hitungRekap({ jenis, ...periode, jadwal, aset, pengajuan, tugas })
   const kpiLain = [['Aksi terkendala', st.kendala.length], ['FFC', st.ffc.length], ['BUYD', st.buyd.length], ['Total beras (kg)', fmt(st.kg)],
     ['Aset baru (periode)', st.asetBaru.length], ['Total aset', st.totalAset], ['To-do selesai', st.tugasStat.selesai], ['To-do terlambat', st.tugasStat.terlambat]]
   const nProg = Math.max(1, st.ffc.length + st.buyd.length)
-  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
+  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname, kendalaManual, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
 
   return (
     <>
       <header className="report-heading">
-        <div><h1>Laporan PIC</h1><div className="m">Pantau capaian program dan susun laporan sesuai periode.</div></div>
+        <div><h1>Laporan &amp; Rekap</h1><div className="m">Pantau capaian program dan susun laporan sesuai periode.</div></div>
         <span className="report-period-pill">{periode.label}</span>
       </header>
       {error && <div className="err">{error}</div>}
@@ -91,6 +168,33 @@ export default function LaporanPage() {
           <div className="grid" style={{ marginTop: 8 }}>{kpiLain.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}</div>
         </details>
 
+        <section className="card report-manual-note" aria-labelledby="report-manual-note-title">
+          <div className="report-manual-note-head">
+            <div>
+              <h2 id="report-manual-note-title">Kendala Lainnya (Catatan Manual PIC)</h2>
+              <p className="m">Tulis kendala umum atau kondisi lapangan yang belum tercatat pada rincian kegiatan. Kolom ini berada langsung di halaman Laporan PIC dan disimpan untuk periode yang dipilih.</p>
+            </div>
+            <span className="report-manual-period">{periode.label}</span>
+          </div>
+          <label htmlFor="kendala-manual-pic">Tuliskan kendala lainnya</label>
+          <textarea
+            id="kendala-manual-pic"
+            rows={5}
+            maxLength={5000}
+            value={kendalaManual}
+            onChange={(e) => { setKendalaManual(e.target.value); setCatatanStatus('Ada perubahan yang belum disimpan.') }}
+            disabled={catatanLoading || !picId}
+            placeholder="Tuliskan kendala lain yang dialami selama periode ini. Contoh: keterbatasan personel, perubahan kondisi lapangan, koordinasi dengan pihak terkait, hambatan distribusi, atau hal lain yang perlu diketahui manajemen."
+          />
+          <div className="report-manual-foot">
+            <span className="m">{kendalaManual.length}/5000 karakter · Tersimpan terpisah untuk setiap periode laporan.</span>
+            <button type="button" onClick={simpanCatatan} disabled={catatanLoading || catatanSaving || !picId}>
+              {catatanLoading ? 'Memuat…' : catatanSaving ? 'Menyimpan…' : 'Simpan catatan'}
+            </button>
+          </div>
+          {catatanStatus && <div className={catatanStatus.includes('berhasil') ? 'report-manual-success' : 'report-manual-status'} role="status">{catatanStatus}</div>}
+        </section>
+
         <div className="report-export">
           <div><b>Ekspor laporan</b><div className="m">Unduh untuk presentasi, pengolahan data, atau pengiriman.</div></div>
           <div className="f report-export-actions" style={{ marginTop: 0 }}>
@@ -101,10 +205,10 @@ export default function LaporanPage() {
               <TombolUnduh label="Daftar aksi saja" onRun={() => excelJadwal(st.aksi, `Aksi_${jenis}_${periode.mulai}.xlsx`)} />
             </div>
           </details>
-          <LaporanEmail st={st} jenis={jenis} label={periode.label} />
+          <LaporanEmail st={st} jenis={jenis} label={periode.label} kendalaManual={kendalaManual} />
           </div>
         </div>
-        <div className="m report-note">PowerPoint mencakup ringkasan, tren, kendala, relawan, tindak lanjut, aset, mitra, dana, stok alat, dan dokumentasi yang dipilih.</div>
+        <div className="m report-note">PowerPoint mencakup ringkasan, tren, kendala kegiatan, catatan manual PIC, relawan, tindak lanjut, aset, mitra, dana, stok alat, dan dokumentasi yang dipilih.</div>
       </div>
 
       <details className="lipat" open>

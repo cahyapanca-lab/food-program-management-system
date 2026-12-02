@@ -8,7 +8,7 @@ const valid = (s) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s)
 
 // Ringkasan laporan sebagai teks email. Lampiran (PPT / Excel) tidak bisa disisipkan otomatis oleh browser,
 // jadi file diunduh dulu lalu dilampirkan manual ke email yang terbuka.
-export function teksLaporan(st, jenis, label) {
+export function teksLaporan(st, jenis, label, kendalaManual = '') {
   const baris = [
     `Rekap ${NAMA[jenis] || ''} Program Pangan`, `Periode: ${label}`, '',
     `• Total aksi: ${st.aksi.length} (terlaksana ${st.terlaksana}, terjadwal ${st.terjadwal}, terkendala ${st.kendala.length})`,
@@ -21,15 +21,16 @@ export function teksLaporan(st, jenis, label) {
   ]
   if (st.perKota.length) baris.push('', 'Kota terbanyak: ' + st.perKota.slice(0, 5).map((k) => `${k[0]} (${k[1]})`).join(', '))
   if (st.kendala.length) baris.push('', 'Kendala utama:', ...st.kendala.slice(0, 5).map((k) => `- ${k.tanggal} ${k.lokasi}: ${k.alasan}`))
+  if (String(kendalaManual || '').trim()) baris.push('', 'Catatan kendala tambahan dari PIC:', String(kendalaManual).trim())
   baris.push('', 'Rincian lengkap ada pada lampiran (PPT / Excel).', '', 'Salam,')
   return baris.join('\n')
 }
 
-export default function LaporanEmail({ st, jenis, label }) {
+export default function LaporanEmail({ st, jenis, label, kendalaManual = '' }) {
   const [buka, setBuka] = useState(false)
   const [tujuan, setTujuan] = useState('')
   const subjek0 = `Rekap ${NAMA[jenis] || ''} Program Pangan - ${label}`
-  const isi0 = useMemo(() => teksLaporan(st, jenis, label), [st, jenis, label])
+  const isi0 = useMemo(() => teksLaporan(st, jenis, label, kendalaManual), [st, jenis, label, kendalaManual])
   const [subjek, setSubjek] = useState(subjek0)
   const [isi, setIsi] = useState(isi0)
   const [salin, setSalin] = useState('')

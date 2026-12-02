@@ -453,3 +453,17 @@ body.tema-pic .report-note{margin-top:10px}
   body.tema-pic .report-export-actions{justify-content:stretch}
   body.tema-pic .report-export-actions>*{flex:1 1 auto}
 }
+
+/* Catatan kendala manual pada halaman Laporan PIC */
+body.tema-pic .report-manual-note{margin-top:14px;padding:18px;border-color:var(--b);background:var(--c)}
+body.tema-pic .report-manual-note-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+body.tema-pic .report-manual-note h2{font-size:18px;margin:0 0 3px;color:var(--t)}
+body.tema-pic .report-manual-note p{margin:0;max-width:720px}
+body.tema-pic .report-manual-period{flex:none;padding:6px 10px;border-radius:999px;background:var(--a2);color:var(--a);font-size:12px;font-weight:700}
+body.tema-pic .report-manual-note textarea{width:100%;min-height:118px;resize:vertical;border:1px solid var(--b);border-radius:11px;padding:12px 13px;background:var(--bg);color:var(--t);font:inherit;line-height:1.55}
+body.tema-pic .report-manual-note textarea:focus{outline:2px solid var(--a);outline-offset:1px}
+body.tema-pic .report-manual-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+body.tema-pic .report-manual-success,body.tema-pic .report-manual-status{margin-top:9px;font-size:13px}
+body.tema-pic .report-manual-success{color:#16804a}
+body.tema-pic .report-manual-status{color:var(--r)}
+@media(max-width:620px){body.tema-pic .report-manual-note-head,body.tema-pic .report-manual-foot{align-items:stretch;flex-direction:column}body.tema-pic .report-manual-period{align-self:flex-start}body.tema-pic .report-manual-foot button{width:100%}}
