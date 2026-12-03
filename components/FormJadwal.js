@@ -22,6 +22,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   const [buatCl, setBuatCl] = useState(true) // jadwal baru: buat checklist persiapan otomatis
   const [cl, setCl] = useState(() => tugasTerkait.filter((t) => t.tahap)) // checklist persiapan aksi ini
   const [clBusy, setClBusy] = useState(false)
+  const riwayatOtomatis = !!(f.implementasi_aset_id || f.riwayat_aset_sumber)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
   function pilihAset(e) {
@@ -38,7 +39,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   async function simpan() {
     if (!f.tanggal || !f.lokasi) return setErr('Isi tanggal dan lokasi')
     if (STATUS_KENDALA.includes(f.status_aksi) && !(f.kendala_alasan || '').trim()) return setErr('Isi alasan / kendala untuk status ini')
-    if (f.status_aksi === 'terlaksana') {
+    if (f.status_aksi === 'terlaksana' && !riwayatOtomatis) {
       if (f.jumlah_tersalur === '' || f.jumlah_tersalur == null) return setErr('Laporan implementasi: isi jumlah yang tersalurkan')
       if (!(f.relawan || []).length) return setErr('Laporan implementasi: isi relawan yang terlibat')
       if (!(f.story_implementasi || '').trim()) return setErr('Laporan implementasi: tulis story implementasi')
@@ -48,10 +49,10 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
     const { id, ...rest } = f
     rest.selesai = rest.status_aksi === 'terlaksana'
     if (rest.selesai) {
-      rest.story_implementasi = rest.story_implementasi.trim()
+      rest.story_implementasi = (rest.story_implementasi || '').trim() || null
       rest.link_dokumentasi = (rest.link_dokumentasi || '').trim() || null
       rest.foto_dokumentasi = rest.foto_dokumentasi || []
-      rest.laporan_pada = rest.laporan_pada || new Date().toISOString()
+      if (!riwayatOtomatis) rest.laporan_pada = rest.laporan_pada || new Date().toISOString()
     }
     if ('jumlah_tersalur' in rest) rest.jumlah_tersalur = rest.jumlah_tersalur === '' || rest.jumlah_tersalur == null ? null : Number(rest.jumlah_tersalur)
     rest.kendala_kategori = rest.kendala_kategori || null
@@ -121,7 +122,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   }
   const relawanUI = (
     <>
-      <label>Relawan yang terlibat{terlaksana && <b className="err"> (wajib)</b>}</label>
+      <label>Relawan yang terlibat{terlaksana && !riwayatOtomatis && <b className="err"> (wajib)</b>}</label>
       <ChipsInput value={f.relawan || []} onChange={(v) => setF({ ...f, relawan: v })} saran={kenal} />
     </>
   )
@@ -134,7 +135,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   )
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
-      <h2>{f.id ? 'Ubah jadwal aksi' : 'Tambah jadwal aksi'}</h2>
+      <h2>{riwayatOtomatis ? 'Riwayat implementasi di Jadwal Aksi' : f.id ? 'Ubah jadwal aksi' : 'Tambah jadwal aksi'}</h2>
+      {riwayatOtomatis && <div className="card" style={{ margin: '8px 0', borderColor: 'var(--a)' }}><b>Catatan historis · hanya lihat</b><div className="m">Entri ini berasal dari {f.riwayat_aset_sumber === 'aset_terakhir' ? 'tanggal implementasi terakhir pada profil Data Aset' : 'Riwayat Implementasi / impor data lama'}. Untuk memperbaiki rincian sumber, buka Data Aset → Detail Aset → Riwayat Implementasi, lalu jalankan kembali sinkronisasi riwayat pada halaman ini. Data sumber tidak diubah dari kalender.</div></div>}
+      <fieldset disabled={riwayatOtomatis} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {inp('tanggal', 'Tanggal', 'date')}
       <label>Program<select value={f.program} onChange={(e) => setF({ ...f, program: e.target.value, satuan: e.target.value === 'BUYD' ? 'kg' : 'porsi' })}><option>FFC</option><option>BUYD</option></select></label>
       <label>Ambil dari data aset (opsional)<select value={f.aset_id} onChange={pilihAset}><option value="">-</option>{aset.map((a) => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
@@ -162,9 +165,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
       {!terlaksana && relawanUI}
       {terlaksana && (
         <div className="card" style={{ margin: '10px 0', borderColor: 'var(--a)' }}>
-          <h3 style={{ marginTop: 0 }}>Laporan implementasi <span className="m">(wajib untuk aksi terlaksana)</span></h3>
+          <h3 style={{ marginTop: 0 }}>Laporan implementasi <span className="m">{riwayatOtomatis ? '(catatan historis)' : '(wajib untuk aksi terlaksana)'}</span></h3>
           <label>Jumlah yang tersalurkan ({f.satuan || 'satuan'})<input type="number" min="0" step="any" value={f.jumlah_tersalur ?? ''} onChange={set('jumlah_tersalur')} /></label>
-          <div className="m" style={{ marginBottom: 8 }}>Terisi otomatis sesuai jadwal ({f.jumlah_bantuan || 0} {f.satuan}); ubah bila yang tersalur berbeda. {String(f.jumlah_tersalur ?? '') !== String(f.jumlah_bantuan ?? '') && <button type="button" className="sec" onClick={() => setF({ ...f, jumlah_tersalur: f.jumlah_bantuan ?? '' })}>Samakan dengan jadwal</button>}</div>
+          {!riwayatOtomatis && <div className="m" style={{ marginBottom: 8 }}>Terisi otomatis sesuai jadwal ({f.jumlah_bantuan || 0} {f.satuan}); ubah bila yang tersalur berbeda. {String(f.jumlah_tersalur ?? '') !== String(f.jumlah_bantuan ?? '') && <button type="button" className="sec" onClick={() => setF({ ...f, jumlah_tersalur: f.jumlah_bantuan ?? '' })}>Samakan dengan jadwal</button>}</div>}
           {relawanUI}
           <label>Story implementasi<textarea rows={5} maxLength={5000} value={f.story_implementasi ?? ''} onChange={set('story_implementasi')} placeholder="Ceritakan jalannya implementasi: siapa yang dibantu, suasana, hal yang berkesan, dan kendala yang dihadapi" /></label>
           <label>Dokumentasi implementasi (foto, maks. 10)</label>
@@ -175,7 +178,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
           </div>
           {(f.foto_dokumentasi || []).length < 10 && <input type="file" accept="image/*" multiple onChange={tambahFoto} disabled={busy} style={{ marginTop: 8 }} />}
           <label>Link dokumentasi (Google Drive / lainnya) <span className="m">- boleh dipakai sebagai pengganti foto</span><input value={f.link_dokumentasi ?? ''} onChange={set('link_dokumentasi')} inputMode="url" placeholder="https://drive.google.com/…" /></label>
-          <WaKirim j={f} />
+          {!riwayatOtomatis && <WaKirim j={f} />}
         </div>
       )}
       {f.id && (
@@ -201,8 +204,11 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
       )}
       {!f.id && <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={buatCl} onChange={(e) => setBuatCl(e.target.checked)} /> Buat checklist persiapan otomatis ({tahapKurang(f, []).length} tahap, masuk ke To-do)</label>}
       <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={!!f.publik} onChange={(e) => setF({ ...f, publik: e.target.checked })} /> Tampilkan di halaman relawan</label>
+      </fieldset>
       {err && <div className="err">{err}</div>}
-      <div className="f"><button disabled={busy} onClick={simpan}>Simpan</button><button className="sec" onClick={close}>Batal</button>{f.id && <button className="red" onClick={hapus}>Hapus</button>}</div>
+      {riwayatOtomatis
+        ? <div className="f"><button type="button" className="sec" onClick={close}>Tutup</button></div>
+        : <div className="f"><button disabled={busy} onClick={simpan}>Simpan</button><button className="sec" onClick={close}>Batal</button>{f.id && <button className="red" onClick={hapus}>Hapus</button>}</div>}
     </div></div>
   )
 }

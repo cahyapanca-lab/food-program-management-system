@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Kalender from '@/components/Kalender'
 import PetaSemua from '@/components/PetaSemua'
 import DetailAksi from '@/components/DetailAksi'
@@ -7,8 +7,13 @@ import { fmt, sum, porsiOf, kgOf, iso, statusAksi, bermasalah, labelStatus, STAT
 
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
 // Jika onEvent diberikan (PIC), klik jadwal memanggilnya; jika tidak, tampil detail.
-export default function JadwalBulan({ events, onDay, onEvent, extra = [] }) {
+export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusMonth = '' }) {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  useEffect(() => {
+    if (!focusMonth) return
+    const [y, m] = focusMonth.split('-').map(Number)
+    if (y && m >= 1 && m <= 12) setMonth(new Date(y, m - 1, 1))
+  }, [focusMonth])
   const [sel, setSel] = useState(null)
   const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
   const list = events.filter((e) => e.tanggal.startsWith(key)).sort((a, b) => a.tanggal.localeCompare(b.tanggal))
@@ -54,7 +59,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [] }) {
       {list.length === 0 && <div className="m">Belum ada jadwal di bulan ini.</div>}
       {list.length > 0 && (
         <div className="sc scy"><table>
-          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan</th><th>PM</th><th>Status</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan</th><th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => pick(e)}>
               <td>{new Date(e.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
@@ -63,6 +68,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [] }) {
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
               <td>{e.jumlah_pm ?? '-'}</td>
               <td>{STATUS_IKON[statusAksi(e)]} {labelStatus(e, hariIni)}{e.kendala_alasan && <div className="m" style={{ whiteSpace: 'normal', maxWidth: 260 }}>{e.kendala_alasan}</div>}</td>
+              <td>{e.riwayat_aset_sumber === 'implementasi_aset' ? <span className="badge">Data impor / riwayat</span> : e.riwayat_aset_sumber === 'aset_terakhir' ? <span className="badge">Profil aset</span> : 'Jadwal PIC'}</td>
             </tr>))}
           </tbody></table></div>
       )}
