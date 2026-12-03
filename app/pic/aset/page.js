@@ -13,6 +13,7 @@ import PetaEmbed from '@/components/PetaEmbed'
 import GeoTombol from '@/components/GeoTombol'
 import { STATUS_TUGAS } from '@/lib/tugas'
 import TombolUnduh from '@/components/TombolUnduh'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 import DokumenList from '@/components/DokumenList'
 import DetailAset from '@/components/DetailAset'
 import { bangunRiwayat, KOSONG, hitungAksi } from '@/lib/riwayat'
@@ -54,8 +55,8 @@ export default function AsetPage() {
     rows.forEach((a) => { const r = rw.get(a.id) || KOSONG; m.set(a.id, { ...hitungAksi(r.list), terakhir: r.terakhir, total: r.total, cerita: !!(a.story || r.list.some((e) => (e.story || e.keterangan || '').trim())) }) })
     return m
   }, [rows, rw])
-  const [q, setQ] = useState(''); const [fk, setFk] = useState(''); const [fc, setFc] = useState('')
-  const [fp, setFp] = useState(''); const [fi, setFi] = useState(''); const [fa, setFa] = useState('')
+  const [q, setQ] = useState(''); const [fk, setFk] = useState([]); const [fc, setFc] = useState([])
+  const [fp, setFp] = useState([]); const [fi, setFi] = useState([]); const [fa, setFa] = useState([])
   const [sort, setSort] = useState('nama:asc')
   const [edit, setEdit] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -83,9 +84,10 @@ export default function AsetPage() {
     return rows
       .filter((a) =>
         (!kw || `${a.nama} ${a.kota} ${a.cluster} ${a.pic} ${a.no_hp}`.toLowerCase().includes(kw)) &&
-        (!fk || a.kota === fk) && (!fc || a.cluster === fc) &&
-        (!fp || (fp === '-' ? !a.program : a.program === fp)) &&
-        (fi === '' || String(a.sudah_implementasi) === fi) && (!fa || cocokAkt(akt.get(a.id), fa)))
+        (!fk.length || fk.includes(String(a.kota || ''))) && (!fc.length || fc.includes(String(a.cluster || ''))) &&
+        (!fp.length || fp.includes(a.program || '-')) &&
+        (!fi.length || fi.includes(String(a.sudah_implementasi))) &&
+        (!fa.length || fa.some((f) => cocokAkt(akt.get(a.id), f))))
       .sort((a, b) => {
         if (key !== 'aksi_terakhir') return cmp(a, b, key, dir) || a.id - b.id
         const x = akt.get(a.id)?.terakhir || '', y = akt.get(b.id)?.terakhir || ''
@@ -101,7 +103,7 @@ export default function AsetPage() {
     await supabase.from('aset').update({ sudah_implementasi: v, implementasi_terakhir: v ? new Date().toISOString().slice(0, 10) : null }).eq('id', a.id)
     reload()
   }
-  const reset = () => { setQ(''); setFk(''); setFc(''); setFp(''); setFi(''); setFa(''); setSort('nama:asc') }
+  const reset = () => { setQ(''); setFk([]); setFc([]); setFp([]); setFi([]); setFa([]); setSort('nama:asc') }
 
   return (
     <>
@@ -121,11 +123,11 @@ export default function AsetPage() {
           <button className="sec" onClick={() => setCek((v) => !v)}>🔍 Cek duplikat{nDup > 0 && <span className="badge">{nDup}</span>}</button>
         </div>
         <div className="f filt">
-          <select value={fk} onChange={(e) => setFk(e.target.value)}><option value="">Semua kota</option>{kotas.map((k) => <option key={k}>{k}</option>)}</select>
-          <select value={fc} onChange={(e) => setFc(e.target.value)}><option value="">Semua cluster</option>{clusters.map((k) => <option key={k}>{k}</option>)}</select>
-          <select value={fp} onChange={(e) => setFp(e.target.value)}><option value="">Semua program</option><option>FFC</option><option>BUYD</option><option value="-">Belum dikategorikan</option></select>
-          <select value={fi} onChange={(e) => setFi(e.target.value)}><option value="">Semua status implementasi</option><option value="true">Sudah implementasi</option><option value="false">Belum implementasi</option></select>
-          <select value={fa} onChange={(e) => setFa(e.target.value)} aria-label="Aktivitas aksi">{AKTIVITAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <MultiSelectFilter label="Kota" allLabel="Semua kota" options={kotas.map((v) => [v, v])} value={fk} onChange={setFk} />
+          <MultiSelectFilter label="Cluster" allLabel="Semua cluster" options={clusters.map((v) => [v, v])} value={fc} onChange={setFc} />
+          <MultiSelectFilter label="Program" allLabel="Semua program" options={[['FFC', 'FFC'], ['BUYD', 'BUYD'], ['-', 'Belum dikategorikan']]} value={fp} onChange={setFp} />
+          <MultiSelectFilter label="Status implementasi" allLabel="Semua status implementasi" options={[["true", 'Sudah implementasi'], ["false", 'Belum implementasi']]} value={fi} onChange={setFi} />
+          <MultiSelectFilter label="Aktivitas aksi" allLabel="Semua aktivitas" options={AKTIVITAS.filter(([v]) => !!v)} value={fa} onChange={setFa} align="end" />
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan berdasarkan">
             {SORTS.map(([v, l]) => <option key={v} value={v}>Urutkan: {l}</option>)}
             {!SORTS.some(([v]) => v === sort) && <option value={sort}>Urutan kolom: {key} {dir === 'asc' ? '↑' : '↓'}</option>}

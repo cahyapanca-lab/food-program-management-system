@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
 import { fmt, iso, sum } from '@/lib/util'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 // Form tambah + daftar + hapus (+ edit bila bisaEdit) untuk tabel sederhana (kolaborasi, dana, alat, opname)
 export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'tanggal', ringkas, catatan, konfirmasi = 'Hapus data ini?', bisaEdit = false, pilahProgram = false, totalKey = 'jumlah' }) {
@@ -13,7 +14,7 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
   const [busy, setBusy] = useState(false)
   const [editId, setEditId] = useState(null)
   const [ok, setOk] = useState('')
-  const [fp, setFp] = useState('')
+  const [fp, setFp] = useState([])
   const [urut, setUrut] = useState('terbaru')
   const [formBuka, setFormBuka] = useState(false)
   const [cari, setCari] = useState('')
@@ -51,13 +52,15 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
     if (er) setErr(er.message); else { if (editId === r.id) batalEdit(); reload() }
   }
 
-  const cocok = (r, v) => (v === '' ? true : v === '_kosong' ? !r.program : r.program === v)
+  const cocok = (r, pilihan) => (!pilihan.length || pilihan.includes(r.program || '_kosong'))
   let baris = pilahProgram ? rows.filter((r) => cocok(r, fp)) : rows
+  const labelFp = fp.map((v) => v === '_kosong' ? 'Tanpa program' : v).join(', ')
   if (pilahProgram && urut === 'terbesar') baris = [...baris].sort((p, q) => Number(q[totalKey] || 0) - Number(p[totalKey] || 0))
   if (pilahProgram && urut === 'terkecil') baris = [...baris].sort((p, q) => Number(p[totalKey] || 0) - Number(q[totalKey] || 0))
   const kw = cari.trim().toLowerCase()
   if (kw) baris = baris.filter((r) => kolom.some((c) => String(c.f ? c.f(r) : r[c.k] ?? '').toLowerCase().includes(kw)))
   const adaTanpa = rows.some((r) => !r.program)
+  const opsiProgram = [['FFC', 'FFC'], ['BUYD', 'BUYD'], ['Umum', 'Umum'], ...(adaTanpa ? [['_kosong', 'Tanpa program']] : [])]
 
   return (
     <div className="card" ref={kartu} style={editId != null ? { outline: '2px solid var(--a)' } : undefined}>
@@ -92,9 +95,7 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
       {pilahProgram && (
         <>
           <div className="f" style={{ marginBottom: 4 }}>
-            {[['', 'Semua'], ['FFC', 'FFC'], ['BUYD', 'BUYD'], ['Umum', 'Umum'], ...(adaTanpa ? [['_kosong', 'Tanpa program']] : [])].map(([v, l]) => (
-              <button key={v || 'semua'} type="button" className={fp === v ? '' : 'sec'} onClick={() => setFp(v)}>{l} ({rows.filter((r) => cocok(r, v)).length})</button>
-            ))}
+            <MultiSelectFilter label="Program" allLabel="Semua program" options={opsiProgram.map(([v, l]) => [v, `${l} (${rows.filter((r) => r.program === v || (v === '_kosong' && !r.program)).length})`])} value={fp} onChange={setFp} />
             <select value={urut} onChange={(e) => setUrut(e.target.value)} aria-label="Urutkan">
               <option value="terbaru">Urut: tanggal terbaru</option><option value="terbesar">Urut: jumlah terbesar</option><option value="terkecil">Urut: jumlah terkecil</option>
             </select>
@@ -102,7 +103,7 @@ export default function CrudSederhana({ tabel, judul, fields, kolom, order = 'ta
           <div className="m">Total per program: {['FFC', 'BUYD', 'Umum'].map((k) => `${k} Rp ${fmt(sum(rows.filter((r) => r.program === k), totalKey))}`).join(' · ')}{adaTanpa ? ` · Tanpa program Rp ${fmt(sum(rows.filter((r) => !r.program), totalKey))}` : ''}</div>
         </>
       )}
-      {ringkas && <div className="m" style={{ margin: '6px 0' }}><b>{ringkas(baris, fp)}</b></div>}
+      {ringkas && <div className="m" style={{ margin: '6px 0' }}><b>{ringkas(baris, labelFp)}</b></div>}
       <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari di tabel…" style={{ width: '100%', margin: '4px 0 8px' }} />
       <div className="scy"><table>
         <thead><tr>{kolom.map((c) => <th key={c.l}>{c.l}</th>)}<th /></tr></thead>

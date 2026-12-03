@@ -5,6 +5,7 @@ import { useTable } from '@/lib/useTable'
 import { iso } from '@/lib/util'
 import { STATUS_TUGAS, URUT_STATUS, PRIORITAS, terlambatTugas } from '@/lib/tugas'
 import TugasForm from '@/components/TugasForm'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 export default function TugasPage() {
   const { rows, reload, error } = useTable('tugas', { order: 'urutan' })
@@ -12,8 +13,8 @@ export default function TugasPage() {
   const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const [edit, setEdit] = useState(null)
   const [q, setQ] = useState('')
-  const [fpj, setFpj] = useState('')
-  const [fpr, setFpr] = useState('')
+  const [fpj, setFpj] = useState([])
+  const [fpr, setFpr] = useState([])
   const [over, setOver] = useState('')
   const [urut, setUrut] = useState('manual')
   const [telatSaja, setTelatSaja] = useState(false)
@@ -26,7 +27,7 @@ export default function TugasPage() {
   const aksi = useMemo(() => new Map(jadwal.map((j) => [j.id, j])), [jadwal])
   const list = rows.filter((t) =>
     (!q || `${t.judul} ${t.deskripsi || ''} ${t.penanggung_jawab || ''}`.toLowerCase().includes(q.toLowerCase())) &&
-    (!fpj || t.penanggung_jawab === fpj) && (!fpr || t.prioritas === fpr) && (!telatSaja || terlambatTugas(t, hari)))
+    (!fpj.length || fpj.includes(t.penanggung_jawab)) && (!fpr.length || fpr.includes(t.prioritas)) && (!telatSaja || terlambatTugas(t, hari)))
     .sort((a, b) => (urut === 'tenggat' ? (a.tenggat || '9999').localeCompare(b.tenggat || '9999')
       : urut === 'prioritas' ? ['tinggi', 'sedang', 'rendah'].indexOf(a.prioritas) - ['tinggi', 'sedang', 'rendah'].indexOf(b.prioritas)
       : urut === 'terbaru' ? String(b.dibuat_pada).localeCompare(String(a.dibuat_pada)) : 0))
@@ -76,8 +77,8 @@ export default function TugasPage() {
       <div className="card">
         <div className="f" style={{ margin: 0 }}>
           <input placeholder="Cari to-do" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-          <select value={fpj} onChange={(e) => setFpj(e.target.value)}><option value="">Semua penanggung jawab</option>{pj.map((n) => <option key={n}>{n}</option>)}</select>
-          <select value={fpr} onChange={(e) => setFpr(e.target.value)}><option value="">Semua prioritas</option>{Object.entries(PRIORITAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <MultiSelectFilter label="Penanggung jawab" allLabel="Semua penanggung jawab" options={pj.map((v) => [v, v])} value={fpj} onChange={setFpj} />
+          <MultiSelectFilter label="Prioritas" allLabel="Semua prioritas" options={Object.entries(PRIORITAS).map(([value, label]) => [value, label])} value={fpr} onChange={setFpr} align="end" />
           <button onClick={() => setEdit({})}>+ To-do</button>
           <details className="menu-o"><summary><span className="btn-line" style={{ cursor: 'pointer' }}>⚙ Opsi ▾</span></summary>
             <div className="pop">

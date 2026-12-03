@@ -4,6 +4,7 @@ import { bangunRiwayat } from '@/lib/riwayat'
 import { excelWorkbook } from '@/lib/ekspor'
 import { fmt } from '@/lib/util'
 import TombolUnduh from '@/components/TombolUnduh'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 const tgl = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const tglPendek = (s) => new Date(`${s}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -14,7 +15,7 @@ const cerita = (e) => (e.story || e.keterangan || '').trim()
 // jadi setiap perubahan di sana langsung tampil di sini tanpa input ulang.
 export default function LaporanDokumentasi({ aset, jadwal, impl, mulai, akhir, label }) {
   const [cakup, setCakup] = useState('periode')
-  const [prog, setProg] = useState('')
+  const [prog, setProg] = useState([])
   const [q, setQ] = useState('')
   const [urut, setUrut] = useState('lama')
   const [hanyaDok, setHanyaDok] = useState(false)
@@ -24,7 +25,7 @@ export default function LaporanDokumentasi({ aset, jadwal, impl, mulai, akhir, l
 
   const grup = useMemo(() => {
     const kw = q.trim().toLowerCase()
-    return aset.filter((a) => (!prog || a.program === prog) && (!kw || `${a.nama} ${a.kota} ${a.cluster}`.toLowerCase().includes(kw))).map((a) => {
+    return aset.filter((a) => (!prog.length || prog.includes(a.program)) && (!kw || `${a.nama} ${a.kota} ${a.cluster}`.toLowerCase().includes(kw))).map((a) => {
       const r = rw.get(a.id) || { list: [], total: 0 }
       let list = r.list.filter((e) => cakup === 'semua' || (e.tanggal >= mulai && e.tanggal <= akhir))
       if (hanyaDok) list = list.filter((e) => e.foto.length || e.link)
@@ -54,7 +55,7 @@ export default function LaporanDokumentasi({ aset, jadwal, impl, mulai, akhir, l
       <div className="m">Terkumpul otomatis dari Data Aset dan Jadwal Aksi (aksi Terlaksana), tersusun per aset dan kronologis. Berubah sendiri bila data aset atau jadwal diperbarui. Periode laporan: <b>{label}</b></div>
       <div className="f">
         <select value={cakup} onChange={(e) => { setCakup(e.target.value); setMaks(30) }}><option value="periode">Periode laporan ini</option><option value="semua">Semua riwayat</option></select>
-        <select value={prog} onChange={(e) => setProg(e.target.value)}><option value="">Semua program</option><option>FFC</option><option>BUYD</option></select>
+        <MultiSelectFilter label="Program" allLabel="Semua program" options={[["FFC", 'FFC'], ["BUYD", 'BUYD']]} value={prog} onChange={setProg} />
         <select value={urut} onChange={(e) => setUrut(e.target.value)}><option value="lama">Urutan: terlama → terbaru</option><option value="baru">Urutan: terbaru → terlama</option></select>
         <input value={q} onChange={(e) => { setQ(e.target.value); setMaks(30) }} placeholder="Cari aset / kota…" style={{ flex: '1 1 160px' }} />
       </div>

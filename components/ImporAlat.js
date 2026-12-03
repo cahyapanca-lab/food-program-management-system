@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { loadLib } from '@/lib/loadlib'
 import { normTeks, iso } from '@/lib/util'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 const KOLOM = ['nama_alat', 'kategori', 'satuan', 'lokasi', 'jumlah_standar', 'jumlah_baik', 'jumlah_rusak', 'jumlah_hilang', 'tanggal_cek', 'jenis_cek', 'petugas', 'catatan']
 const ALIAS = {
@@ -37,7 +38,7 @@ export default function ImporAlat({ alat, kategori, close, onSelesai }) {
   const [hasil, setHasil] = useState(null)
   const [nama, setNama] = useState('')
   const [info, setInfo] = useState([])
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
@@ -52,7 +53,7 @@ export default function ImporAlat({ alat, kategori, close, onSelesai }) {
   async function baca(e) {
     const file = e.target.files[0]; e.target.value = ''
     if (!file) return
-    setErr(''); setMsg(''); setHasil(null); setNama(file.name); setInfo([])
+    setErr(''); setMsg(''); setHasil(null); setNama(file.name); setInfo([]); setFilter([])
     try {
       const X = await loadLib('xlsx')
       const wb = X.read(await file.arrayBuffer(), { type: 'array', cellDates: true })
@@ -103,7 +104,7 @@ export default function ImporAlat({ alat, kategori, close, onSelesai }) {
 
   const hitung = (s) => (hasil || []).filter((h) => h.status === s).length
   const kirim = (hasil || []).filter((h) => h.status === 'baru' || h.status === 'perbarui')
-  const tampil = (hasil || []).filter((h) => !filter || h.status === filter)
+  const tampil = (hasil || []).filter((h) => !filter.length || filter.includes(h.status))
 
   async function simpan() {
     if (!kirim.length) return
@@ -157,8 +158,8 @@ export default function ImporAlat({ alat, kategori, close, onSelesai }) {
         <>
           <h3 style={{ marginBottom: 6 }}>Pratinjau: {nama}</h3>
           <div className="f" style={{ margin: 0 }}>
-            <button type="button" className={filter === '' ? '' : 'sec'} onClick={() => setFilter('')}>Semua ({hasil.length})</button>
-            {Object.keys(LABEL).filter((s) => hitung(s) > 0).map((s) => <button key={s} type="button" className={filter === s ? '' : 'sec'} onClick={() => setFilter(s)}>{LABEL[s]} ({hitung(s)})</button>)}
+            <MultiSelectFilter label="Status impor" allLabel={`Semua status (${hasil.length})`} options={Object.keys(LABEL).filter((s) => hitung(s) > 0).map((s) => [s, `${LABEL[s]} (${hitung(s)})`])} value={filter} onChange={setFilter} />
+            <span className="m">{tampil.length} dari {hasil.length} baris ditampilkan</span>
           </div>
           {hitung('salah') > 0 && <div className="err" style={{ marginTop: 8 }}>{hitung('salah')} baris perlu diperbaiki dan tidak akan disimpan. Perbaiki di Excel lalu unggah ulang, atau lanjutkan untuk baris yang valid saja.</div>}
           <div className="sc scy" style={{ marginTop: 8 }}><table>

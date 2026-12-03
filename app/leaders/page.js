@@ -13,6 +13,7 @@ import PetaSemua from '@/components/PetaSemua'
 import JadwalBulan from '@/components/JadwalBulan'
 import DetailAksi from '@/components/DetailAksi'
 import { ProfilIsi } from '@/components/DetailAset'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -168,24 +169,24 @@ function LeaderAset() {
   const { rows, err } = useLeaderData('leader_aset')
   const { rows: jad } = useLeaderData('leader_jadwal')
   const { rows: impl, err: errImpl } = useLeaderData('leader_implementasi')
-  const AWAL_FILTER = { program: '', kota: '', cluster: '', status: '', tahun: '', impl: '', sejarah: '', dok: '' }
+  const AWAL_FILTER = { program: [], kota: [], cluster: [], status: [], tahun: [], impl: [], sejarah: [], dok: [] }
   const [q, setQ] = useState('')
   const [fl, setFl] = useState(AWAL_FILTER)
   const [urut, setUrut] = useState('nama')
   const [mode, setMode] = useState('tabel')
   const [buka, setBuka] = useState(null)
-  const set = (k) => (e) => setFl((c) => ({ ...c, [k]: e.target.value }))
+  const set = (k) => (values) => setFl((c) => ({ ...c, [k]: values }))
   const rw = useMemo(() => bangunRiwayat(rows || [], jad || [], impl || []), [rows, jad, impl])
   const r = (a) => rw.get(a.id) || KOSONG
   const opsi = (k) => [...new Set((rows || []).map((a) => a[k]).filter((v) => v !== null && v !== undefined && v !== ''))].sort((x, y) => String(x).localeCompare(String(y), 'id', { numeric: true }))
-  const adaFilter = q || urut !== 'nama' || Object.values(fl).some(Boolean)
+  const adaFilter = q || urut !== 'nama' || Object.values(fl).some((v) => v.length > 0)
   const list = useMemo(() => {
     const t = q.trim().toLowerCase()
-    const L = (rows || []).filter((a) => (!fl.program || a.program === fl.program) && (!fl.kota || a.kota === fl.kota) && (!fl.cluster || a.cluster === fl.cluster)
-      && (!fl.status || a.status === fl.status) && (!fl.tahun || String(a.tahun_aset) === fl.tahun)
-      && (!fl.impl || (fl.impl === 'ya') === !!a.sudah_implementasi)
-      && (!fl.sejarah || (fl.sejarah === 'ada') === ((rw.get(a.id) || KOSONG).tahunIni > 0))
-      && (!fl.dok || (fl.dok === 'ada') === !!a.link_dokumentasi)
+    const L = (rows || []).filter((a) => (!fl.program.length || fl.program.includes(a.program || '')) && (!fl.kota.length || fl.kota.includes(String(a.kota || ''))) && (!fl.cluster.length || fl.cluster.includes(String(a.cluster || '')))
+      && (!fl.status.length || fl.status.includes(a.status || '')) && (!fl.tahun.length || fl.tahun.includes(String(a.tahun_aset || '')))
+      && (!fl.impl.length || fl.impl.some((v) => (v === 'ya') === !!a.sudah_implementasi))
+      && (!fl.sejarah.length || fl.sejarah.some((v) => (v === 'ada') === ((rw.get(a.id) || KOSONG).tahunIni > 0)))
+      && (!fl.dok.length || fl.dok.some((v) => (v === 'ada') === !!a.link_dokumentasi))
       && (!t || [a.nama, a.kota, a.cluster, a.pic, a.pimpinan].some((v) => (v || '').toLowerCase().includes(t))))
     const rr = (a) => rw.get(a.id) || KOSONG
     return L.sort((a, b) => (urut === 'pm' ? (b.jumlah_pm || 0) - (a.jumlah_pm || 0)
@@ -206,14 +207,14 @@ function LeaderAset() {
         <button className={mode === 'peta' ? '' : 'sec'} onClick={() => setMode('peta')}>Peta</button>
       </div>
       <div className="f">
-        <select value={fl.program} onChange={set('program')}><option value="">Semua program</option><option value="FFC">FFC</option><option value="BUYD">BUYD</option></select>
-        <select value={fl.kota} onChange={set('kota')}><option value="">Semua kota</option>{opsi('kota').map((v) => <option key={v}>{v}</option>)}</select>
-        <select value={fl.cluster} onChange={set('cluster')}><option value="">Semua cluster</option>{opsi('cluster').map((v) => <option key={v}>{v}</option>)}</select>
-        <select value={fl.status} onChange={set('status')}><option value="">Semua status data</option><option value="terbaru">Terbaru</option><option value="perlu_update">Perlu update</option></select>
-        <select value={fl.tahun} onChange={set('tahun')}><option value="">Semua tahun perolehan</option>{opsi('tahun_aset').reverse().map((v) => <option key={v}>{v}</option>)}</select>
-        <select value={fl.impl} onChange={set('impl')}><option value="">Semua implementasi</option><option value="ya">Sudah implementasi</option><option value="belum">Belum implementasi</option></select>
-        <select value={fl.sejarah} onChange={set('sejarah')}><option value="">Implementasi tahun ini: semua</option><option value="ada">Ada implementasi tahun ini</option><option value="belum">Belum ada tahun ini</option></select>
-        <select value={fl.dok} onChange={set('dok')}><option value="">Semua dokumentasi</option><option value="ada">Punya link dokumentasi</option><option value="belum">Belum ada link</option></select>
+        <MultiSelectFilter label="Program" allLabel="Semua program" options={[["FFC", 'FFC'], ["BUYD", 'BUYD']]} value={fl.program} onChange={set('program')} />
+        <MultiSelectFilter label="Kota" allLabel="Semua kota" options={opsi('kota').map((v) => [v, v])} value={fl.kota} onChange={set('kota')} />
+        <MultiSelectFilter label="Cluster" allLabel="Semua cluster" options={opsi('cluster').map((v) => [v, v])} value={fl.cluster} onChange={set('cluster')} />
+        <MultiSelectFilter label="Status data" allLabel="Semua status data" options={[["terbaru", 'Terbaru'], ["perlu_update", 'Perlu update']]} value={fl.status} onChange={set('status')} />
+        <MultiSelectFilter label="Tahun perolehan" allLabel="Semua tahun perolehan" options={opsi('tahun_aset').reverse().map((v) => [String(v), String(v)])} value={fl.tahun} onChange={set('tahun')} />
+        <MultiSelectFilter label="Implementasi" allLabel="Semua implementasi" options={[["ya", 'Sudah implementasi'], ["belum", 'Belum implementasi']]} value={fl.impl} onChange={set('impl')} />
+        <MultiSelectFilter label="Riwayat implementasi" allLabel="Implementasi tahun ini: semua" options={[["ada", 'Ada implementasi tahun ini'], ["belum", 'Belum ada tahun ini']]} value={fl.sejarah} onChange={set('sejarah')} />
+        <MultiSelectFilter label="Dokumentasi" allLabel="Semua dokumentasi" options={[["ada", 'Punya link dokumentasi'], ["belum", 'Belum ada link']]} value={fl.dok} onChange={set('dok')} align="end" />
         <select value={urut} onChange={(e) => setUrut(e.target.value)} aria-label="Urutkan">
           <option value="nama">Urutkan: Nama A-Z</option><option value="kota">Urutkan: Kota A-Z</option><option value="pm">Urutkan: Penerima manfaat terbanyak</option>
           <option value="tahun">Urutkan: Tahun perolehan terbaru</option><option value="impl">Urutkan: Implementasi tahun ini terbanyak</option><option value="terakhir">Urutkan: Implementasi terakhir terbaru</option>
@@ -265,12 +266,12 @@ const TAG_PGJ = { baru: 'baru', disetujui: 'ditanggapi', ditolak: 'dibaca' }
 
 function LeaderPengajuan() {
   const { rows, err } = useLeaderData('leader_pengajuan')
-  const [st, setSt] = useState('baru')
+  const [st, setSt] = useState(['baru'])
   const [q, setQ] = useState('')
   const [buka, setBuka] = useState(null)
   const list = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return (rows || []).filter((p) => (!st || p.status === st)
+    return (rows || []).filter((p) => (!st.length || st.includes(p.status))
       && (!t || [p.nama_pondok, p.kota, p.jenis, p.nama_pengaju, p.organisasi].some((v) => (v || '').toLowerCase().includes(t))))
   }, [rows, st, q])
   if (err) return <div className="err card" style={{ marginTop: 14 }}>{err}</div>
@@ -279,9 +280,7 @@ function LeaderPengajuan() {
   return (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="f" style={{ margin: 0 }}>
-        {[['baru', `Menunggu (${n('baru')})`], ['disetujui', `Disetujui (${n('disetujui')})`], ['ditolak', `Ditolak (${n('ditolak')})`], ['', `Semua (${rows.length})`]].map(([v, l]) => (
-          <button key={v || 'semua'} className={st === v ? '' : 'sec'} onClick={() => setSt(v)}>{l}</button>
-        ))}
+        <MultiSelectFilter label="Status usulan" allLabel="Semua status" options={[["baru", `Menunggu (${n('baru')})`], ["disetujui", `Disetujui (${n('disetujui')})`], ["ditolak", `Ditolak (${n('ditolak')})`]]} value={st} onChange={setSt} />
         <input placeholder="Cari pondok, kota, pengusul…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
       </div>
       <div className="m" style={{ margin: '8px 0' }}>Hanya untuk dilihat. Persetujuan dilakukan PIC; nomor telepon dan dokumen santri tidak ditampilkan.</div>

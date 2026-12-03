@@ -7,12 +7,13 @@ import { waLink } from '@/lib/util'
 import TombolUnduh from '@/components/TombolUnduh'
 import DokumenList from '@/components/DokumenList'
 import { excelPengajuan, profilPengajuan, unduhDocx, unduhPaket } from '@/lib/ekspor'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 export default function PengajuanPage() {
   const { rows, reload, error } = useTable('pengajuan', { order: 'id', asc: false })
-  const [filter, setFilter] = useState('baru')
+  const [filter, setFilter] = useState(['baru'])
   const [msg, setMsg] = useState('')
-  const list = rows.filter((p) => !filter || p.status === filter)
+  const list = rows.filter((p) => !filter.length || filter.includes(p.status))
 
   async function setujui(id) {
     const { error } = await supabase.rpc('setujui_pengajuan', { p_id: id })
@@ -31,9 +32,7 @@ export default function PengajuanPage() {
       <div className="m">Masuk otomatis dari form relawan. Setelah disetujui, aset muncul di Data Aset dan infografis dashboard.</div>
       {error && <div className="err">{error}</div>}
       <div className="f">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="baru">Menunggu</option><option value="disetujui">Disetujui</option><option value="ditolak">Ditolak</option><option value="">Semua</option>
-        </select>
+        <MultiSelectFilter label="Status usulan" allLabel="Semua status" options={[["baru", 'Menunggu'], ["disetujui", 'Disetujui'], ["ditolak", 'Ditolak']]} value={filter} onChange={setFilter} />
         <span className="m">{list.length} usulan aset</span>
         <TombolUnduh label="⬇ Excel (sesuai filter)" onRun={() => excelPengajuan(list)} />
       </div>

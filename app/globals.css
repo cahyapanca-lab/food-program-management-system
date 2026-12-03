@@ -467,3 +467,53 @@ body.tema-pic .report-manual-success,body.tema-pic .report-manual-status{margin-
 body.tema-pic .report-manual-success{color:#16804a}
 body.tema-pic .report-manual-status{color:var(--r)}
 @media(max-width:620px){body.tema-pic .report-manual-note-head,body.tema-pic .report-manual-foot{align-items:stretch;flex-direction:column}body.tema-pic .report-manual-period{align-self:flex-start}body.tema-pic .report-manual-foot button{width:100%}}
+
+
+/* Rekap aktivitas historis yang bersumber dari Data Aset */
+body.tema-pic .report-asset-recap{margin-top:14px;padding:18px;border-color:var(--b);background:var(--c)}
+body.tema-pic .report-asset-recap .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+body.tema-pic .report-asset-recap .kpi{padding:12px;min-width:0}
+body.tema-pic .report-asset-trend-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:18px 0 10px}
+body.tema-pic .report-asset-recap .row{gap:10px}
+body.tema-pic .report-asset-recap .lbl{min-width:88px}
+body.tema-pic .report-asset-recap .bw{background:var(--bg2);border-radius:99px;overflow:hidden}
+body.tema-pic .report-asset-recap .bar{background:linear-gradient(90deg,#315b88,#df8735);border-radius:99px;min-height:7px}
+body.tema-pic .report-asset-units{margin-top:14px;padding-top:12px;border-top:1px solid var(--b)}
+body.tema-pic .report-asset-units> b{display:block;margin-bottom:8px}
+body.tema-pic .report-asset-unit{padding:6px 10px;border-radius:8px;background:var(--a2);color:var(--a);font-size:13px;font-weight:700}
+body.tema-pic .report-asset-foot{margin-top:12px;font-size:12px}
+body.tema-pic .report-asset-empty{margin-top:7px}
+@media(max-width:640px){
+  body.tema-pic .report-asset-recap .grid{grid-template-columns:1fr}
+  body.tema-pic .report-asset-trend-head{flex-direction:column}
+}
+
+/* ===== v32: filter multi-pilihan ===== */
+.multi-filter{position:relative;display:inline-flex;flex:1 1 185px;min-width:180px;max-width:280px;align-self:flex-start;z-index:2}
+.multi-filter[open]{z-index:45}
+.multi-filter-trigger{display:flex;align-items:center;gap:7px;width:100%;min-height:42px;padding:9px 12px;margin:0;border:1px solid var(--b);border-radius:11px;background:var(--c);color:var(--t);font-size:14px;cursor:pointer;list-style:none}
+.multi-filter-trigger::-webkit-details-marker{display:none}
+.multi-filter[open]>.multi-filter-trigger{border-color:var(--a);box-shadow:var(--ring)}
+.multi-filter-caption{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-filter-count{flex:none;min-width:21px;height:21px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:99px;background:var(--a2);color:var(--a);font-size:11px;font-weight:800}
+.multi-filter-arrow{flex:none;color:var(--m);font-size:16px;line-height:1}
+.multi-filter-panel{position:absolute;left:0;top:calc(100% + 6px);width:min(320px,calc(100vw - 28px));max-height:min(430px,72vh);display:flex;flex-direction:column;gap:8px;padding:11px;background:var(--c);border:1px solid var(--b);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.18);z-index:60}
+.multi-filter-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.multi-filter-head b{font-size:14px}
+.multi-filter-search{width:100%;min-height:38px;padding:8px 10px}
+.multi-filter-actions{display:flex;gap:7px;flex-wrap:wrap}
+.multi-filter-actions button{font-size:12px;padding:6px 9px;min-height:32px}
+.multi-filter-options{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:24px;max-height:225px;padding:2px 1px}
+.multi-filter-option{display:flex;align-items:center;gap:9px;margin:0;padding:7px 8px;border-radius:8px;color:var(--t);font-size:13px;cursor:pointer}
+.multi-filter-option:hover{background:var(--a2)}
+.multi-filter-option input{width:17px!important;height:17px;flex:none;margin:0;accent-color:var(--a)}
+.multi-filter-option span{min-width:0;overflow-wrap:anywhere}
+.multi-filter-selected{display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid var(--b);padding-top:7px;max-height:72px;overflow:auto}
+.multi-filter-chip{display:inline-flex;align-items:center;background:var(--a2);color:var(--a);border-radius:99px;padding:3px 8px;font-size:11px;font-weight:650}
+@media(max-width:640px){
+  .multi-filter{flex:1 1 100%;max-width:none;min-width:100%}
+  .multi-filter-panel{width:min(400px,calc(100vw - 28px));max-height:65vh}
+  .multi-filter-options{max-height:32vh}
+}
+
+.multi-filter-end .multi-filter-panel{left:auto;right:0}

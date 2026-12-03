@@ -119,7 +119,7 @@ export default function StokAlat() {
   const { rows: alat, reload: reloadAlat, error } = useTable('alat', { order: 'nama', asc: true })
   const { rows: opn, reload: reloadOpn } = useTable('opname', { order: 'tanggal', asc: false })
   const [q, setQ] = useState('')
-  const [fl, setFl] = useState('')
+  const [fl, setFl] = useState([])
   const [form, setForm] = useState(null)   // { alat }  tambah/edit alat
   const [stok, setStok] = useState(null)   // { alat, catatan }  update stok / edit catatan
   const [buka, setBuka] = useState(null)
@@ -130,7 +130,7 @@ export default function StokAlat() {
     const riwayat = opn.filter((x) => x.alat_id === a.id).sort((p, r) => r.tanggal.localeCompare(p.tanggal) || r.id - p.id)
     return { a, o: riwayat[0], riwayat }
   }), [alat, opn])
-  const list = data.filter(({ a, o }) => (!fl || (fl === 'perhatian' ? perhatian(a, o) : fl === 'belum' ? !o : !!o && !perhatian(a, o)))
+  const list = data.filter(({ a, o }) => (!fl.length || fl.some((k) => k === 'perhatian' ? perhatian(a, o) : k === 'belum' ? !o : !!o && !perhatian(a, o)))
     && (!q.trim() || `${a.nama} ${a.kategori} ${a.lokasi}`.toLowerCase().includes(q.trim().toLowerCase())))
     .sort((x, y) => String(x.a.nama).localeCompare(String(y.a.nama), 'id'))
   const nPerhatian = data.filter(({ a, o }) => perhatian(a, o)).length
@@ -156,7 +156,10 @@ export default function StokAlat() {
       {impor && <ImporAlat alat={alat} kategori={kategoriAda} close={() => setImpor(false)} onSelesai={reload} />}
       <div className="chipkpi">
         {[['', 'Semua alat', data.length], ['aman', 'Aman', data.length - nPerhatian - nBelum], ['perhatian', 'Perlu perhatian', nPerhatian], ['belum', 'Belum dicek', nBelum]].map(([k, l, n]) => (
-          <button type="button" key={k} className={fl === k ? 'on' : ''} onClick={() => setFl(fl === k ? '' : k)}><b style={{ color: k === 'perhatian' && n ? 'var(--r)' : undefined }}>{n}</b><span>{l}</span></button>
+          <button type="button" key={k || 'semua'} className={k ? (fl.includes(k) ? 'on' : '') : (!fl.length ? 'on' : '')}
+            onClick={() => setFl((c) => !k ? [] : c.includes(k) ? c.filter((x) => x !== k) : [...c, k])}>
+            <b style={{ color: k === 'perhatian' && n ? 'var(--r)' : undefined }}>{n}</b><span>{l}</span>
+          </button>
         ))}
         <button type="button" style={{ cursor: 'default' }}><b>{tot.baik}<small style={{ fontSize: 12, color: 'var(--m)' }}> / {tot.baik + tot.rusak + tot.hilang}</small></b><span>Unit baik · rusak {tot.rusak} · hilang {tot.hilang}</span></button>
       </div>

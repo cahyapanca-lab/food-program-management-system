@@ -10,6 +10,7 @@ import LaporanMitraDana from '@/components/LaporanMitraDana'
 import LaporanDokumentasi from '@/components/LaporanDokumentasi'
 import LaporanKegiatan from '@/components/LaporanKegiatan'
 import LaporanEmail from '@/components/LaporanEmail'
+import Bars from '@/components/Bars'
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const fmtTgl = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -23,7 +24,7 @@ export default function LaporanPage() {
   const { rows: dana } = useTable('penggunaan_dana', { order: 'tanggal' })
   const { rows: alat } = useTable('alat')
   const { rows: opname } = useTable('opname', { order: 'tanggal' })
-  const { rows: impl } = useTable('implementasi_aset', { order: 'tanggal' })
+  const { rows: impl, error: implError } = useTable('implementasi_aset', { order: 'tanggal' })
   const now = new Date()
   const [jenis, setJenis] = useState('mingguan')
   const [tgl, setTgl] = useState(iso(now))
@@ -36,6 +37,17 @@ export default function LaporanPage() {
   const [catatanLoading, setCatatanLoading] = useState(true)
   const [catatanSaving, setCatatanSaving] = useState(false)
   const [catatanStatus, setCatatanStatus] = useState('')
+  const tahunOptions = useMemo(() => {
+    const opsi = new Set([now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1])
+    const tambahTahun = (nilai) => {
+      const tahun = Number(String(nilai || '').slice(0, 4))
+      if (Number.isInteger(tahun) && tahun >= 2000 && tahun <= 2100) opsi.add(tahun)
+    }
+    impl.forEach((x) => tambahTahun(x.tanggal))
+    jadwal.forEach((x) => tambahTahun(x.tanggal))
+    aset.forEach((x) => { tambahTahun(x.tahun_aset); tambahTahun(x.dibuat_pada) })
+    return [...opsi].sort((a, b) => a - b)
+  }, [impl, jadwal, aset, now.getFullYear()])
 
   const periode = useMemo(() => {
     if (jenis === 'mingguan') {
@@ -122,11 +134,11 @@ export default function LaporanPage() {
     }
   }
 
-  const st = hitungRekap({ jenis, ...periode, jadwal, aset, pengajuan, tugas })
+  const st = hitungRekap({ jenis, ...periode, jadwal, aset, pengajuan, tugas, impl })
   const kpiLain = [['Aksi terkendala', st.kendala.length], ['FFC', st.ffc.length], ['BUYD', st.buyd.length], ['Total beras (kg)', fmt(st.kg)],
     ['Aset baru (periode)', st.asetBaru.length], ['Total aset', st.totalAset], ['To-do selesai', st.tugasStat.selesai], ['To-do terlambat', st.tugasStat.terlambat]]
   const nProg = Math.max(1, st.ffc.length + st.buyd.length)
-  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, kolaborasi, dana, alat, opname, kendalaManual, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
+  const data = { jenis, ...periode, jadwal, aset, pengajuan, tugas, impl, kolaborasi, dana, alat, opname, kendalaManual, kegiatan: st.aksi.filter((j) => pilihKeg.has(j.id)) }
 
   return (
     <>
@@ -135,6 +147,7 @@ export default function LaporanPage() {
         <span className="report-period-pill">{periode.label}</span>
       </header>
       {error && <div className="err">{error}</div>}
+      {implError && <div className="err">Riwayat Data Aset belum dapat dimuat: {implError}. Periksa akses tabel implementasi_aset dan migrasi_v13.sql.</div>}
       <div className="card report-card">
         <div className="report-filter-title"><b>Periode laporan</b><span className="m">Pilih rentang waktu untuk memperbarui seluruh rekap.</span></div>
         <div className="f report-filter-row" style={{ margin: 0 }}>
@@ -147,7 +160,7 @@ export default function LaporanPage() {
             <>
               {jenis === 'bulanan' && <select value={bln} onChange={(e) => setBln(Number(e.target.value))}>{BULAN.map((b, i) => <option key={b} value={i}>{b}</option>)}</select>}
               {jenis === 'semester' && <select value={sem} onChange={(e) => setSem(Number(e.target.value))}><option value={0}>Semester 1 (Jan-Jun)</option><option value={1}>Semester 2 (Jul-Des)</option></select>}
-              <select value={thn} onChange={(e) => setThn(Number(e.target.value))}>{[now.getFullYear() - 2, now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => <option key={y}>{y}</option>)}</select>
+              <select value={thn} onChange={(e) => setThn(Number(e.target.value))}>{tahunOptions.map((y) => <option key={y}>{y}</option>)}</select>
             </>
           )}
         </div>
@@ -167,6 +180,37 @@ export default function LaporanPage() {
         <details className="m"><summary style={{ cursor: 'pointer' }}>Angka lainnya</summary>
           <div className="grid" style={{ marginTop: 8 }}>{kpiLain.map(([n, v]) => <div className="card kpi" key={n}><b>{v}</b><span>{n}</span></div>)}</div>
         </details>
+
+        <section className="card report-asset-recap" aria-labelledby="report-asset-recap-title">
+          <div className="report-filter-title">
+            <b id="report-asset-recap-title">Rekap Aktivitas Data Aset</b>
+            <span className="m">Dihitung dari riwayat implementasi (manual/impor lama) dan Jadwal Aksi berstatus terlaksana yang terhubung ke aset, berdasarkan tanggal kegiatan.</span>
+          </div>
+          <div className="grid" style={{ marginTop: 8 }}>
+            <div className="card kpi"><b>{fmt(st.rekapAset.jumlahRiwayat)}</b><span>Aktivitas aset</span></div>
+            <div className="card kpi"><b>{fmt(st.rekapAset.jumlahAsetTerlibat)}</b><span>Aset yang memiliki riwayat</span></div>
+            <div className="card kpi"><b>{fmt(st.rekapAset.totalPm)}</b><span>Akumulasi penerima manfaat</span></div>
+          </div>
+          <div className="report-asset-trend-head">
+            <b>{jenis === 'tahunan' ? `Tren Januari–Desember ${thn}` : jenis === 'semester' ? `Tren 6 bulan · ${periode.label}` : jenis === 'bulanan' ? `Tren mingguan · ${periode.label}` : `Tren harian · ${periode.label}`}</b>
+            <span className="m">Bulan tanpa riwayat tetap ditampilkan sebagai 0.</span>
+          </div>
+          <Bars data={st.rekapAset.tren} />
+          {st.rekapAset.jumlahRiwayat === 0 && <div className="m report-asset-empty">Belum ada aktivitas aset bertanggal pada periode ini. Pastikan riwayat dan data lama sudah tercatat pada Data Aset.</div>}
+          <div className="report-asset-units">
+            <b>Aktivitas per program</b>
+            <div className="f" style={{ marginBottom: 8 }}>
+              {st.rekapAset.perProgram.map(([program, total]) => <span className="report-asset-unit" key={program}>{program}: {fmt(total)}</span>)}
+            </div>
+            {st.rekapAset.bantuanPerSatuan.length > 0 && <>
+              <b>Total bantuan berdasarkan satuan</b>
+              <div className="f" style={{ marginBottom: 0 }}>
+                {st.rekapAset.bantuanPerSatuan.map(([satuan, total]) => <span className="report-asset-unit" key={satuan}>{fmt(total)} {satuan}</span>)}
+              </div>
+            </>}
+          </div>
+          <div className="m report-asset-foot">Sumber: Riwayat Implementasi Aset dan Jadwal Aksi terlaksana yang terhubung ke aset. Arsip data lama tanpa tanggal tetap tersimpan, tetapi tidak masuk grafik kalender.</div>
+        </section>
 
         <section className="card report-manual-note" aria-labelledby="report-manual-note-title">
           <div className="report-manual-note-head">
@@ -208,7 +252,7 @@ export default function LaporanPage() {
           <LaporanEmail st={st} jenis={jenis} label={periode.label} kendalaManual={kendalaManual} />
           </div>
         </div>
-        <div className="m report-note">PowerPoint mencakup ringkasan, tren, kendala kegiatan, catatan manual PIC, relawan, tindak lanjut, aset, mitra, dana, stok alat, dan dokumentasi yang dipilih.</div>
+        <div className="m report-note">PowerPoint mencakup ringkasan, tren aksi, rekap riwayat Data Aset, kendala kegiatan, catatan manual PIC, relawan, tindak lanjut, aset, mitra, dana, stok alat, dan dokumentasi yang dipilih.</div>
       </div>
 
       <details className="lipat" open>

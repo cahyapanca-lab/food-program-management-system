@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
+import MultiSelectFilter from '@/components/MultiSelectFilter'
 
 const wktu = (s) => new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const LABEL = { baru: 'Baru', dibaca: 'Sudah dibaca', ditanggapi: 'Ditanggapi' }
@@ -52,8 +53,8 @@ function Item({ k, reload }) {
 
 export default function KomentarLeaders() {
   const { rows, error, reload } = useTable('komentar_leader', { order: 'id', asc: false })
-  const [semua, setSemua] = useState(false)
-  const tampil = semua ? rows : rows.filter((k) => k.status !== 'ditanggapi')
+  const [filterStatus, setFilterStatus] = useState(['baru', 'dibaca'])
+  const tampil = rows.filter((k) => !filterStatus.length || filterStatus.includes(k.status))
   const baru = rows.filter((k) => k.status === 'baru').length
 
   return (
@@ -62,10 +63,10 @@ export default function KomentarLeaders() {
       <div className="m">Masukan dari leaders (Manaf, Rani, Umar) yang ditulis di dashboard leaders. Leaders hanya bisa melihat data dan berkomentar; mereka tidak bisa mengubah apa pun.</div>
       {error && <div className="err card">{/komentar_leader/.test(error) ? 'Fitur komentar belum aktif. Jalankan migrasi_v9.sql di Supabase.' : error}</div>}
       <div className="f">
-        <button className={semua ? 'sec' : ''} onClick={() => setSemua(false)}>Perlu ditanggapi{baru > 0 && <span className="badge">{baru}</span>}</button>
-        <button className={semua ? '' : 'sec'} onClick={() => setSemua(true)}>Semua ({rows.length})</button>
+        <MultiSelectFilter label="Status komentar" allLabel="Semua status" options={[["baru", `Perlu ditanggapi (${baru})`], ["dibaca", 'Sudah dibaca PIC'], ["ditanggapi", 'Sudah ditanggapi']]} value={filterStatus} onChange={setFilterStatus} />
+        <span className="m">{tampil.length} dari {rows.length} komentar</span>
       </div>
-      {tampil.length === 0 && !error && <div className="card m">{semua ? 'Belum ada komentar.' : 'Tidak ada komentar yang menunggu tanggapan.'}</div>}
+      {tampil.length === 0 && !error && <div className="card m">{rows.length === 0 ? 'Belum ada komentar.' : 'Tidak ada komentar untuk pilihan status ini.'}</div>}
       {tampil.map((k) => <Item key={k.id} k={k} reload={reload} />)}
     </>
   )

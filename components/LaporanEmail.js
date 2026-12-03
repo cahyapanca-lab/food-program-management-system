@@ -17,6 +17,8 @@ export function teksLaporan(st, jenis, label, kendalaManual = '') {
     `• Penerima manfaat: ${fmt(st.pm)}`,
     `• Relawan terlibat: ${st.relawan.length}`,
     `• Aset baru periode ini: ${st.asetBaru.length} (total aset ${st.totalAset})`,
+    `• Aktivitas Data Aset: ${st.rekapAset?.jumlahRiwayat || 0} catatan dari ${st.rekapAset?.jumlahAsetTerlibat || 0} aset`,
+    `• Akumulasi penerima manfaat dari riwayat aset: ${fmt(st.rekapAset?.totalPm || 0)}`,
     `• To-do selesai: ${st.tugasStat.selesai}, terlambat: ${st.tugasStat.terlambat}`,
   ]
   if (st.perKota.length) baris.push('', 'Kota terbanyak: ' + st.perKota.slice(0, 5).map((k) => `${k[0]} (${k[1]})`).join(', '))
