@@ -517,3 +517,17 @@ body.tema-pic .report-asset-empty{margin-top:7px}
 }
 
 .multi-filter-end .multi-filter-panel{left:auto;right:0}
+
+/* ===== v35: perencanaan anggaran RAB terintegrasi ===== */
+body.tema-pic .rab-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+body.tema-pic .rab-kpi{min-width:0;padding:15px}
+body.tema-pic .rab-kpi b{font-size:clamp(16px,2.4vw,23px);overflow-wrap:anywhere}
+body.tema-pic .rab-grid-table{min-width:860px}
+body.tema-pic .rab-linked{display:inline-flex;align-items:center;gap:5px;color:var(--a);font-size:11px;font-weight:700}
+body.tema-pic .rab-warning{padding:11px 13px;border-radius:11px;background:rgba(223,135,53,.12);border:1px solid rgba(223,135,53,.4)}
+body.tema-pic .rab-total{background:linear-gradient(120deg,var(--a2),rgba(223,135,53,.11));border:1px solid var(--b)}
+body.tema-pic .rab-subtitle{font-size:12px;color:var(--m);margin-top:3px}
+@media(max-width:640px){
+  body.tema-pic .rab-section-head{flex-direction:column}
+  body.tema-pic .rab-grid-table{min-width:760px}
+}

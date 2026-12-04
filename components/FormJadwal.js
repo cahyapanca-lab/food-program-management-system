@@ -12,7 +12,7 @@ import { ambilPrefWa, linkLaporanWa } from '@/lib/wa'
 import { TAHAP, URUT_TAHAP, LABEL_TAHAP, tahapKurang, buatChecklist, selesaikanTahapLaporan, pesanKolomTahap } from '@/lib/checklist'
 
 // Form jadwal aksi. Dipakai di halaman Jadwal dan di Data Aset (tombol "Jadwalkan").
-export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
+export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', rab_frekuensi: 1, rab_harga_satuan: '', rab_keterangan: '', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
 
 export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tugasTerkait = [], onTambahTugas, reloadTugas }) {
   const [f, setF] = useState(j)
@@ -58,7 +58,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
     rest.kendala_kategori = rest.kendala_kategori || null
     rest.kendala_alasan = (rest.kendala_alasan || '').trim() || null
     rest.relawan = rest.relawan || []
-    for (const k of ['jumlah_bantuan', 'jumlah_pm', 'aset_id', 'latitude', 'longitude']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
+    for (const k of ['jumlah_bantuan', 'jumlah_pm', 'aset_id', 'latitude', 'longitude', 'rab_harga_satuan']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
+    rest.rab_frekuensi = rest.rab_frekuensi === '' || rest.rab_frekuensi == null ? 1 : Number(rest.rab_frekuensi)
+    rest.rab_keterangan = (rest.rab_keterangan || '').trim() || null
     setBusy(true)
     // kirim otomatis ke WhatsApp: tab dibuka sekarang (saat klik) supaya tidak diblokir browser, diisi setelah laporan tersimpan
     const pref = ambilPrefWa()
@@ -145,6 +147,19 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
       <label>Pelaksana<select value={f.pelaksana || ''} onChange={set('pelaksana')}><option>SR</option><option>Jejaring</option></select></label>
       {inp('jejaring', 'Nama jejaring')}{inp('jumlah_bantuan', 'Jumlah bantuan', 'number')}
       <label>Satuan<select value={f.satuan || ''} onChange={set('satuan')}><option value="kg">kg</option><option value="porsi">porsi</option></select></label>
+      <details style={{ margin: '10px 0' }}>
+        <summary className="btn-line" style={{ cursor: 'pointer' }}>Anggaran RAB (opsional)</summary>
+        <div className="card" style={{ margin: '8px 0', padding: 12 }}>
+          <div className="m">Isian ini akan menjadi dasar rincian anggaran ketika jadwal dimasukkan ke RAB {f.program}. Bisa dilengkapi sekarang atau nanti dari halaman RAB.</div>
+          <div className="grid2">
+            {inp('rab_frekuensi', 'Frekuensi aksi', 'number')}
+            {inp('rab_harga_satuan', 'Harga satuan (Rp)', 'number')}
+          </div>
+          <label>Keterangan RAB {f.program === 'FFC' ? '/ menu makanan' : '/ rincian bantuan'}
+            <textarea rows={2} value={f.rab_keterangan ?? ''} onChange={set('rab_keterangan')} placeholder={f.program === 'FFC' ? 'Contoh: ayam goreng, capcay, buah, air mineral' : 'Rincian bantuan atau keterangan tambahan'} />
+          </label>
+        </div>
+      </details>
       {inp('jumlah_pm', 'Jumlah penerima manfaat', 'number')}{inp('segmentasi', 'Segmentasi PM')}
       <label>Link Google Maps lokasi aksi<input value={f.lokasi_maps ?? ''} onChange={(e) => { const c = parseCoords(e.target.value); setF({ ...f, lokasi_maps: e.target.value, ...(c ? { latitude: c.lat, longitude: c.lng, titik_perkiraan: false } : {}) }) }} placeholder="tempel link Google Maps" /></label>
       <div className="f"><button type="button" className="sec" onClick={gps}>📍 Ambil titik lokasi saya</button>{f.titik_perkiraan && <span className="m">Titik perkiraan otomatis - periksa lalu simpan</span>}</div>
