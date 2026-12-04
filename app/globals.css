@@ -531,3 +531,53 @@ body.tema-pic .rab-subtitle{font-size:12px;color:var(--m);margin-top:3px}
   body.tema-pic .rab-section-head{flex-direction:column}
   body.tema-pic .rab-grid-table{min-width:760px}
 }
+
+
+/* =====================================================================
+   v37: perbaikan kontras dan keterbacaan
+   Mempertahankan identitas navy–orange, tetapi memastikan teks tidak
+   menggunakan warna terang di atas latar biru muda atau orange muda.
+   ===================================================================== */
+:root{--m:#59695f;--o-text:#925317;--ffc-text:#14532d}
+@media(prefers-color-scheme:dark){
+  :root{--m:#aebeb2;--o-text:#f5bd70;--ffc-text:#b8ecd0}
+}
+body.tema-leader{--m:#58627a;--o-text:#925317;--ffc-text:#14532d}
+@media(prefers-color-scheme:dark){
+  body.tema-leader{--a:#9aafff;--m:#b2bdd7;--o-text:#ffd08a;--ffc-text:#b8ecd0}
+}
+body.tema-pic{--m:#596b80;--o-text:#925317;--ffc-text:#14532d}
+@media(prefers-color-scheme:dark){
+  body.tema-pic{--m:#b4c2d2;--o-text:#ffd6a7;--ffc-text:#b8ecd0}
+}
+
+/* Teks pada badge orange harus gelap, bukan putih. */
+.badge,.lb.urgent{color:#1d2a38}
+
+/* Tab aktif PIC memakai biru navy pekat agar teks putih terbaca jelas. */
+body.tema-pic .nav a.tab.on{
+  background:#23496d;
+  color:#fff;
+  font-weight:700;
+}
+
+/* Placeholder dan teks sekunder tidak dibuat terlalu transparan. */
+input::placeholder,textarea::placeholder{color:var(--m);opacity:1}
+button:disabled{opacity:.72}
+.cd.out{opacity:.62}
+.ev.done{opacity:.72}
+
+/* Tombol utama pada mode gelap tidak memakai teks putih di atas biru muda. */
+@media(prefers-color-scheme:dark){
+  body.tema-pic button:not(.sec):not(.red):not(.ib){background:#315b88;color:#fff}
+  body.tema-pic .menu-panel a.on{background:#315b88;color:#fff}
+  body.tema-pic .hero button{background:#fff;color:#1d3553}
+
+  body.tema-leader button:not(.sec):not(.red):not(.ib){background:#3150b5;color:#fff}
+  body.tema-leader .menu-panel a.on{background:#3150b5;color:#fff}
+  body.tema-leader .hero button{background:#fff;color:#1e3a9e}
+
+  body:not(.tema-pic):not(.tema-leader) button:not(.sec):not(.red):not(.ib){background:var(--a);color:#0e1410}
+  body:not(.tema-pic):not(.tema-leader) .hero button{background:#fff;color:#0f5132}
+  button.red,.lb.bad{color:#1d2a38}
+}

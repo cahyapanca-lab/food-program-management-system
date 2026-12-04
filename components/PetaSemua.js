@@ -58,7 +58,7 @@ export default function PetaSemua({ items, height = 380 }) {
   return (
     <div>
       <div className="m" style={{ marginBottom: 6 }}>
-        <span style={{ color: WARNA.FFC }}>●</span> FFC &nbsp;<span style={{ color: WARNA.BUYD }}>●</span> BUYD &nbsp;<span style={{ color: '#64748b' }}>●</span> Belum dikategorikan - {items.length} titik
+        <span style={{ color: 'var(--ffc-text)' }}>●</span> FFC &nbsp;<span style={{ color: 'var(--o-text)' }}>●</span> BUYD &nbsp;<span style={{ color: '#64748b' }}>●</span> Belum dikategorikan - {items.length} titik
       </div>
       <div ref={el} style={{ height, borderRadius: 12, background: 'var(--a2)', isolation: 'isolate' }} />
       {items.length === 0 && <div className="m" style={{ marginTop: 6 }}>Belum ada data dengan titik lokasi.</div>}

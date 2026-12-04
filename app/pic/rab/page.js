@@ -317,7 +317,7 @@ export default function RABPage() {
           </div>
           <div className="card">
             <div className="f" style={{justifyContent:'space-between',marginTop:0}}><div><h2 style={{marginBottom:2}}>A. Bantuan Implementasi</h2><div className="m">Diambil dari jadwal aksi {aktif.program} pada periode dokumen.</div></div><span className="m">{itemImpl.length} baris</span></div>
-            {belumHarga > 0 && <div className="m" style={{color:'var(--o)',margin:'8px 0'}}>⚠ {belumHarga} kegiatan belum memiliki harga satuan. Lengkapi sebelum RAB difinalkan.</div>}
+            {belumHarga > 0 && <div className="m" style={{color:'var(--o-text)',margin:'8px 0'}}>⚠ {belumHarga} kegiatan belum memiliki harga satuan. Lengkapi sebelum RAB difinalkan.</div>}
             <div className="sc"><table><thead><tr><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>Frek</th><th>Satuan</th><th>Harga satuan</th><th>Jumlah</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>
               {itemImpl.map((x) => <tr key={x.id}><td><b>{x.uraian}</b><div className="m">{x.kota || ''}{x.jadwal_id ? ` · Jadwal #${x.jadwal_id}` : ' · tanpa tautan jadwal'}</div></td><td>{x.tanggal || '-'}</td><td>{fmt(x.qty)}</td><td>{fmt(x.frekuensi)}</td><td>{x.satuan || '-'}</td><td>{rupiah(x.harga_satuan)}</td><td><b>{rupiah(nilaiItem(x))}</b></td><td>{x.keterangan || '-'}</td><td><button type="button" className="sec" disabled={terkunci} onClick={() => editItem(x)}>Edit</button> <button type="button" className="sec" disabled={terkunci} onClick={() => hapusItem(x)}>Lepas</button></td></tr>)}
               {itemImpl.length === 0 && <tr><td colSpan="9" className="m">Belum ada rincian kegiatan. Gunakan tombol sinkronkan jadwal terbaru.</td></tr>}

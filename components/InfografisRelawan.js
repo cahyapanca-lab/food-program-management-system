@@ -62,7 +62,7 @@ export default function InfografisRelawan({ jadwal }) {
         <div className="card kpi"><b>{perAksi.length}</b><span>Aksi yang melibatkan relawan</span></div>
         <div className="card kpi"><b>{fmt(keterlibatan)}</b><span>Total keterlibatan</span></div>
         <div className="card kpi">
-          <b style={{ fontSize: 20 }}><span style={{ color: '#1f7a4d', display: 'inline' }}>FFC {ffc}</span> · <span style={{ color: 'var(--o)', display: 'inline' }}>BUYD {buyd}</span></b>
+          <b style={{ fontSize: 20 }}><span style={{ color: 'var(--ffc-text)', display: 'inline' }}>FFC {ffc}</span> · <span style={{ color: 'var(--o-text)', display: 'inline' }}>BUYD {buyd}</span></b>
           <span>Keterlibatan per program</span>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function InfografisRelawan({ jadwal }) {
             ))}
             {((lihat === 'relawan' && daftarR.length === 0) || (lihat === 'aksi' && daftarA.length === 0)) && <div className="m">Tidak ada yang cocok.</div>}
           </div>
-          <div className="m" style={{ marginTop: 6 }}>Klik baris untuk melihat detail. Warna batang: <span style={{ color: '#1f7a4d' }}>■</span> FFC <span style={{ color: 'var(--o)' }}>■</span> BUYD. Dihitung dari aksi berstatus Terlaksana.</div>
+          <div className="m" style={{ marginTop: 6 }}>Klik baris untuk melihat detail. Warna batang: <span style={{ color: 'var(--ffc-text)' }}>■</span> FFC <span style={{ color: 'var(--o-text)' }}>■</span> BUYD. Dihitung dari aksi berstatus Terlaksana.</div>
         </>
       )}
     </div>

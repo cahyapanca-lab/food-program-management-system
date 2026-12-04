@@ -150,7 +150,7 @@ export default function ImporPage() {
                     <td>{r.program || '-'}</td>
                     <td>{r.pm == null ? '-' : angka(r.pm)}</td>
                     <td>{r.bantuan == null ? '-' : `${angka(r.bantuan)} ${r.satuan}`}</td>
-                    <td>{r.galat ? <span style={{ color: 'var(--r)' }}>{r.galat}</span> : r.statusAset === 'ada' ? <span style={{ color: 'var(--a)' }}>✓ Ditautkan ke aset lama</span> : r.statusAset === 'ikut' ? <span style={{ color: 'var(--a)' }}>↳ Aset dibuat dari baris lain</span> : <span style={{ color: 'var(--o)' }}>＋ Buat aset baru</span>}</td>
+                    <td>{r.galat ? <span style={{ color: 'var(--r)' }}>{r.galat}</span> : r.statusAset === 'ada' ? <span style={{ color: 'var(--a)' }}>✓ Ditautkan ke aset lama</span> : r.statusAset === 'ikut' ? <span style={{ color: 'var(--a)' }}>↳ Aset dibuat dari baris lain</span> : <span style={{ color: 'var(--o-text)' }}>＋ Buat aset baru</span>}</td>
                   </tr>
                 ))}
               </tbody>
