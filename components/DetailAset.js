@@ -1,7 +1,7 @@
 'use client'
 import { Fragment, useState } from 'react'
 import PetaEmbed from '@/components/PetaEmbed'
-import DokumenList from '@/components/DokumenList'
+import DokumenSantriAset from '@/components/DokumenSantriAset'
 import TombolUnduh from '@/components/TombolUnduh'
 import RiwayatImplementasi from '@/components/RiwayatImplementasi'
 import { IkonTutup } from '@/components/Ikon'
@@ -21,7 +21,7 @@ function lalu(s) {
 
 // Isi profil aset: identitas, lokasi, kondisi & kebutuhan, perkembangan (aksi + riwayat), cerita, foto, dokumen.
 // editable=true (PIC): riwayat bisa dicatat/diedit dan dokumen santri tampil. ringkas=true: baris kosong disembunyikan (leaders).
-export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], dataLamaErr = '', editable = false, onRiwayat, riwayatErr, ringkas = false }) {
+export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], dataLamaErr = '', editable = false, onRiwayat, onDokumenChanged, riwayatErr, ringkas = false }) {
   const [semuaFoto, setSemuaFoto] = useState(false)
   const wa = editable ? waLink(a.no_hp, `Assalamu'alaikum ${a.pic || ''}, kami dari Program Pangan Sekolah Relawan. Kami ingin berkoordinasi terkait ${a.nama}.`) : null
   const adaTitik = a.latitude != null && a.longitude != null
@@ -126,7 +126,7 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], data
 
       {editable && (<>
         <h3 id={id('dok')} style={h}>Data santri (privat, hanya PIC)</h3>
-        {(a.dokumen_santri || []).length === 0 ? <div className="m">Tidak ada dokumen.</div> : <DokumenList dokumen={a.dokumen_santri} />}
+        <DokumenSantriAset asetId={a.id} dokumen={a.dokumen_santri || []} onChange={onDokumenChanged} />
       </>)}
 
       {tugas.length > 0 && (<>
@@ -138,7 +138,7 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], data
 }
 
 // Profil aset (PIC): satu tempat untuk seluruh informasi aset. Tombol Edit membuka form edit.
-export default function DetailAset({ a, tugas = [], dataLama = [], dataLamaErr = '', tutup, edit, jadwalkan, riwayat = KOSONG, riwayatErr, onRiwayat }) {
+export default function DetailAset({ a, tugas = [], dataLama = [], dataLamaErr = '', tutup, edit, jadwalkan, rekomendasikan, riwayat = KOSONG, riwayatErr, onRiwayat, onDokumenChanged }) {
   return (
     <div className="modal" onClick={tutup}><div className="profil" onClick={(e) => e.stopPropagation()}>
       <div className="f" style={{ justifyContent: 'space-between', alignItems: 'flex-start', margin: 0 }}>
@@ -148,12 +148,13 @@ export default function DetailAset({ a, tugas = [], dataLama = [], dataLamaErr =
           <div className="m">{[a.kota, a.cluster].filter(Boolean).join(' · ')}</div>
         </div>
         <div className="f" style={{ margin: 0 }}>
-          {jadwalkan && <button onClick={jadwalkan}>📅 Jadwalkan</button>}
-          <button onClick={edit}>✏️ Edit aset</button>
+          {jadwalkan && <button type="button" onClick={jadwalkan}>📅 Jadwalkan</button>}
+          {rekomendasikan && <button type="button" className="sec" onClick={rekomendasikan}>🌾 Rekomendasikan kegiatan</button>}
+          <button type="button" onClick={edit}>✏️ Edit aset</button>
           <button type="button" className="ib" onClick={tutup} aria-label="Tutup"><IkonTutup /></button>
         </div>
       </div>
-      <ProfilIsi a={a} riwayat={riwayat} tugas={tugas} dataLama={dataLama} dataLamaErr={dataLamaErr} editable onRiwayat={onRiwayat} riwayatErr={riwayatErr} />
+      <ProfilIsi a={a} riwayat={riwayat} tugas={tugas} dataLama={dataLama} dataLamaErr={dataLamaErr} editable onRiwayat={onRiwayat} onDokumenChanged={onDokumenChanged} riwayatErr={riwayatErr} />
       <div className="f" style={{ marginTop: 18 }}>
         <TombolUnduh label="⬇ Profil (Word)" onRun={() => unduhDocx(profilAset(a))} />
         <TombolUnduh label="⬇ Paket ZIP (untuk Google Drive)" onRun={() => unduhPaket(profilAset(a))} />
