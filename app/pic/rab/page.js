@@ -29,6 +29,7 @@ export default function RABPage() {
   const { rows: dokumen, reload: reloadDokumen, error: errDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
   const { rows: items, reload: reloadItems, error: errItems } = useTable('rab_item', { order: 'urutan' })
   const { rows: templates, reload: reloadTemplates, error: errTemplates } = useTable('dokumen_template', { order: 'tahun_berlaku', asc: false })
+  const { rows: dokumenLPD } = useTable('lpd_dokumen', { order: 'dibuat_pada', asc: false })
   const [program, setProgram] = useState('FFC')
   const [bulan, setBulan] = useState(bulanSaatIni)
   const [selectedId, setSelectedId] = useState(null)
@@ -44,6 +45,7 @@ export default function RABPage() {
   const itemImpl = itemsAktif.filter((x) => x.jenis === 'implementasi')
   const itemOps = itemsAktif.filter((x) => x.jenis === 'operasional')
   const totalImpl = itemImpl.reduce((s,x) => s + nilaiItem(x), 0)
+  const totalPM = itemImpl.reduce((s,x) => s + (Number(x.jumlah_pm) || 0), 0)
   const totalOps = itemOps.reduce((s,x) => s + nilaiItem(x), 0)
   const total = totalImpl + totalOps
   const belumHarga = itemImpl.filter((x) => !Number(x.harga_satuan)).length
@@ -141,6 +143,34 @@ export default function RABPage() {
     } finally { setBusy(false) }
   }
 
+  async function hapusRAB(d) {
+    if (!d || busy) return
+    const lpdTerkait = dokumenLPD.filter((x) => String(x.rab_id) === String(d.id)).length
+    const revisiTerkait = dokumen.filter((x) => String(x.versi_dari) === String(d.id)).length
+    const statusLabel = String(d.status || 'draft').toUpperCase()
+    const pesan = `Hapus ${d.judul} (Revisi ${d.revisi || 1}, ${statusLabel}) secara permanen?\n\nSeluruh rincian item RAB ini akan dihapus. Jadwal Aksi dan LPD tidak akan dihapus. ${lpdTerkait ? `${lpdTerkait} LPD terkait tetap tersimpan, tetapi tautan RAB-nya dilepas. ` : ''}${revisiTerkait ? `${revisiTerkait} revisi turunan tetap tersimpan, tetapi tautan versi asalnya dilepas. ` : ''}\n\nTindakan ini tidak dapat dibatalkan.`
+    if (!confirm(pesan)) return
+    setBusy(true); setError(''); setInfo('')
+    try {
+      const { data, error: e } = await supabase.rpc('fpms_hapus_rab_dokumen', { p_rab_id: Number(d.id) })
+      if (e) {
+        setError(/fpms_hapus_rab_dokumen|function.*does not exist|schema cache/i.test(e.message || '')
+          ? `Fitur hapus RAB belum aktif. Jalankan migrasi_v24.sql di Supabase SQL Editor. Detail: ${e.message}`
+          : `RAB belum terhapus: ${e.message}`)
+        return
+      }
+      if (!data?.deleted) {
+        setError('Supabase tidak mengonfirmasi penghapusan RAB. Muat ulang daftar dan coba kembali.')
+        return
+      }
+      if (String(selectedId) === String(d.id)) setSelectedId(null)
+      await Promise.all([reloadDokumen(), reloadItems(), reloadJadwal()])
+      setInfo(`RAB ${d.judul} berhasil dihapus. ${data.items_deleted || 0} rincian RAB ikut dihapus; dokumen LPD dan Jadwal Aksi tetap dipertahankan.`)
+    } catch (e) {
+      setError(`RAB belum terhapus: ${e?.message || 'Koneksi ke database gagal.'}`)
+    } finally { setBusy(false) }
+  }
+
   async function sinkronJadwal() {
     if (!aktif) return
     setBusy(true); setError(''); setInfo('')
@@ -191,7 +221,8 @@ export default function RABPage() {
     if (draft.jenis === 'implementasi') {
       row = {
         uraian: draft.uraian.trim(), kota: draft.kota || null, tanggal: draft.tanggal || null,
-        qty: angka(draft.qty), frekuensi: angka(draft.frekuensi) || 1, satuan: draft.satuan || null,
+        qty: angka(draft.qty), jumlah_pm: draft.jumlah_pm === '' || draft.jumlah_pm == null ? null : Math.max(0, Math.round(angka(draft.jumlah_pm))),
+        frekuensi: angka(draft.frekuensi) || 1, satuan: draft.satuan || null,
         harga_satuan: angka(draft.harga_satuan), keterangan: draft.keterangan || null,
         hari: draft.tanggal ? hariTanggal(draft.tanggal) : null, data_tambahan: draft.data_tambahan || {},
       }
@@ -281,18 +312,23 @@ export default function RABPage() {
         {dokumenProgram.length === 0 && <div className="m">Belum ada RAB {program}. Pilih periode lalu susun dari Jadwal Aksi.</div>}
         <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))'}}>
           {dokumenProgram.map((d) => (
-            <button type="button" key={d.id} className={String(d.id) === String(selectedId) ? '' : 'sec'} style={{textAlign:'left',whiteSpace:'normal',display:'block'}} onClick={() => {setSelectedId(d.id);setError('');setInfo('')}}>
-              <b style={{display:'block'}}>{d.judul}</b>
-              <span className="m" style={{display:'block'}}>{d.periode_mulai} – {d.periode_akhir}</span>
-              <span className="m" style={{display:'block'}}>Revisi {d.revisi || 1} · Template {d.template_versi || '1.0'} · {d.status}</span>
-            </button>
+            <div className="card" key={d.id} style={{ borderColor: String(d.id) === String(selectedId) ? 'var(--a)' : undefined, padding: 12 }}>
+              <button type="button" className="sec" style={{textAlign:'left',whiteSpace:'normal',display:'block',width:'100%',padding:0,border:0,background:'transparent'}} onClick={() => {setSelectedId(d.id);setError('');setInfo('')}}>
+                <b style={{display:'block'}}>{d.judul}</b>
+                <span className="m" style={{display:'block'}}>{d.periode_mulai} – {d.periode_akhir}</span>
+                <span className="m" style={{display:'block'}}>Revisi {d.revisi || 1} · Template {d.template_versi || '1.0'} · {d.status}</span>
+              </button>
+              <div className="f" style={{ justifyContent:'flex-end', marginTop:8 }}>
+                <button type="button" className="red" disabled={busy} onClick={() => hapusRAB(d)}>Hapus RAB</button>
+              </div>
+            </div>
           ))}
         </div>
       </div>
 
       {aktif && (
         <>
-          <div className="sect"><h2>{aktif.judul}</h2><span className={`tag ${aktif.program}`}>{aktif.program}</span></div>
+          <div className="sect"><div><h2>{aktif.judul}</h2><span className={`tag ${aktif.program}`}>{aktif.program}</span></div><button type="button" className="red" disabled={busy} onClick={() => hapusRAB(aktif)}>Hapus RAB / Revisi</button></div>
           {terkunci && <div className="card" style={{borderColor:'var(--a)',background:'var(--a2)'}}><b>Dokumen final · terkunci</b><div className="m">RAB final ini menjadi arsip yang tidak berubah. Untuk mengubah anggaran atau mengikuti perubahan Jadwal Aksi terbaru, gunakan tombol Buat revisi.</div></div>}
           {aktif.butuh_tinjau && <div className="card" style={{borderColor:'var(--o)',background:'var(--a2)'}}><b>Perlu ditinjau</b><div className="m">Ada jadwal yang tanggalnya berada di luar periode RAB. Periksa kembali periode dokumen atau tanggal kegiatannya sebelum difinalkan.</div></div>}
           <div className="card">
@@ -311,6 +347,7 @@ export default function RABPage() {
 
           <div className="grid" style={{marginTop:12}}>
             <div className="card kpi"><b>{itemImpl.length}</b><span>Lokasi / kegiatan</span></div>
+            <div className="card kpi"><b>{fmt(totalPM)}</b><span>Total penerima manfaat (akumulasi)</span></div>
             <div className="card kpi"><b>{rupiah(totalImpl)}</b><span>Total bantuan implementasi</span></div>
             <div className="card kpi"><b>{rupiah(totalOps)}</b><span>Total operasional</span></div>
             <div className="card kpi"><b>{rupiah(total)}</b><span>Total RAB</span></div>
@@ -318,9 +355,9 @@ export default function RABPage() {
           <div className="card">
             <div className="f" style={{justifyContent:'space-between',marginTop:0}}><div><h2 style={{marginBottom:2}}>A. Bantuan Implementasi</h2><div className="m">Diambil dari jadwal aksi {aktif.program} pada periode dokumen.</div></div><span className="m">{itemImpl.length} baris</span></div>
             {belumHarga > 0 && <div className="m" style={{color:'var(--o-text)',margin:'8px 0'}}>⚠ {belumHarga} kegiatan belum memiliki harga satuan. Lengkapi sebelum RAB difinalkan.</div>}
-            <div className="sc"><table><thead><tr><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>Frek</th><th>Satuan</th><th>Harga satuan</th><th>Jumlah</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>
-              {itemImpl.map((x) => <tr key={x.id}><td><b>{x.uraian}</b><div className="m">{x.kota || ''}{x.jadwal_id ? ` · Jadwal #${x.jadwal_id}` : ' · tanpa tautan jadwal'}</div></td><td>{x.tanggal || '-'}</td><td>{fmt(x.qty)}</td><td>{fmt(x.frekuensi)}</td><td>{x.satuan || '-'}</td><td>{rupiah(x.harga_satuan)}</td><td><b>{rupiah(nilaiItem(x))}</b></td><td>{x.keterangan || '-'}</td><td><button type="button" className="sec" disabled={terkunci} onClick={() => editItem(x)}>Edit</button> <button type="button" className="sec" disabled={terkunci} onClick={() => hapusItem(x)}>Lepas</button></td></tr>)}
-              {itemImpl.length === 0 && <tr><td colSpan="9" className="m">Belum ada rincian kegiatan. Gunakan tombol sinkronkan jadwal terbaru.</td></tr>}
+            <div className="sc"><table><thead><tr><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>Penerima manfaat</th><th>Frek</th><th>Satuan</th><th>Harga satuan</th><th>Jumlah</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>
+              {itemImpl.map((x) => <tr key={x.id}><td><b>{x.uraian}</b><div className="m">{x.kota || ''}{x.jadwal_id ? ` · Jadwal #${x.jadwal_id}` : ' · tanpa tautan jadwal'}</div></td><td>{x.tanggal || '-'}</td><td>{fmt(x.qty)}</td><td>{x.jumlah_pm == null ? '-' : fmt(x.jumlah_pm)}</td><td>{fmt(x.frekuensi)}</td><td>{x.satuan || '-'}</td><td>{rupiah(x.harga_satuan)}</td><td><b>{rupiah(nilaiItem(x))}</b></td><td>{x.keterangan || '-'}</td><td><button type="button" className="sec" disabled={terkunci} onClick={() => editItem(x)}>Edit</button> <button type="button" className="sec" disabled={terkunci} onClick={() => hapusItem(x)}>Lepas</button></td></tr>)}
+              {itemImpl.length === 0 && <tr><td colSpan="10" className="m">Belum ada rincian kegiatan. Gunakan tombol sinkronkan jadwal terbaru.</td></tr>}
             </tbody></table></div>
             <div className="f" style={{justifyContent:'flex-end'}}><b>Subtotal implementasi: {rupiah(totalImpl)}</b></div>
           </div>
@@ -372,7 +409,7 @@ export default function RABPage() {
           {draft.jenis === 'implementasi' ? (
             <>
               <div className="grid2"><div><label>Kota</label><input value={draft.kota || ''} onChange={(e) => setDraftField('kota',e.target.value)}/></div><div><label>Tanggal</label><input type="date" value={draft.tanggal || ''} onChange={(e) => setDraftField('tanggal',e.target.value)}/></div></div>
-              <div className="grid2"><div><label>Qty bantuan</label><input type="number" min="0" step="any" value={draft.qty ?? 0} onChange={(e) => setDraftField('qty',e.target.value)}/></div><div><label>Frekuensi</label><input type="number" min="0.01" step="any" value={draft.frekuensi ?? 1} onChange={(e) => setDraftField('frekuensi',e.target.value)}/></div></div>
+              <div className="grid2"><div><label>Qty bantuan</label><input type="number" min="0" step="any" value={draft.qty ?? 0} onChange={(e) => setDraftField('qty',e.target.value)}/></div><div><label>Jumlah penerima manfaat</label><input type="number" min="0" step="1" value={draft.jumlah_pm ?? ''} onChange={(e) => setDraftField('jumlah_pm',e.target.value)} /></div><div><label>Frekuensi</label><input type="number" min="0.01" step="any" value={draft.frekuensi ?? 1} onChange={(e) => setDraftField('frekuensi',e.target.value)}/></div></div>
               <div className="grid2"><div><label>Satuan</label><input value={draft.satuan || ''} onChange={(e) => setDraftField('satuan',e.target.value)}/></div><div><label>Harga satuan (Rp)</label><input type="number" min="0" value={draft.harga_satuan ?? 0} onChange={(e) => setDraftField('harga_satuan',e.target.value)}/></div></div>
             </>
           ) : draft.metode_estimasi === 'estimasi_bbm' ? (

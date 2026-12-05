@@ -54,7 +54,7 @@ export default function LPDPage() {
     if (!aktif) { setHeader({}); return }
     setHeader({
       no_lpd: aktif.no_lpd || '', kegiatan: aktif.kegiatan || '', divisi: aktif.divisi || 'Program Pangan', tanggal: aktif.tanggal || today(),
-      dana_dicairkan_bank: aktif.dana_dicairkan_bank ?? 0, dana_dicairkan_petty_cash: aktif.dana_dicairkan_petty_cash ?? 0,
+      jumlah_pm: aktif.jumlah_pm ?? '', dana_dicairkan_bank: aktif.dana_dicairkan_bank ?? 0, dana_dicairkan_petty_cash: aktif.dana_dicairkan_petty_cash ?? 0,
       tanggal_penerimaan_sisa: aktif.tanggal_penerimaan_sisa || '', metode_penerimaan_sisa: aktif.metode_penerimaan_sisa || '',
       nama_pic: aktif.nama_pic || '', nama_admin: aktif.nama_admin || '', nama_leader: aktif.nama_leader || '',
       nama_finance: aktif.nama_finance || '', nama_penerima_sisa: aktif.nama_penerima_sisa || '', data_tambahan: aktif.data_tambahan || {},
@@ -78,11 +78,14 @@ export default function LPDPage() {
     const tahun = yearOf(date)
     const template = templates.find((t) => t.jenis_dokumen === 'LPD' && !t.program && Number(t.tahun_berlaku) === tahun && t.aktif) || templateLPDDefault(tahun)
     let rabId = j ? null : (rabBaru ? Number(rabBaru) : null)
+    let linkedRabItem = null
     if (j) {
-      const linked = rabItems.filter((x) => String(x.jadwal_id) === String(j.id)).sort((a,b) => b.id - a.id)[0]
-      if (linked) rabId = linked.rab_id
+      linkedRabItem = rabItems.filter((x) => String(x.jadwal_id) === String(j.id) && x.jenis === 'implementasi').sort((a,b) => b.id - a.id)[0] || null
+      if (linkedRabItem) rabId = linkedRabItem.rab_id
     }
     const rab = rabId ? rabDokumen.find((x) => String(x.id) === String(rabId)) : null
+    const jumlahPmRAB = rabId ? rabItems.filter((x) => String(x.rab_id) === String(rabId) && x.jenis === 'implementasi').reduce((sum, x) => sum + (Number(x.jumlah_pm) || 0), 0) : null
+    const jumlahPm = j ? (j.jumlah_pm ?? linkedRabItem?.jumlah_pm ?? null) : (jumlahPmRAB > 0 ? jumlahPmRAB : null)
     if (rab && rab.program !== program) return setError('Program RAB harus sama dengan program LPD.')
     const no = nomorLPDBaru(program, date, dokumen)
     setBusy(true)
@@ -90,7 +93,7 @@ export default function LPDPage() {
       const payload = {
         program, rab_id: rabId, jadwal_id: j?.id || null, no_lpd: no,
         kegiatan: j?.lokasi || j?.kota || rab?.judul || `Kegiatan ${program}`,
-        divisi: 'Program Pangan', tanggal: date, status: 'draft',
+        divisi: 'Program Pangan', tanggal: date, status: 'draft', jumlah_pm: jumlahPm,
         dana_dicairkan_bank: 0, dana_dicairkan_petty_cash: 0,
         template_id: template.id || null, template_nama: template.nama, template_versi: template.versi,
         template_snapshot: template.struktur || {}, data_tambahan: {},
@@ -111,6 +114,7 @@ export default function LPDPage() {
     setBusy(true); setError(''); setInfo('')
     const payload = {
       no_lpd: header.no_lpd.trim(), kegiatan: header.kegiatan.trim(), divisi: header.divisi || null, tanggal: header.tanggal,
+      jumlah_pm: header.jumlah_pm === '' || header.jumlah_pm == null ? null : Math.max(0, Math.round(num(header.jumlah_pm))),
       dana_dicairkan_bank: num(header.dana_dicairkan_bank), dana_dicairkan_petty_cash: num(header.dana_dicairkan_petty_cash),
       tanggal_penerimaan_sisa: header.tanggal_penerimaan_sisa || null,
       metode_penerimaan_sisa: header.metode_penerimaan_sisa || null,
@@ -170,6 +174,7 @@ export default function LPDPage() {
     setBusy(true); setError('')
     const { error: e } = await supabase.from('lpd_dokumen').update({
       no_lpd: header.no_lpd.trim(), kegiatan: header.kegiatan.trim(), divisi: header.divisi || null, tanggal: header.tanggal,
+      jumlah_pm: header.jumlah_pm === '' || header.jumlah_pm == null ? null : Math.max(0, Math.round(num(header.jumlah_pm))),
       dana_dicairkan_bank: num(header.dana_dicairkan_bank), dana_dicairkan_petty_cash: num(header.dana_dicairkan_petty_cash),
       tanggal_penerimaan_sisa: header.tanggal_penerimaan_sisa || null, metode_penerimaan_sisa: header.metode_penerimaan_sisa || null,
       nama_pic: header.nama_pic || null, nama_admin: header.nama_admin || null, nama_leader: header.nama_leader || null,
@@ -269,7 +274,7 @@ export default function LPDPage() {
           return <button type="button" key={d.id} className="card" onClick={() => { setSelectedId(d.id); setEditor(null); setError(''); setInfo('') }} style={{ textAlign: 'left', cursor: 'pointer', borderColor: String(selectedId) === String(d.id) ? 'var(--a)' : undefined, background: String(selectedId) === String(d.id) ? 'var(--a2)' : undefined }}>
             <div className="f" style={{ justifyContent: 'space-between', marginTop: 0 }}><b>{d.no_lpd}</b><span className="badge">{d.status === 'final' ? 'Final' : 'Draft'}</span></div>
             <div>{d.kegiatan}</div>
-            <div className="m">{d.program} · {formatTanggalLPD(d.tanggal)} · {rows.length} transaksi</div>
+            <div className="m">{d.program} · {formatTanggalLPD(d.tanggal)} · {d.jumlah_pm == null ? 'PM belum diisi' : `${fmt(d.jumlah_pm)} penerima manfaat`} · {rows.length} transaksi</div>
             <div style={{ fontWeight: 800, marginTop: 7 }}>{money(sum)}</div>
           </button>
         })}
@@ -288,7 +293,9 @@ export default function LPDPage() {
                 <label>Tanggal LPD<input type="date" value={header.tanggal || ''} onChange={(e) => setHeaderField('tanggal', e.target.value)} /></label>
                 <label>Kegiatan<input value={header.kegiatan || ''} onChange={(e) => setHeaderField('kegiatan', e.target.value)} /></label>
                 <label>Divisi<input value={header.divisi || ''} onChange={(e) => setHeaderField('divisi', e.target.value)} /></label>
+                <label>Jumlah penerima manfaat<input type="number" min="0" step="1" value={header.jumlah_pm ?? ''} onChange={(e) => setHeaderField('jumlah_pm', e.target.value)} /></label>
               </div>
+              <div className="m" style={{ marginTop: 6 }}>{aktif.jadwal_id ? 'Jumlah penerima manfaat tersinkron ke Jadwal Aksi dan RAB draft. Data Aset menjadi acuan awal untuk jadwal mendatang; angka aktual dari satu kegiatan tidak menimpa profil utama aset.' : 'Jumlah penerima manfaat diambil dari total rincian RAB saat dokumen dibuat, atau dapat diisi manual.'}</div>
               <div className="grid2" style={{ marginTop: 8 }}>
                 <label>Program<input value={aktif.program} disabled /></label>
                 <label>RAB terkait<input value={rabTerkait ? `${rabTerkait.no_rab || rabTerkait.judul} · ${rabTerkait.status}` : 'Belum dihubungkan'} disabled /></label>

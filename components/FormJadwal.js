@@ -84,10 +84,33 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
     close()
   }
   async function hapus() {
-    if (!confirm(cl.length ? `Hapus jadwal ini beserta ${cl.length} item checklist persiapannya?` : 'Hapus jadwal ini?')) return
-    if (cl.length) await supabase.from('tugas').delete().eq('jadwal_id', f.id).not('tahap', 'is', null)
-    await supabase.from('jadwal_aksi').delete().eq('id', f.id)
-    reload(); reloadTugas?.(); close()
+    if (!f.id || busy) return
+    const pesan = `Hapus Jadwal Aksi ini?${cl.length ? `
+${cl.length} checklist persiapan akan ikut dihapus.` : ''}
+
+To-do biasa tetap disimpan tetapi dilepas dari jadwal. RAB dan LPD tetap dipertahankan sebagai arsip; tautannya ke jadwal ini akan dilepas. Data Data Aset tidak ikut dihapus.`
+    if (!confirm(pesan)) return
+    setBusy(true); setErr('')
+    let berhasil = false
+    try {
+      const { data, error } = await supabase.rpc('fpms_hapus_jadwal_aksi', { p_jadwal_id: Number(f.id) })
+      if (error) {
+        setErr(/fpms_hapus_jadwal_aksi|function.*does not exist|schema cache/i.test(error.message || '')
+          ? `Fitur hapus jadwal belum aktif. Jalankan migrasi_v24.sql di Supabase SQL Editor. Detail: ${error.message}`
+          : `Jadwal belum terhapus: ${error.message}`)
+        return
+      }
+      if (!data?.deleted) {
+        setErr('Supabase tidak mengonfirmasi penghapusan jadwal. Muat ulang halaman dan periksa kembali.')
+        return
+      }
+      reload(); reloadTugas?.(); berhasil = true
+    } catch (e) {
+      setErr(`Jadwal belum terhapus: ${e?.message || 'Koneksi ke database gagal.'}`)
+    } finally {
+      setBusy(false)
+    }
+    if (berhasil) close()
   }
   const terlaksana = f.status_aksi === 'terlaksana'
   const clUrut = [...cl].sort((a, b) => (URUT_TAHAP[a.tahap] ?? 99) - (URUT_TAHAP[b.tahap] ?? 99))
@@ -223,7 +246,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
       {err && <div className="err">{err}</div>}
       {riwayatOtomatis
         ? <div className="f"><button type="button" className="sec" onClick={close}>Tutup</button></div>
-        : <div className="f"><button disabled={busy} onClick={simpan}>Simpan</button><button className="sec" onClick={close}>Batal</button>{f.id && <button className="red" onClick={hapus}>Hapus</button>}</div>}
+        : <div className="f"><button disabled={busy} onClick={simpan}>Simpan</button><button className="sec" onClick={close}>Batal</button>{f.id && <button type="button" className="red" disabled={busy} onClick={hapus}>{busy ? 'Menghapus…' : 'Hapus'}</button>}</div>}
     </div></div>
   )
 }
