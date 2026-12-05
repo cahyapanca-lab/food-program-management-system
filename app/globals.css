@@ -914,3 +914,18 @@ label>select{display:block;width:100%;margin-top:5px}
 }
 @media(max-width:420px){.multi-filter{flex:1 1 100%}.f>select,.f>input:not([type=checkbox]){flex:1 1 100%;width:100%;min-width:0}.leader-assets-stats,.leader-pengajuan-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi-click:focus-visible,.bar-row:focus-visible,.donut-legend button:focus-visible,.dash-list-button:focus-visible,.multi-filter-trigger:focus-visible,.leader-module-stats button:focus-visible,.leader-rekom-stat:focus-visible,.leaders-tabs button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+
+/* ===== v42: modal/popup di atas floating navigation + top bar berbentuk kapsul ===== */
+/* Popup dari seluruh halaman PIC/Leaders harus berada di atas navigasi sticky. */
+body.tema-pic .float-nav{border-radius:999px!important}
+@media(max-width:860px){body.tema-pic .float-nav{border-radius:999px!important}}
+@media(max-width:420px){body.tema-pic .float-nav{border-radius:999px!important}}
+
+/* Layering konsisten: navigasi < modal < dropdown di dalam modal < lightbox. */
+body.tema-pic .float-nav{z-index:1000}
+.modal{z-index:1500!important}
+.dash-detail-backdrop{z-index:1500!important}
+/* Dropdown portal dapat tampil di atas modal saat dipakai di dalam form. */
+.ddc{z-index:1600!important}
+.multi-filter-panel.multi-filter-portal{z-index:1600!important}
+.lbx{z-index:1750!important}
