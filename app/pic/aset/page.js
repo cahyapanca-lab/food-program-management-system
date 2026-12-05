@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { sinkronDariAset } from '@/lib/sinkron'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -14,7 +15,7 @@ import GeoTombol from '@/components/GeoTombol'
 import { STATUS_TUGAS } from '@/lib/tugas'
 import TombolUnduh from '@/components/TombolUnduh'
 import MultiSelectFilter from '@/components/MultiSelectFilter'
-import DokumenList from '@/components/DokumenList'
+import DokumenSantriAset from '@/components/DokumenSantriAset'
 import DetailAset from '@/components/DetailAset'
 import { bangunRiwayat, KOSONG, hitungAksi } from '@/lib/riwayat'
 import SinkronAset from '@/components/SinkronAset'
@@ -43,6 +44,7 @@ const AKTIVITAS = [['', 'Semua aktivitas'], ['c1', 'Ada aksi 1 bulan terakhir'],
 const cocokAkt = (x, f) => !!x && (f === 'c1' ? x.c1 > 0 : f === 'c6' ? x.c6 > 0 : f === 'c12' ? x.c12 > 0 : f === 'sepi6' ? x.c6 === 0 : f === 'nol' ? x.total === 0 : x.cerita)
 
 export default function AsetPage() {
+  const router = useRouter()
   const { rows, reload, error } = useTable('aset')
   const { rows: tugas, reload: reloadTugas } = useTable('tugas')
   const { rows: jadwal, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
@@ -177,10 +179,32 @@ export default function AsetPage() {
           </tbody></table></div>
         )}
       </div>
-      {detail && <DetailAset a={rows.find((r) => r.id === detail.id) || detail} tugas={tugas.filter((t) => t.aset_id === detail.id)} dataLama={arsipDataLama.filter((r) => r.aset_id === detail.id)} dataLamaErr={arsipLamaErr} riwayat={rw.get(detail.id) || KOSONG} riwayatErr={implErr} onRiwayat={() => { reloadImpl(); reload() }} tutup={() => setDetail(null)} jadwalkan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setInfo(''); setJadwalBaru(a) }} edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }} />}
+      {detail && <DetailAset
+        a={rows.find((r) => r.id === detail.id) || detail}
+        tugas={tugas.filter((t) => t.aset_id === detail.id)}
+        dataLama={arsipDataLama.filter((r) => r.aset_id === detail.id)}
+        dataLamaErr={arsipLamaErr}
+        riwayat={rw.get(detail.id) || KOSONG}
+        riwayatErr={implErr}
+        onRiwayat={() => { reloadImpl(); reload() }}
+        onDokumenChanged={() => reload()}
+        tutup={() => setDetail(null)}
+        jadwalkan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setInfo(''); setJadwalBaru(a) }}
+        rekomendasikan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); router.push(`/pic/rekomendasi?aset=${encodeURIComponent(a.id)}`) }}
+        edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }}
+      />}
       {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
         onSaved={(j) => setInfo(`✅ ${j.lokasi} ditambahkan ke Jadwal Aksi (${j.tanggal}).`)} />}
-      {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={setHapus} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
+      {edit && <EditAset
+        a={edit}
+        close={() => setEdit(null)}
+        reload={reload}
+        onHapus={setHapus}
+        onDokumenChanged={() => reload()}
+        onJadwalkan={(a) => { setEdit(null); setInfo(''); setJadwalBaru(a) }}
+        onRekomendasikan={(a) => { setEdit(null); router.push(`/pic/rekomendasi?aset=${encodeURIComponent(a.id)}`) }}
+        tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []}
+      />}
       {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => t.aset_id === hapus.id).length} close={() => setHapus(null)} selesai={() => { setHapus(null); setEdit(null); reload() }} />}
     </>
   )
@@ -230,7 +254,7 @@ function HapusAset({ a, nTugas, close, selesai }) {
   )
 }
 
-function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
+function EditAset({ a, close, reload, onHapus, onDokumenChanged, onJadwalkan, onRekomendasikan, tugasTerkait = [] }) {
   const [f, setF] = useState({ ...a, foto_urls: a.foto_urls || [] })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -256,7 +280,7 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
       () => setErr('Lokasi tidak bisa diambil, izinkan akses lokasi di browser'),
       { enableHighAccuracy: true, timeout: 15000 })
   }
-  async function simpan() {
+  async function simpan(setelahSimpan) {
     if (!f.nama?.trim()) return setErr('Nama aset wajib diisi')
     const { id, dibuat_pada, ...rest } = f
     for (const k of ['jumlah_pm', 'kg_beras_per_hari', 'tahun_aset', 'tahun_pembaruan', 'latitude', 'longitude']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
@@ -271,11 +295,18 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
     if (r.error && /organisasi|alamat_pengaju|kondisi|kebutuhan/.test(r.error.message) && /column|schema cache/.test(r.error.message)) return setErr('Kolom baru belum ada di database. Jalankan migrasi_v12.sql dan migrasi_v16.sql di Supabase SQL Editor.')
     if (r.error) return setErr(/aset_unik_nama_kota/.test(r.error.message) ? 'Aset dengan nama dan kota yang sama sudah ada. Cari di daftar lalu edit data yang lama, atau gunakan Cek duplikat.' : r.error.message)
     if (id) await sinkronDariAset({ id, ...rest })
-    reload(); close()
+    reload()
+    if (setelahSimpan) setelahSimpan({ ...a, ...rest, ...(id ? { id } : {}) })
+    else close()
+    return true
   }
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
       <h2>{a.id ? 'Edit aset' : 'Tambah aset'}</h2>
+      {a.id && <div className="f" style={{ margin: '8px 0 14px' }}>
+        {onJadwalkan && <button type="button" disabled={busy} onClick={() => simpan(onJadwalkan)}>📅 Jadwalkan</button>}
+        {onRekomendasikan && <button type="button" className="sec" disabled={busy} onClick={() => simpan(onRekomendasikan)}>🌾 Rekomendasikan kegiatan</button>}
+      </div>}
       <h3 style={{ margin: '12px 0 0' }}>Data pengusul</h3>
       {inp('pic', 'Nama pengusul / PIC')}{inp('no_hp', 'No. Telp / WhatsApp (08… atau 62…)')}{inp('organisasi', 'Nama organisasi')}
       <label>Alamat pengusul<textarea rows={2} value={f.alamat_pengaju ?? ''} onChange={set('alamat_pengaju')} maxLength={400} /></label>
@@ -303,7 +334,7 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
       <label>Kategori santri / keterangan<textarea rows={2} value={f.keterangan ?? ''} onChange={set('keterangan')} /></label>
       <label>Link dokumentasi (Google Drive / lainnya)<input value={f.link_dokumentasi ?? ''} onChange={set('link_dokumentasi')} placeholder="https://drive.google.com/…" inputMode="url" /></label>
       {/^https?:\/\//i.test(f.link_dokumentasi || '') && <div className="m"><a href={f.link_dokumentasi} target="_blank" rel="noreferrer">Buka link dokumentasi ↗</a></div>}
-      {(f.dokumen_santri || []).length > 0 && (<><label>Dokumen data santri (privat, hanya PIC)</label><DokumenList dokumen={f.dokumen_santri} /></>)}
+      {f.id && <DokumenSantriAset asetId={f.id} dokumen={f.dokumen_santri || []} onChange={(dokumen) => { setF((x) => ({ ...x, dokumen_santri: dokumen })); onDokumenChanged?.() }} compact />}
       {tugasTerkait.length > 0 && (<><label>To-do terkait aset ini</label>{tugasTerkait.map((t) => <div className="row" key={t.id}>☑ {t.judul} <span className="m">- {STATUS_TUGAS[t.status]}{t.tenggat ? `, tenggat ${t.tenggat}` : ''}</span></div>)}</>)}
       <label>Foto (maks. 10)</label>
       <div className="thumbs">
@@ -313,7 +344,7 @@ function EditAset({ a, close, reload, onHapus, tugasTerkait = [] }) {
       </div>
       {f.foto_urls.length < 10 && <input type="file" accept="image/*" multiple onChange={tambahFoto} disabled={busy} style={{ marginTop: 8 }} />}
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
-      <div className="f"><button disabled={busy} onClick={simpan}>{busy ? 'Memproses…' : 'Simpan'}</button><button className="sec" disabled={busy} onClick={close}>Batal</button></div>
+      <div className="f"><button disabled={busy} onClick={() => simpan()}>{busy ? 'Memproses…' : 'Simpan'}</button><button className="sec" disabled={busy} onClick={close}>Batal</button></div>
       {f.id && (
         <div className="f">
           <TombolUnduh label="⬇ Profil (Word)" onRun={() => unduhDocx(profilAset(f))} />
