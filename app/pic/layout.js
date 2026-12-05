@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
 import { iso } from '@/lib/util'
 import BelAdmin from '@/components/BelAdmin'
-import { IkonMenu, IkonTutup } from '@/components/Ikon'
+import { IkonRumah } from '@/components/Ikon'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -33,13 +33,6 @@ function Login() {
 
 function Nav() {
   const path = usePathname()
-  const [buka, setBuka] = useState(false)
-  useEffect(() => { setBuka(false) }, [path])
-  useEffect(() => {
-    const k = (e) => e.key === 'Escape' && setBuka(false)
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
   const { rows: pengajuan } = useTable('pengajuan', { order: 'id' })
   const { rows: tugas } = useTable('tugas', { order: 'id' })
   const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
@@ -53,7 +46,6 @@ function Nav() {
     ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'],
     ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan'],
   ]
-  const aktif = (items.find(([h]) => h === path) || ['', path === '/pic/impor' ? 'Impor data lama' : 'PIC'])[1]
   const lencana = (href) => (
     <>
       {href === '/pic/pengajuan' && baru > 0 && <span className="badge">{baru}</span>}
@@ -61,29 +53,20 @@ function Nav() {
       {href === '/pic/komentar' && kBaru > 0 && <span className="badge">{kBaru}</span>}
     </>
   )
+
   return (
-    <>
-      {buka && <button type="button" className="menu-back" aria-label="Tutup menu navigasi" onClick={() => setBuka(false)} />}
-      <nav className="nav island-nav" aria-label="Navigasi PIC">
-        <Link href="/" className="ib island-home" aria-label="Halaman awal" title="Halaman awal">🌾</Link>
-        <div className="menu-judul"><span>{aktif}</span><small>Food Program Management System</small></div>
-        <BelAdmin jadwal={jadwal} tugas={tugas} pengajuan={pengajuan} />
-        <button type="button" className="ib menu-btn" aria-label={buka ? 'Tutup menu' : 'Buka menu'} aria-expanded={buka} onClick={() => setBuka((v) => !v)}>{buka ? <IkonTutup /> : <IkonMenu />}</button>
-        {buka && (
-          <div className="menu-panel" role="menu" aria-label="Menu utama PIC">
-            <div className="menu-panel-title"><b>Menu FPMS</b><span className="m">Pilih halaman</span></div>
-            <div className="menu-panel-grid">
-              {items.map(([href, nama]) => (
-                <Link key={href} href={href} role="menuitem" className={path === href ? 'on' : ''} onClick={() => setBuka(false)}>
-                  <span>{nama}</span>{lencana(href)}
-                </Link>
-              ))}
-            </div>
-            <button type="button" className="sec menu-logout" onClick={() => supabase.auth.signOut()}>Keluar dari FPMS</button>
-          </div>
-        )}
-      </nav>
-    </>
+    <nav className="nav float-nav" aria-label="Navigasi PIC">
+      <Link href="/" className="ib nav-home" aria-label="Halaman awal" title="Halaman awal"><IkonRumah /></Link>
+      <div className="tabs-scroll" aria-label="Menu utama PIC">
+        {items.map(([href, nama]) => (
+          <Link key={href} href={href} className={`tab${path === href ? ' on' : ''}`} aria-current={path === href ? 'page' : undefined}>
+            {nama}{lencana(href)}
+          </Link>
+        ))}
+      </div>
+      <BelAdmin jadwal={jadwal} tugas={tugas} pengajuan={pengajuan} />
+      <button className="sec keluar-desk" onClick={() => supabase.auth.signOut()}>Keluar</button>
+    </nav>
   )
 }
 

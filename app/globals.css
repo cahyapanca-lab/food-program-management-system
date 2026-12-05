@@ -582,50 +582,48 @@ button:disabled{opacity:.72}
   button.red,.lb.bad{color:#1d2a38}
 }
 
-/* ===== v39: floating Dynamic-Island navigation untuk dashboard PIC ===== */
-body.tema-pic .pic-shell .wrap{padding-top:108px}
-body.tema-pic .island-nav{
-  position:fixed;top:14px;left:50%;transform:translateX(-50%);
-  z-index:1100;width:min(780px,calc(100vw - 28px));
-  display:flex;align-items:center;gap:10px;padding:8px 10px;
-  border:1px solid rgba(255,255,255,.14);border-radius:999px;
-  background:rgba(25,43,62,.96);color:#f8fbff;
-  box-shadow:0 14px 38px rgba(12,28,46,.24),inset 0 1px 0 rgba(255,255,255,.08);
-  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35)
+/* ===== v40: navigasi PIC kembali seperti semula, dalam bentuk floating bar ===== */
+body.tema-pic .pic-shell .wrap{padding-top:20px}
+body.tema-pic .float-nav{
+  position:sticky;top:10px;z-index:1100;
+  width:min(1600px,calc(100vw - 28px));
+  margin:12px auto 0;padding:8px 12px;
+  display:flex;align-items:center;gap:9px;
+  border:1px solid rgba(49,91,136,.16);border-radius:17px;
+  background:color-mix(in srgb,var(--c) 92%,transparent);
+  color:var(--t);box-shadow:0 10px 28px rgba(24,49,77,.12);
+  -webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)
 }
-body.tema-pic .island-nav .tabs-scroll{display:none}
-body.tema-pic .island-nav .menu-judul{display:flex;flex:1;min-width:0;flex-direction:column;gap:0;font-size:14px;font-weight:750;line-height:1.25;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.tema-pic .island-nav .menu-judul small{display:block;color:#c5d4e3;font-size:10px;font-weight:500;letter-spacing:.025em;overflow:hidden;text-overflow:ellipsis}
-body.tema-pic .island-nav .ib{width:40px;height:40px;min-width:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:#fff}
-body.tema-pic .island-nav .ib:hover{background:rgba(255,255,255,.18)}
-body.tema-pic .island-nav .island-home{font-size:20px;text-decoration:none}
-body.tema-pic .island-nav .bel{flex:none}
-body.tema-pic .island-nav .menu-btn{display:inline-flex}
-body.tema-pic .island-nav .keluar-desk{display:none}
-body.tema-pic .menu-back{position:fixed;inset:0;z-index:1090;border:0;border-radius:0;background:rgba(6,16,28,.35);padding:0}
-body.tema-pic .island-nav .menu-panel{
-  position:absolute;top:calc(100% + 10px);right:0;left:auto;width:min(620px,calc(100vw - 28px));
-  margin:0;padding:14px;border:1px solid var(--b);border-radius:22px;
-  display:flex;flex-direction:column;gap:12px;background:var(--c);color:var(--t);
-  box-shadow:0 22px 56px rgba(7,18,31,.28);max-height:calc(100vh - 100px);overflow:auto
+body.tema-pic .float-nav .tabs-scroll{
+  display:flex!important;align-items:center;flex:1 1 auto;min-width:0;gap:4px;
+  overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain
 }
-body.tema-pic .menu-panel-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 3px}
-body.tema-pic .menu-panel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-body.tema-pic .menu-panel-grid a{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:45px;padding:10px 12px;border:1px solid var(--b);border-radius:13px;background:var(--bg);color:var(--t);text-decoration:none;font-size:13px;font-weight:650;transition:background .15s,border-color .15s}
-body.tema-pic .menu-panel-grid a:hover{background:var(--a2);border-color:var(--a)}
-body.tema-pic .menu-panel-grid a.on{background:#23496d;border-color:#23496d;color:#fff}
-body.tema-pic .menu-panel-grid .badge{flex:none;margin-left:0}
-body.tema-pic .menu-logout{align-self:flex-end}
-@media(max-width:640px){
-  body.tema-pic .pic-shell .wrap{padding-top:88px}
-  body.tema-pic .island-nav{top:8px;width:calc(100vw - 16px);gap:7px;padding:7px 8px}
-  body.tema-pic .island-nav .menu-judul{font-size:13px}
-  body.tema-pic .island-nav .menu-judul small{display:none}
-  body.tema-pic .island-nav .ib{width:38px;height:38px;min-width:38px}
-  body.tema-pic .island-nav .menu-panel{right:0;left:0;width:100%;padding:11px;border-radius:18px}
-  body.tema-pic .menu-panel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body.tema-pic .menu-panel-grid a{font-size:12px;padding:10px;min-height:44px}
-  body.tema-pic .menu-logout{align-self:stretch;width:100%}
+body.tema-pic .float-nav .tabs-scroll::-webkit-scrollbar{display:none}
+body.tema-pic .float-nav a.tab{flex:none;padding:9px 12px;border-radius:11px;font-size:13px;font-weight:650;color:var(--t);text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+body.tema-pic .float-nav a.tab:hover{background:var(--a2);color:#23496d}
+body.tema-pic .float-nav a.tab.on{background:#23496d;color:#fff;box-shadow:0 2px 7px rgba(35,73,109,.18)}
+body.tema-pic .float-nav .nav-home{width:39px;height:39px;min-width:39px;border-radius:12px;background:var(--a2);color:#23496d;border-color:var(--b)}
+body.tema-pic .float-nav .nav-home:hover{background:#dce8f4}
+body.tema-pic .float-nav .bel{flex:none}
+body.tema-pic .float-nav .keluar-desk{display:inline-flex;flex:none;min-height:38px;padding:7px 11px;border-radius:10px;font-size:12px;background:transparent;color:var(--t);white-space:nowrap}
+/* Menu utama tidak pernah dipindahkan ke tombol hamburger. Di layar sempit, tab dapat digeser ke samping. */
+body.tema-pic .float-nav .menu-btn{display:none!important}
+body.tema-pic .float-nav .menu-judul{display:none!important}
+body.tema-pic .float-nav .tabs-scroll{display:flex!important}
+body.tema-pic .float-nav .keluar-desk{display:inline-flex!important}
+@media(max-width:860px){
+  body.tema-pic .float-nav{top:7px;width:calc(100vw - 16px);margin-top:8px;padding:6px 7px;gap:6px;border-radius:15px}
+  body.tema-pic .float-nav .tabs-scroll{display:flex!important;gap:3px}
+  body.tema-pic .float-nav a.tab{padding:9px 10px;font-size:12px}
+  body.tema-pic .float-nav .nav-home{width:36px;height:36px;min-width:36px}
+  body.tema-pic .float-nav .keluar-desk{display:inline-flex!important;padding:6px 8px;min-height:36px;font-size:11px}
+  body.tema-pic .float-nav .bel .ib{width:36px;height:36px;min-width:36px}
+}
+@media(max-width:420px){
+  body.tema-pic .float-nav{gap:5px;padding:6px}
+  body.tema-pic .float-nav a.tab{padding:8px 9px;font-size:11.5px}
+  body.tema-pic .float-nav .keluar-desk{font-size:10px;padding:5px 7px}
 }
 
 /* ===== v39: rekomendasi kegiatan lintas program ===== */
