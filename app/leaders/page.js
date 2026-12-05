@@ -9,6 +9,7 @@ import { periodeDari, useDataPeriode } from '@/lib/dashboard'
 import DashboardTerpadu from '@/components/DashboardTerpadu'
 import TombolUnduh from '@/components/TombolUnduh'
 import { unduhPptLeaders, unduhExcelLeaders } from '@/lib/laporanLeaders'
+import { excelRekomendasiKegiatan } from '@/lib/ekspor'
 import PetaSemua from '@/components/PetaSemua'
 import JadwalBulan from '@/components/JadwalBulan'
 import DetailAksi from '@/components/DetailAksi'
@@ -38,7 +39,7 @@ function Login() {
   )
 }
 
-const BAGIAN = ['Umum', 'Aset', 'Usulan Aset', 'Aksi / jadwal', 'Kendala', 'To-do', 'Stok alat', 'Mitra & dana', 'Peta']
+const BAGIAN = ['Umum', 'Aset', 'Usulan Aset', 'Rekomendasi Kegiatan', 'Aksi / jadwal', 'Kendala', 'To-do', 'Stok alat', 'Mitra & dana', 'Peta']
 const LABEL_KOMENTAR = { baru: 'Terkirim', dibaca: 'Sudah dibaca PIC', ditanggapi: 'Ditanggapi' }
 const wktu = (s) => new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -119,7 +120,7 @@ function useLeaderData(fn) {
     const muat = async () => {
       const { data, error } = await supabase.rpc(fn)
       if (batal) return
-      if (error) setErr(error.message.includes(fn) ? `Fungsi ${fn} belum ada di Supabase. Jalankan migrasi terbaru (v10 untuk aset dan jadwal, v13 untuk riwayat implementasi).` : error.message)
+      if (error) setErr(error.message.includes(fn) ? (fn === 'leader_rekomendasi_kegiatan' ? 'Data rekomendasi belum tersedia di Dashboard Leaders. Jalankan migrasi_v25.sql di Supabase.' : `Fungsi ${fn} belum ada di Supabase. Jalankan migrasi terbaru (v10 untuk aset dan jadwal, v13 untuk riwayat implementasi).`) : error.message)
       else { setErr(''); setRows(Array.isArray(data) ? data : []) }
     }
     muat()
@@ -318,6 +319,87 @@ function LeaderPengajuan() {
   )
 }
 
+const STATUS_REKOM = [
+  ['direkomendasikan', 'Direkomendasikan'], ['ditinjau', 'Sedang ditinjau'],
+  ['disetujui', 'Disetujui'], ['ditugaskan', 'Ditugaskan'],
+  ['terjadwal', 'Terjadwal'], ['selesai', 'Selesai'], ['ditolak', 'Tidak dipilih'],
+]
+const KATEGORI_REKOM = [
+  ['iftar_ramadhan', 'Iftar Ramadhan'], ['sahur_ramadhan', 'Sahur Ramadhan'],
+  ['hatay', 'HATAY'], ['ulang_tahun_sr', 'Ulang Tahun SR'], ['lainnya', 'Kegiatan lainnya'],
+]
+const labelTanggalRekom = (v) => v ? new Date(`${v}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Tanggal belum ditentukan'
+
+function LeaderRekomendasi() {
+  const { rows, err } = useLeaderData('leader_rekomendasi_kegiatan')
+  const [kategori, setKategori] = useState([])
+  const [status, setStatus] = useState([])
+  const [q, setQ] = useState('')
+  const [buka, setBuka] = useState(null)
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return (rows || []).filter((r) => (!kategori.length || kategori.includes(r.kategori))
+      && (!status.length || status.includes(r.status))
+      && (!t || [r.nama_kegiatan, r.penanggung_jawab, r.catatan, r.kebutuhan, r.profil?.nama, r.profil?.kota, r.profil?.program]
+        .some((v) => String(v || '').toLowerCase().includes(t))))
+  }, [rows, kategori, status, q])
+  if (err) return <div className="err card" style={{ marginTop: 14 }}>{err}</div>
+  if (!rows) return <div className="card m" style={{ marginTop: 14 }}>Memuat rekomendasi kegiatan…</div>
+  const n = (s) => rows.filter((r) => r.status === s).length
+  return (
+    <div className="card leader-rekom" style={{ marginTop: 14 }}>
+      <div className="leader-rekom-head">
+        <div><h2>Rekomendasi &amp; penugasan aset</h2><p className="m">Daftar aset dan usulan relawan yang direkomendasikan untuk berbagai kegiatan Sekolah Relawan. Dashboard ini hanya untuk dilihat.</p></div>
+        <TombolUnduh label="⬇ Excel lengkap" onRun={() => excelRekomendasiKegiatan(list)} />
+      </div>
+      <div className="leader-rekom-stats">
+        <div><span>Total</span><b>{rows.length}</b></div><div><span>Menunggu</span><b>{n('direkomendasikan') + n('ditinjau')}</b></div><div><span>Ditugaskan</span><b>{n('ditugaskan') + n('terjadwal')}</b></div><div><span>Selesai</span><b>{n('selesai')}</b></div>
+      </div>
+      <div className="f leader-rekom-filters">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama aset, kegiatan, kota…" aria-label="Cari rekomendasi kegiatan" />
+        <MultiSelectFilter label="Jenis kegiatan" allLabel="Semua kegiatan" options={KATEGORI_REKOM} value={kategori} onChange={setKategori} />
+        <MultiSelectFilter label="Status" allLabel="Semua status" options={STATUS_REKOM} value={status} onChange={setStatus} />
+        <span className="m">{list.length} hasil</span>
+      </div>
+      {list.length === 0 && <div className="m" style={{ padding: 20, textAlign: 'center' }}>Belum ada rekomendasi yang sesuai dengan filter.</div>}
+      <div className="leader-rekom-list">
+        {list.map((r) => {
+          const p = r.profil || {}
+          const open = buka === r.id
+          const map = linkPeta(p)
+          return (
+            <article className="leader-rekom-item" key={r.id}>
+              <button type="button" className="leader-rekom-main" aria-expanded={open} onClick={() => setBuka(open ? null : r.id)}>
+                <span className="leader-rekom-symbol">{r.kategori === 'iftar_ramadhan' ? '🌙' : r.kategori === 'sahur_ramadhan' ? '🌅' : r.kategori === 'hatay' ? '🤝' : r.kategori === 'ulang_tahun_sr' ? '🎉' : '🌾'}</span>
+                <span className="leader-rekom-copy"><b>{r.nama_kegiatan}</b><small>{p.nama || 'Sumber aset'} · {p.kota || 'Kota belum diisi'} · {p.sumber || '-'}</small></span>
+                <span className={`rec-status status-${r.status}`}>{(STATUS_REKOM.find(([v]) => v === r.status) || [null, r.status])[1]}</span>
+              </button>
+              <div className="leader-rekom-meta"><span>{(KATEGORI_REKOM.find(([v]) => v === r.kategori) || [null, r.kategori])[1]}</span><span>{labelTanggalRekom(r.tanggal_mulai)}{r.tanggal_selesai ? ` – ${labelTanggalRekom(r.tanggal_selesai)}` : ''}</span><span>{r.jumlah_pm ?? p.jumlah_pm ?? '—'} PM</span><span>PIC: {r.penanggung_jawab || '-'}</span></div>
+              {open && (
+                <div className="leader-rekom-detail">
+                  <Rinci baris={[
+                    ['Sumber', p.sumber], ['Program asal', p.program], ['Nama aset / lembaga', p.nama],
+                    ['Kota', p.kota], ['Cluster / jenis', p.cluster], ['Alamat', p.alamat], ['Pimpinan', p.pimpinan],
+                    ['Penerima manfaat profil', p.jumlah_pm], ['Kebutuhan beras (kg/hari)', p.kg_beras_per_hari],
+                    ['Kondisi', p.kondisi || p.keterangan], ['Kebutuhan aset', p.kebutuhan],
+                    ['Story', p.story], ['Rekomendasi profil', p.rekomendasi], ['Alasan rekomendasi kegiatan', r.kebutuhan],
+                    ['Catatan PIC', r.catatan], ['Prioritas', r.prioritas],
+                  ]} />
+                  <Foto urls={p.foto_urls || []} />
+                  <div className="f" style={{ marginTop: 10 }}>
+                    {map && <a href={map} target="_blank" rel="noreferrer" className="btn-line">📍 Buka lokasi</a>}
+                    {p.link_dokumentasi && <a href={p.link_dokumentasi} target="_blank" rel="noreferrer" className="btn-line">📎 Folder dokumentasi</a>}
+                  </div>
+                </div>
+              )}
+            </article>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function Isi({ user }) {
   const [jenis, setJenis] = useState('bulanan')
   const [off, setOff] = useState(0)
@@ -352,7 +434,7 @@ function Isi({ user }) {
       </div>
 
       <div className="f">
-        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Usulan Aset']].map(([v, l]) => (
+        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Usulan Aset'], ['rekomendasi', '🌾 Rekomendasi kegiatan']].map(([v, l]) => (
           <button key={v} className={tab === v ? '' : 'sec'} onClick={() => setTab(v)}>{l}</button>
         ))}
       </div>
@@ -360,6 +442,7 @@ function Isi({ user }) {
       {tab === 'jadwal' && <LeaderJadwal />}
       {tab === 'aset' && <LeaderAset />}
       {tab === 'pengajuan' && <LeaderPengajuan />}
+      {tab === 'rekomendasi' && <LeaderRekomendasi />}
 
       {tab === 'ringkasan' && (
         <DashboardTerpadu mode="leader" jenis={jenis} onJenis={(v) => { setJenis(v); setOff(0) }} off={off} onOff={setOff}

@@ -48,7 +48,9 @@ export default function AsetPage() {
   const { rows: jadwal, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const { rows: impl, reload: reloadImpl, error: implErr } = useTable('implementasi_aset', { order: 'tanggal' })
   const { rows: arsipDataLama, error: arsipLamaErr } = useTable('aset_data_lama', { order: 'id' })
+  const { rows: rekomendasiRows } = useTable('rekomendasi_kegiatan', { order: 'dibuat_pada', asc: false })
   const rw = useMemo(() => bangunRiwayat(rows, jadwal, impl), [rows, jadwal, impl])
+  const rekomendasiByAset = useMemo(() => { const m = new Map(); rekomendasiRows.filter((r) => r.aset_id).forEach((r) => { const k = String(r.aset_id); m.set(k, [...(m.get(k) || []), r]) }); return m }, [rekomendasiRows])
   // ringkasan aktivitas tiap aset (dihitung otomatis dari Jadwal Aksi + catatan implementasi)
   const akt = useMemo(() => {
     const m = new Map()
@@ -157,7 +159,7 @@ export default function AsetPage() {
             return (
               <tr key={a.id}>
                 <td><input type="checkbox" checked={!!a.sudah_implementasi} onChange={(e) => centang(a, e.target.checked)} aria-label="Sudah implementasi" /></td>
-                <td><button type="button" onClick={() => setDetail(a)} title="Lihat detail aset" style={{ background: 'none', border: 0, padding: 0, color: 'var(--a)', font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>{a.nama}</button>{a.dari_pengajuan && <span className="badge">baru</span>}</td>
+                <td><button type="button" onClick={() => setDetail(a)} title="Lihat detail aset" style={{ background: 'none', border: 0, padding: 0, color: 'var(--a)', font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>{a.nama}</button>{a.dari_pengajuan && <span className="badge">baru</span>}{(rekomendasiByAset.get(String(a.id)) || []).length > 0 && <span className="badge">{rekomendasiByAset.get(String(a.id)).length} kegiatan</span>}</td>
                 <td>{a.kota}</td><td>{a.cluster}</td>
                 <td>{a.program ? <span className={`tag ${a.program}`}>{a.program}</span> : '-'}</td>
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>
@@ -168,7 +170,7 @@ export default function AsetPage() {
                 <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>📎 Buka</a> : <span className="m">-</span>}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}><button onClick={() => { setInfo(''); setJadwalBaru(a) }} title="Tambahkan aset ini ke Jadwal Aksi">📅 Jadwalkan</button> <button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
+                <td style={{ whiteSpace: 'nowrap' }}><button onClick={() => { setInfo(''); setJadwalBaru(a) }} title="Tambahkan aset ini ke Jadwal Aksi">📅 Jadwalkan</button> <Link className="btn-line" href={`/pic/rekomendasi?aset=${a.id}`} title="Rekomendasikan aset untuk kegiatan lain">🌾 Rekomendasi</Link> <button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
               </tr>)
           })}
             {list.length === 0 && <tr><td colSpan={16} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}

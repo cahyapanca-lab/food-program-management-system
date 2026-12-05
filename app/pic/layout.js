@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
 import { iso } from '@/lib/util'
 import BelAdmin from '@/components/BelAdmin'
-import { IkonRumah, IkonMenu, IkonTutup } from '@/components/Ikon'
+import { IkonMenu, IkonTutup } from '@/components/Ikon'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -47,35 +47,43 @@ function Nav() {
   const kBaru = komentar.filter((k) => k.status === 'baru').length
   const baru = pengajuan.filter((p) => p.status === 'baru').length
   const telat = tugas.filter((t) => t.status !== 'selesai' && t.tenggat && t.tenggat < iso(new Date())).length
-  const items = [['/pic', 'Dashboard'], ['/pic/aset', 'Data Aset'], ['/pic/pengajuan', 'Usulan Aset'], ['/pic/jadwal', 'Jadwal'], ['/pic/rab', 'RAB'], ['/pic/lpd', 'LPD'], ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'], ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan']]
+  const items = [
+    ['/pic', 'Dashboard'], ['/pic/aset', 'Data Aset'], ['/pic/pengajuan', 'Usulan Aset'],
+    ['/pic/rekomendasi', 'Rekomendasi Kegiatan'], ['/pic/jadwal', 'Jadwal Aksi'], ['/pic/rab', 'RAB'], ['/pic/lpd', 'LPD'],
+    ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'],
+    ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan'],
+  ]
   const aktif = (items.find(([h]) => h === path) || ['', path === '/pic/impor' ? 'Impor data lama' : 'PIC'])[1]
-  const lencana = (href) => (<>{href === '/pic/pengajuan' && baru > 0 && <span className="badge">{baru}</span>}{href === '/pic/tugas' && telat > 0 && <span className="badge">{telat}</span>}{href === '/pic/komentar' && kBaru > 0 && <span className="badge">{kBaru}</span>}</>)
+  const lencana = (href) => (
+    <>
+      {href === '/pic/pengajuan' && baru > 0 && <span className="badge">{baru}</span>}
+      {href === '/pic/tugas' && telat > 0 && <span className="badge">{telat}</span>}
+      {href === '/pic/komentar' && kBaru > 0 && <span className="badge">{kBaru}</span>}
+    </>
+  )
   return (
-    <nav className="nav">
-      <Link href="/" className="ib" aria-label="Kembali ke halaman awal" title="Halaman awal"><IkonRumah /></Link>
-      <span className="menu-judul">{aktif}</span>
-      <div className="tabs-scroll">
-        {items.map(([href, nama]) => (
-          <Link key={href} href={href} className={`tab${path === href ? ' on' : ''}`}>
-            {nama}{lencana(href)}
-          </Link>
-        ))}
-      </div>
-      <BelAdmin jadwal={jadwal} tugas={tugas} pengajuan={pengajuan} />
-      <button type="button" className="ib menu-btn" aria-label={buka ? 'Tutup menu' : 'Buka menu'} aria-expanded={buka} onClick={() => setBuka((v) => !v)}>{buka ? <IkonTutup /> : <IkonMenu />}</button>
-      <button className="sec keluar-desk" onClick={() => supabase.auth.signOut()}>Keluar</button>
-      {buka && (
-        <>
-          <div className="menu-back" onClick={() => setBuka(false)} />
-          <div className="menu-panel">
-            {items.map(([href, nama]) => (
-              <Link key={href} href={href} className={path === href ? 'on' : ''} onClick={() => setBuka(false)}><span>{nama}</span>{lencana(href)}</Link>
-            ))}
-            <button type="button" className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button>
+    <>
+      {buka && <button type="button" className="menu-back" aria-label="Tutup menu navigasi" onClick={() => setBuka(false)} />}
+      <nav className="nav island-nav" aria-label="Navigasi PIC">
+        <Link href="/" className="ib island-home" aria-label="Halaman awal" title="Halaman awal">🌾</Link>
+        <div className="menu-judul"><span>{aktif}</span><small>Food Program Management System</small></div>
+        <BelAdmin jadwal={jadwal} tugas={tugas} pengajuan={pengajuan} />
+        <button type="button" className="ib menu-btn" aria-label={buka ? 'Tutup menu' : 'Buka menu'} aria-expanded={buka} onClick={() => setBuka((v) => !v)}>{buka ? <IkonTutup /> : <IkonMenu />}</button>
+        {buka && (
+          <div className="menu-panel" role="menu" aria-label="Menu utama PIC">
+            <div className="menu-panel-title"><b>Menu FPMS</b><span className="m">Pilih halaman</span></div>
+            <div className="menu-panel-grid">
+              {items.map(([href, nama]) => (
+                <Link key={href} href={href} role="menuitem" className={path === href ? 'on' : ''} onClick={() => setBuka(false)}>
+                  <span>{nama}</span>{lencana(href)}
+                </Link>
+              ))}
+            </div>
+            <button type="button" className="sec menu-logout" onClick={() => supabase.auth.signOut()}>Keluar dari FPMS</button>
           </div>
-        </>
-      )}
-    </nav>
+        )}
+      </nav>
+    </>
   )
 }
 
@@ -113,5 +121,5 @@ export default function AdminLayout({ children }) {
       </div>
     </div>
   )
-  return (<><Nav /><div className="wrap">{children}</div></>)
+  return (<div className="pic-shell"><Nav /><div className="wrap">{children}</div></div>)
 }

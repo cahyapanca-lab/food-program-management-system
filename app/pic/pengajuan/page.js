@@ -14,6 +14,7 @@ export default function PengajuanPage() {
   const { rows, reload, error } = useTable('pengajuan', { order: 'id', asc: false })
   const { rows: asetRows, reload: reloadAset } = useTable('aset')
   const { rows: jadwalRows, reload: reloadJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
+  const { rows: rekomendasiRows } = useTable('rekomendasi_kegiatan', { order: 'dibuat_pada', asc: false })
   const [filter, setFilter] = useState(['baru'])
   const [msg, setMsg] = useState('')
   const [busyId, setBusyId] = useState(null)
@@ -99,6 +100,7 @@ export default function PengajuanPage() {
       {msg && msg !== 'ok' && <div className={msg.startsWith('Gagal:') ? 'err' : 'ok'}>{msg}</div>}
       {list.length === 0 && <div className="card m">Tidak ada usulan aset.</div>}
       {list.map((p) => {
+        const kegiatanRekomendasi = rekomendasiRows.filter((r) => r.pengajuan_id === p.id || (p.aset_id && r.aset_id === p.aset_id))
         const peta = p.latitude && p.longitude ? `https://www.google.com/maps?q=${p.latitude},${p.longitude}` : p.lokasi_maps
         const wa = waLink(p.no_telp, `Assalamu'alaikum ${p.nama_pengaju}, kami dari Program Pangan Sekolah Relawan. Terima kasih atas usulan aset ${p.nama_pondok}.`)
         return (
@@ -111,6 +113,7 @@ export default function PengajuanPage() {
             </div>
             {p.story && <p>{p.story}</p>}
             {p.rekomendasi && <p><b>Keterangan / rekomendasi:</b> {p.rekomendasi}</p>}
+            {kegiatanRekomendasi.length > 0 && <div className="rec-linked-chips"><b>Direkomendasikan untuk:</b> {kegiatanRekomendasi.map((r) => <span key={r.id}>{r.nama_kegiatan} · {r.status}</span>)}</div>}
             {p.foto_urls?.length > 0 && (
               <div className="thumbs">{p.foto_urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="dokumentasi" /></a>)}</div>)}
             {p.dokumen_santri?.length > 0 && (<><div className="m" style={{ marginTop: 8 }}>Dokumen data santri (privat):</div><DokumenList dokumen={p.dokumen_santri} /></>)}
@@ -122,6 +125,7 @@ export default function PengajuanPage() {
               {wa && <a href={wa} target="_blank" rel="noreferrer"><button type="button" className="sec">💬 WhatsApp pengusul</button></a>}
               <TombolUnduh label="⬇ Word" onRun={() => unduhDocx(profilPengajuan(p))} />
               <TombolUnduh label="⬇ Paket ZIP" onRun={() => unduhPaket(profilPengajuan(p))} />
+              <Link href={`/pic/rekomendasi?pengajuan=${p.id}`} className="btn-line">🌾 Rekomendasikan untuk kegiatan</Link>
               {p.status === 'baru' && (<>
                 <button disabled={busyId === p.id} onClick={() => mulaiJadwalkan(p)}>{busyId === p.id ? 'Memproses…' : '📅 Setujui & Jadwalkan'}</button>
                 <button className="sec" disabled={busyId === p.id} onClick={() => setujui(p.id)}>Setujui saja</button>
