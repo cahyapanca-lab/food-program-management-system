@@ -4,7 +4,7 @@ import RiwayatImplementasi from '@/components/RiwayatImplementasi'
 import { bangunRiwayat, KOSONG } from '@/lib/riwayat'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { mapsLink } from '@/lib/util'
+import { mapsLink, fmt } from '@/lib/util'
 import { periodeDari, useDataPeriode } from '@/lib/dashboard'
 import DashboardTerpadu from '@/components/DashboardTerpadu'
 import TombolUnduh from '@/components/TombolUnduh'
@@ -15,6 +15,8 @@ import JadwalBulan from '@/components/JadwalBulan'
 import DetailAksi from '@/components/DetailAksi'
 import { ProfilIsi } from '@/components/DetailAset'
 import MultiSelectFilter from '@/components/MultiSelectFilter'
+import LeaderOperasional from '@/components/LeaderOperasional'
+import LeaderKeuangan from '@/components/LeaderKeuangan'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -130,6 +132,28 @@ function useLeaderData(fn) {
   return { rows, err }
 }
 
+function useLeaderDataArgs(fn, args) {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const signature = JSON.stringify(args || {})
+  const stableArgs = useMemo(() => JSON.parse(signature), [signature])
+  useEffect(() => {
+    let batal = false
+    const muat = async () => {
+      const { data: hasil, error } = await supabase.rpc(fn, stableArgs)
+      if (batal) return
+      if (error) {
+        setErr(error.message.includes(fn) ? `Fungsi ${fn} belum tersedia. Jalankan database/migrasi_v26.sql di Supabase.` : error.message)
+        setData(null)
+      } else { setErr(''); setData(hasil || {}) }
+    }
+    muat()
+    const timer = setInterval(muat, 60000)
+    return () => { batal = true; clearInterval(timer) }
+  }, [fn, stableArgs])
+  return { data, err }
+}
+
 const linkPeta = (a) => (a.latitude != null && a.longitude != null ? mapsLink(a.latitude, a.longitude) : a.lokasi_maps || '')
 const tglPanjang = (s) => (s ? new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
 
@@ -202,6 +226,13 @@ function LeaderAset() {
   const implTahunIni = list.reduce((n, a) => n + r(a).tahunIni, 0)
   return (
     <div className="card" style={{ marginTop: 14 }}>
+      <div className="leader-module-stats leader-assets-stats">
+        <button type="button" onClick={() => { setQ(''); setFl(AWAL_FILTER); setUrut('nama') }}><span>Total aset</span><b>{fmt(rows.length)}</b><small>Klik untuk melihat semua</small></button>
+        <button type="button" onClick={() => { setQ(''); setFl({ ...AWAL_FILTER, program: ['FFC'] }); setUrut('nama') }}><span>Aset FFC</span><b>{fmt(rows.filter((a) => a.program === 'FFC').length)}</b><small>Filter FFC</small></button>
+        <button type="button" onClick={() => { setQ(''); setFl({ ...AWAL_FILTER, program: ['BUYD'] }); setUrut('nama') }}><span>Aset BUYD</span><b>{fmt(rows.filter((a) => a.program === 'BUYD').length)}</b><small>Filter BUYD</small></button>
+        <button type="button" onClick={() => { setQ(''); setFl({ ...AWAL_FILTER, impl: ['ya'] }); setUrut('nama') }}><span>Sudah implementasi</span><b>{fmt(rows.filter((a) => a.sudah_implementasi).length)}</b><small>Filter implementasi</small></button>
+        <button type="button" onClick={() => { setQ(''); setFl({ ...AWAL_FILTER, dok: ['ada'] }); setUrut('nama') }}><span>Memiliki dokumentasi</span><b>{fmt(rows.filter((a) => !!a.link_dokumentasi).length)}</b><small>Filter dokumentasi</small></button>
+      </div>
       <div className="f" style={{ margin: 0 }}>
         <input placeholder="Cari nama, kota, cluster, PIC…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
         <button className={mode === 'tabel' ? '' : 'sec'} onClick={() => setMode('tabel')}>Tabel</button>
@@ -280,6 +311,12 @@ function LeaderPengajuan() {
   const n = (s) => rows.filter((p) => p.status === s).length
   return (
     <div className="card" style={{ marginTop: 14 }}>
+      <div className="leader-module-stats leader-pengajuan-stats">
+        <button type="button" onClick={() => { setSt([]); setQ(''); setBuka(null) }}><span>Total usulan</span><b>{fmt(rows.length)}</b><small>Lihat semua</small></button>
+        <button type="button" onClick={() => { setSt(['baru']); setQ(''); setBuka(null) }}><span>Menunggu</span><b>{fmt(n('baru'))}</b><small>Filter menunggu</small></button>
+        <button type="button" onClick={() => { setSt(['disetujui']); setQ(''); setBuka(null) }}><span>Disetujui</span><b>{fmt(n('disetujui'))}</b><small>Filter disetujui</small></button>
+        <button type="button" onClick={() => { setSt(['ditolak']); setQ(''); setBuka(null) }}><span>Ditolak</span><b>{fmt(n('ditolak'))}</b><small>Filter ditolak</small></button>
+      </div>
       <div className="f" style={{ margin: 0 }}>
         <MultiSelectFilter label="Status usulan" allLabel="Semua status" options={[["baru", `Menunggu (${n('baru')})`], ["disetujui", `Disetujui (${n('disetujui')})`], ["ditolak", `Ditolak (${n('ditolak')})`]]} value={st} onChange={setSt} />
         <input placeholder="Cari pondok, kota, pengusul…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} />
@@ -353,7 +390,10 @@ function LeaderRekomendasi() {
         <TombolUnduh label="⬇ Excel lengkap" onRun={() => excelRekomendasiKegiatan(list)} />
       </div>
       <div className="leader-rekom-stats">
-        <div><span>Total</span><b>{rows.length}</b></div><div><span>Menunggu</span><b>{n('direkomendasikan') + n('ditinjau')}</b></div><div><span>Ditugaskan</span><b>{n('ditugaskan') + n('terjadwal')}</b></div><div><span>Selesai</span><b>{n('selesai')}</b></div>
+        <button type="button" className="leader-rekom-stat" onClick={() => { setKategori([]); setStatus([]); setQ(''); setBuka(null) }}><span>Total rekomendasi</span><b>{rows.length}</b><small>Klik untuk semua</small></button>
+        <button type="button" className="leader-rekom-stat" onClick={() => { setKategori([]); setStatus(['direkomendasikan','ditinjau']); setQ(''); setBuka(null) }}><span>Menunggu</span><b>{n('direkomendasikan') + n('ditinjau')}</b><small>Lihat yang menunggu</small></button>
+        <button type="button" className="leader-rekom-stat" onClick={() => { setKategori([]); setStatus(['ditugaskan','terjadwal']); setQ(''); setBuka(null) }}><span>Ditugaskan</span><b>{n('ditugaskan') + n('terjadwal')}</b><small>Lihat penugasan</small></button>
+        <button type="button" className="leader-rekom-stat" onClick={() => { setKategori([]); setStatus(['selesai']); setQ(''); setBuka(null) }}><span>Selesai</span><b>{n('selesai')}</b><small>Lihat yang selesai</small></button>
       </div>
       <div className="f leader-rekom-filters">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama aset, kegiatan, kota…" aria-label="Cari rekomendasi kegiatan" />
@@ -409,6 +449,8 @@ function Isi({ user }) {
   const { d, err } = useDataPeriode(per)
   const { rows: asetL, err: errAset } = useLeaderData('leader_aset')
   const { rows: jadL, err: errJad } = useLeaderData('leader_jadwal')
+  const { data: operasional, err: errOperasional } = useLeaderDataArgs('leader_operasional_detail', { p_mulai: per.mulai, p_akhir: per.akhir })
+  const { data: keuangan, err: errKeuangan } = useLeaderDataArgs('leader_keuangan_detail', { p_mulai: per.mulai, p_akhir: per.akhir })
 
   useEffect(() => {
     supabase.rpc('profil_leader').then(({ data }) => setProfil(data || null))
@@ -433,20 +475,24 @@ function Isi({ user }) {
         <div className="f" style={{ margin: 0 }}><button onClick={() => supabase.auth.signOut()}>Keluar</button></div>
       </div>
 
-      <div className="f">
-        {[['ringkasan', '📊 Ringkasan'], ['jadwal', '🗓 Jadwal aksi'], ['aset', '🏠 Data aset'], ['pengajuan', '📝 Usulan Aset'], ['rekomendasi', '🌾 Rekomendasi kegiatan']].map(([v, l]) => (
-          <button key={v} className={tab === v ? '' : 'sec'} onClick={() => setTab(v)}>{l}</button>
-        ))}
+      <div className="leaders-tabs-wrap">
+        <div className="leaders-tabs" role="tablist" aria-label="Bagian Dashboard Leaders">
+          {[['ringkasan', '📊 Ringkasan'], ['aset', '🏠 Data Aset'], ['pengajuan', '📝 Usulan Aset'], ['rekomendasi', '🌾 Rekomendasi'], ['jadwal', '🗓 Jadwal Aksi'], ['operasional', '🧰 Operasional'], ['keuangan', '💰 RAB & LPD']].map(([v, l]) => (
+            <button type="button" role="tab" aria-selected={tab === v} key={v} className={tab === v ? 'active' : ''} onClick={() => setTab(v)}>{l}</button>
+          ))}
+        </div>
       </div>
 
       {tab === 'jadwal' && <LeaderJadwal />}
       {tab === 'aset' && <LeaderAset />}
       {tab === 'pengajuan' && <LeaderPengajuan />}
       {tab === 'rekomendasi' && <LeaderRekomendasi />}
+      {tab === 'operasional' && <LeaderOperasional periode={per} data={operasional} err={errOperasional} />}
+      {tab === 'keuangan' && <LeaderKeuangan periode={per} data={keuangan} err={errKeuangan} />}
 
       {tab === 'ringkasan' && (
         <DashboardTerpadu mode="leader" jenis={jenis} onJenis={(v) => { setJenis(v); setOff(0) }} off={off} onOff={setOff}
-          per={per} d={d} err={err} aset={asetL} jadwal={jadL} errSumber={errAset || errJad} unduh={unduh} />
+          per={per} d={d} err={err} aset={asetL} jadwal={jadL} operasional={operasional} errSumber={[errAset, errJad, errOperasional].filter(Boolean).join(' · ')} unduh={unduh} />
       )}
 
       <Komentar profil={profil} periode={tab === 'ringkasan' ? per.label : null} />
