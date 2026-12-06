@@ -54,13 +54,39 @@ function dayName(date) {
 
 function readLayout(values) {
   const rows = values || []
-  const implementationIndex = rows.findIndex((row) => textCell(cell(row, 1)) === 'Bantuan Implementasi')
-  const operationalIndex = rows.findIndex((row) => textCell(cell(row, 1)) === 'Operasional' && implementationIndex >= 0 && row !== rows[implementationIndex])
-  const totalIndex = rows.findIndex((row, index) => index > operationalIndex && textCell(cell(row, 0)) === 'Total')
-  if (implementationIndex < 0 || operationalIndex <= implementationIndex || totalIndex <= operationalIndex) {
-    throw new Error('Struktur sheet tidak dikenali. Pastikan menggunakan template RAB SOP FPMS.')
+  // The summary section also contains "Bantuan Implementasi" and
+  // "Operasional". Anchor detection to the actual detail-table header first.
+  const tableHeaderIndex = rows.findIndex((row) =>
+    textCell(cell(row, 0)).toLowerCase() === 'no.' &&
+    textCell(cell(row, 1)).toLowerCase() === 'uraian'
+  )
+  if (tableHeaderIndex < 0) {
+    throw new Error('Header tabel rincian RAB tidak ditemukan. Pastikan menggunakan template RAB SOP FPMS.')
   }
+
+  const implementationIndex = rows.findIndex((row, index) =>
+    index > tableHeaderIndex && textCell(cell(row, 1)) === 'Bantuan Implementasi'
+  )
+  if (implementationIndex < 0) {
+    throw new Error('Bagian Bantuan Implementasi tidak ditemukan di bawah header tabel.')
+  }
+
+  const operationalIndex = rows.findIndex((row, index) =>
+    index > implementationIndex && textCell(cell(row, 1)) === 'Operasional'
+  )
+  if (operationalIndex <= implementationIndex) {
+    throw new Error('Bagian Operasional tidak ditemukan setelah Bantuan Implementasi.')
+  }
+
+  const totalIndex = rows.findIndex((row, index) =>
+    index > operationalIndex && textCell(cell(row, 0)) === 'Total'
+  )
+  if (totalIndex <= operationalIndex) {
+    throw new Error('Baris Total tidak ditemukan setelah rincian Operasional.')
+  }
+
   return {
+    tableHeaderRow: tableHeaderIndex + 1,
     implementationHeaderRow: implementationIndex + 1,
     operationalHeaderRow: operationalIndex + 1,
     totalRow: totalIndex + 1,
@@ -70,7 +96,6 @@ function readLayout(values) {
     operationalEndRow: totalIndex,
   }
 }
-
 function hasItemData(row) {
   return [
     cell(row, 1), cell(row, 2), cell(row, 3), cell(row, 5),
