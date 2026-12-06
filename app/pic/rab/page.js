@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import GoogleSheetsConnect from '@/components/GoogleSheetsConnect'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
@@ -279,6 +280,9 @@ export default function RABPage() {
       <div className="report-heading">
         <div><h1>RAB &amp; Perencanaan Anggaran</h1><div className="m">Susun anggaran dari Jadwal Aksi, pisahkan FFC dan BUYD, serta jaga sinkronisasi perubahan.</div></div>
         <div className="f" style={{marginTop:0}}><span className="report-period-pill">FPMS · Budget Planning</span><Link href="/pic/lpd" className="btn-line">Buka LPD →</Link></div>
+      </div>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <GoogleSheetsConnect />
       </div>
       {(errDokumen || errItems || errTemplates) && <div className="err card">{[errDokumen,errItems,errTemplates].filter(Boolean).join(' · ')}. Pastikan migrasi_v22.sql sudah dijalankan.</div>}
       {errJadwal && <div className="err card">Data Jadwal Aksi: {errJadwal}</div>}
