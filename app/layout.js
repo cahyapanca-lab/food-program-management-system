@@ -3,8 +3,8 @@ import DropdownCari from '@/components/DropdownCari'
 import LightboxFoto from '@/components/LightboxFoto'
 
 export const metadata = {
-  title: 'Program Pangan - Sekolah Relawan',
-  description: 'Pendataan aset BUYD dan FFC',
+  title: 'FPMS — Food Program Management System | Sekolah Relawan',
+  description: 'Sistem terpadu pengelolaan program pangan Sekolah Relawan: jadwal, aset, RAB, laporan, relawan, dan mitra.'
 }
 
 export default function RootLayout({ children }) {
