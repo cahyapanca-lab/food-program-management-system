@@ -118,7 +118,7 @@ export default function AsetPage() {
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
       <SinkronAset jadwal={jadwal} aset={rows} impl={impl} reload={() => { reloadJadwal(); reload() }} />
       <div className="card">
-        <div className="f">
+        <div className="f aset-toolbar">
           <input placeholder="Cari nama aset / kota / PIC / nomor" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
           <button className={tampil === 'tabel' ? '' : 'sec'} onClick={() => setTampil('tabel')}>📋 Tabel</button>
           <button className={tampil === 'peta' ? '' : 'sec'} onClick={() => setTampil('peta')}>🗺 Peta</button>
@@ -126,20 +126,25 @@ export default function AsetPage() {
           <Link href="/pic/impor" className="btn-line">⬆ Impor data lama</Link>
           <button className="sec" onClick={() => setCek((v) => !v)}>🔍 Cek duplikat{nDup > 0 && <span className="badge">{nDup}</span>}</button>
         </div>
-        <div className="f filt">
-          <MultiSelectFilter label="Kota" allLabel="Semua kota" options={kotas.map((v) => [v, v])} value={fk} onChange={setFk} />
-          <MultiSelectFilter label="Cluster" allLabel="Semua cluster" options={clusters.map((v) => [v, v])} value={fc} onChange={setFc} />
-          <MultiSelectFilter label="Program" allLabel="Semua program" options={[['FFC', 'FFC'], ['BUYD', 'BUYD'], ['-', 'Belum dikategorikan']]} value={fp} onChange={setFp} />
-          <MultiSelectFilter label="Status implementasi" allLabel="Semua status implementasi" options={[["true", 'Sudah implementasi'], ["false", 'Belum implementasi']]} value={fi} onChange={setFi} />
-          <MultiSelectFilter label="Aktivitas aksi" allLabel="Semua aktivitas" options={AKTIVITAS.filter(([v]) => !!v)} value={fa} onChange={setFa} align="end" />
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan berdasarkan">
-            {SORTS.map(([v, l]) => <option key={v} value={v}>Urutkan: {l}</option>)}
-            {!SORTS.some(([v]) => v === sort) && <option value={sort}>Urutan kolom: {key} {dir === 'asc' ? '↑' : '↓'}</option>}
-          </select>
-          <button className="sec" onClick={reset}>Reset</button>
-          <TombolUnduh label="⬇ Excel (sesuai filter)" onRun={() => excelAset(list)} />
-          <TombolUnduh label="⬇ Excel semua aset" onRun={() => excelAset(rows)} />
-        </div>
+        <details className="mobile-filter-panel">
+          <summary>⚙️ Filter, urutkan & ekspor <span className="m">{[fk, fc, fp, fi, fa].reduce((n, x) => n + x.length, 0) || 'Belum ada filter'}</span></summary>
+          <div className="mobile-filter-content">
+            <div className="f filt">
+              <MultiSelectFilter label="Kota" allLabel="Semua kota" options={kotas.map((v) => [v, v])} value={fk} onChange={setFk} />
+              <MultiSelectFilter label="Cluster" allLabel="Semua cluster" options={clusters.map((v) => [v, v])} value={fc} onChange={setFc} />
+              <MultiSelectFilter label="Program" allLabel="Semua program" options={[['FFC', 'FFC'], ['BUYD', 'BUYD'], ['-', 'Belum dikategorikan']]} value={fp} onChange={setFp} />
+              <MultiSelectFilter label="Status implementasi" allLabel="Semua status implementasi" options={[["true", 'Sudah implementasi'], ["false", 'Belum implementasi']]} value={fi} onChange={setFi} />
+              <MultiSelectFilter label="Aktivitas aksi" allLabel="Semua aktivitas" options={AKTIVITAS.filter(([v]) => !!v)} value={fa} onChange={setFa} align="end" />
+              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan berdasarkan">
+                {SORTS.map(([v, l]) => <option key={v} value={v}>Urutkan: {l}</option>)}
+                {!SORTS.some(([v]) => v === sort) && <option value={sort}>Urutan kolom: {key} {dir === 'asc' ? '↑' : '↓'}</option>}
+              </select>
+              <button className="sec" onClick={reset}>Reset filter</button>
+              <TombolUnduh label="⬇ Excel (sesuai filter)" onRun={() => excelAset(list)} />
+              <TombolUnduh label="⬇ Excel semua aset" onRun={() => excelAset(rows)} />
+            </div>
+          </div>
+        </details>
         <div className="m">Menampilkan {list.length} dari {rows.length} aset. Klik judul kolom untuk mengurutkan.</div>
         {tampil === 'peta' ? (
           <>
