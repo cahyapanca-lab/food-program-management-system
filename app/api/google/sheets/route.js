@@ -39,6 +39,7 @@ export async function POST(request) {
 
     const body = await request.json().catch(() => ({}))
     const rabId = Number(body?.rab_id)
+    const forceRecreate = body?.force_recreate === true
     if (!Number.isSafeInteger(rabId) || rabId <= 0) return apiError('ID RAB tidak valid.')
 
     const authClient = createClient(
@@ -101,7 +102,7 @@ export async function POST(request) {
       console.error('Google Sheets mapping read:', existingError)
       return apiError('Tabel tautan Google Sheets belum siap. Jalankan migrasi_rab_google_sheet_documents.sql di Supabase SQL Editor.', 500)
     }
-    if (existing?.spreadsheet_url && Number(existing.template_version || 1) >= 2) {
+    if (existing?.spreadsheet_url && Number(existing.template_version || 1) >= 2 && !forceRecreate) {
       return NextResponse.json({
         url: existing.spreadsheet_url,
         existing: true,
