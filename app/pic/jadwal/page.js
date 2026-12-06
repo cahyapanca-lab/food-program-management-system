@@ -14,6 +14,7 @@ export default function JadwalPage() {
   const { rows: aset, reload: reloadAset } = useTable('aset')
   const { rows: impl, reload: reloadImpl } = useTable('implementasi_aset', { order: 'id' })
   const { rows: tugas, reload: reloadTugas } = useTable('tugas')
+  const { rows: rabDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
   const [edit, setEdit] = useState(null)
   const [editTugas, setEditTugas] = useState(null)
   const [riwayatModal, setRiwayatModal] = useState(false)
@@ -29,6 +30,28 @@ export default function JadwalPage() {
     const akan = rows.filter((j) => statusAksi(j) === 'terjadwal' && j.tanggal >= hari).sort((x, y) => x.tanggal.localeCompare(y.tanggal))
     return { total: b.length, selesai: b.filter((j) => statusAksi(j) === 'terlaksana').length, akan: akan.length, masalah: rows.filter((j) => bermasalah(j, hari)).length, berikut: akan[0] }
   }, [rows, hari])
+  const jadwalDenganEstimasi = useMemo(() => {
+    const dokumenTerpilih = new Map()
+    rabDokumen.filter((d) => ['FFC', 'BUYD'].includes(d.program) && d.periode_mulai && d.periode_akhir && d.nilai_spt != null)
+      .forEach((d) => {
+        const k = d.program + '|' + d.periode_mulai + '|' + d.periode_akhir
+        const prev = dokumenTerpilih.get(k)
+        if (!prev || Number(d.revisi || 1) > Number(prev.revisi || 1) ||
+          (Number(d.revisi || 1) === Number(prev.revisi || 1) && String(d.dibuat_pada || '') > String(prev.dibuat_pada || ''))) dokumenTerpilih.set(k, d)
+      })
+    return rows.map((j) => {
+      if (!['FFC', 'BUYD'].includes(j.program) || !j.tanggal || j.status_aksi === 'dibatalkan') return j
+      const dok = [...dokumenTerpilih.values()].find((x) => x.program === j.program && j.tanggal >= x.periode_mulai && j.tanggal <= x.periode_akhir)
+      if (!dok || Number(dok.nilai_spt) < 0) return j
+      const kegiatan = rows.filter((x) => x.program === j.program && x.tanggal >= dok.periode_mulai &&
+        x.tanggal <= dok.periode_akhir && x.status_aksi !== 'dibatalkan')
+      if (!kegiatan.length) return j
+      const pagu = Number(dok.nilai_spt) || 0
+      const perAksi = pagu / kegiatan.length
+      return { ...j, estimasi_bantuan: perAksi * 0.95, estimasi_operasional: perAksi * 0.05,
+        estimasi_total: perAksi, estimasi_jumlah_aksi: kegiatan.length, estimasi_pagu: pagu, estimasi_rab_id: dok.id }
+    })
+  }, [rows, rabDokumen])
   const pj = [...new Set(tugas.map((t) => t.penanggung_jawab).filter(Boolean))]
   const riwayatBertanggal = impl.filter((x) => !!x.tanggal && x.tanggal <= hari)
   const asetTanggalTerakhir = aset.filter((a) => a.implementasi_terakhir && a.implementasi_terakhir <= hari && ['FFC', 'BUYD'].includes(a.program) && !impl.some((x) => String(x.aset_id) === String(a.id) && x.tanggal === a.implementasi_terakhir)).length
@@ -97,7 +120,7 @@ export default function JadwalPage() {
             </div>
           </details>
         </div>
-        <JadwalBulan events={rows} extra={extra} focusMonth={focusMonth} onDay={(d) => setEdit({ ...JADWAL_KOSONG, tanggal: d })}
+        <JadwalBulan events={jadwalDenganEstimasi} extra={extra} focusMonth={focusMonth} onDay={(d) => setEdit({ ...JADWAL_KOSONG, tanggal: d })}
           onEvent={(e) => (e.tipe === 'tugas' ? setEditTugas(e._t) : setEdit({ ...JADWAL_KOSONG, ...e, aset_id: e.aset_id ?? '' }))} />
       </div>
       {edit && (
