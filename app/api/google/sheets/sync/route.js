@@ -443,19 +443,28 @@ export async function POST(request) {
     }
 
     const admin = getSupabaseAdmin()
-    const [{ data: rab, error: rabError }, { data: items, error: itemsError }, { data: mapping, error: mappingError }, { data: connection, error: connectionError }] = await Promise.all([
+    const [{ data: rab, error: rabError }, { data: items, error: itemsError }, { data: mapping, error: mappingError }] = await Promise.all([
       admin.from('rab_dokumen').select('*').eq('id', rabId).maybeSingle(),
       admin.from('rab_item').select('*').eq('rab_id', rabId).order('urutan', { ascending: true }),
       admin.from('rab_google_sheet_documents').select('google_spreadsheet_id, template_version, created_by').eq('rab_id', rabId).maybeSingle(),
-      admin.from('rab_google_sheets').select('google_email, refresh_token_encrypted').eq('user_id', mapping?.created_by).maybeSingle(),
     ])
     if (rabError) throw rabError
     if (itemsError) throw itemsError
     if (mappingError) throw mappingError
-    if (connectionError) throw connectionError
     if (!rab) return apiError('RAB tidak ditemukan.', 404)
     if (!mapping?.google_spreadsheet_id) return apiError('Google Sheets untuk RAB ini belum dibuat. Buat / buka spreadsheet terlebih dahulu.', 409)
-    if (!connection?.refresh_token_encrypted) return apiError('Koneksi Google pemilik spreadsheet tidak tersedia. Minta pembuat spreadsheet menghubungkan ulang akun Google.', 409)
+
+    // Use the Google connection that owns the shared spreadsheet. The current
+    // user has already passed the FPMS PIC/Leader role check above.
+    const { data: connection, error: connectionError } = await admin
+      .from('rab_google_sheets')
+      .select('google_email, refresh_token_encrypted')
+      .eq('user_id', mapping.created_by)
+      .maybeSingle()
+    if (connectionError) throw connectionError
+    if (!connection?.refresh_token_encrypted) {
+      return apiError('Koneksi Google pemilik spreadsheet tidak tersedia. Minta pembuat spreadsheet menghubungkan ulang akun Google.', 409)
+    }
 
     const config = getOAuthConfig()
     const refreshToken = decryptRefreshToken(connection.refresh_token_encrypted, config.encryptionKey)
