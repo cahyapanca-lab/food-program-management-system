@@ -76,6 +76,7 @@ export default function AsetPage() {
   return (
     <>
       <h1>Data Aset</h1>
+      <div className="m">Master aset bersifat permanen. Data operasional dapat dikelola melalui Jadwal Aksi, RAB, dan LPD.</div>
       <div className="m">Cari, urutkan, edit, dan hubungi PIC langsung lewat WhatsApp</div>
       {error && <div className="err">{error}</div>}
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
@@ -129,15 +130,15 @@ export default function AsetPage() {
                 <td>{a.tahun_aset || '-'}{a.tahun_pembaruan ? ` / ${a.tahun_pembaruan}` : ''}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}><button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
+                <td style={{ whiteSpace: 'nowrap' }}><button className="sec" onClick={() => setEdit(a)}>Edit</button> <span className="badge">Master permanen</span></td>
               </tr>)
           })}
             {list.length === 0 && <tr><td colSpan={12} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
           </tbody></table></div>
         )}
       </div>
-      {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={setHapus} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
-      {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => t.aset_id === hapus.id).length} close={() => setHapus(null)} selesai={() => { setHapus(null); setEdit(null); reload() }} />}
+      {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={null} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
+
     </>
   )
 }
