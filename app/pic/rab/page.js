@@ -31,6 +31,8 @@ export default function RABPage() {
   const { rows: items, reload: reloadItems, error: errItems } = useTable('rab_item', { order: 'urutan' })
   const { rows: templates, reload: reloadTemplates, error: errTemplates } = useTable('dokumen_template', { order: 'tahun_berlaku', asc: false })
   const { rows: dokumenLPD } = useTable('lpd_dokumen', { order: 'dibuat_pada', asc: false })
+  const { rows: penerimaan, reload: reloadPenerimaan, error: errPenerimaan } = useTable('rab_penerimaan_dana', { order: 'tanggal_masuk', asc: false })
+  const { rows: penggunaan } = useTable('penggunaan_dana', { order: 'tanggal', asc: false })
   const [program, setProgram] = useState('FFC')
   const [bulan, setBulan] = useState(bulanSaatIni)
   const [selectedId, setSelectedId] = useState(null)
@@ -40,6 +42,8 @@ export default function RABPage() {
   const [header, setHeader] = useState({})
   const [editor, setEditor] = useState(null)
   const [draft, setDraft] = useState(null)
+  const [receipt, setReceipt] = useState({ tanggal_masuk: new Date().toISOString().slice(0,10), nominal: '', sumber_dana: '', keterangan: '' })
+  const [receiptBusy, setReceiptBusy] = useState(false)
 
   const aktif = useMemo(() => dokumen.find((d) => String(d.id) === String(selectedId)) || null, [dokumen, selectedId])
   const itemsAktif = useMemo(() => items.filter((x) => String(x.rab_id) === String(selectedId)).sort((a,b) => a.jenis.localeCompare(b.jenis) || String(a.tanggal || '').localeCompare(String(b.tanggal || '')) || a.urutan - b.urutan || a.id - b.id), [items, selectedId])
@@ -55,6 +59,28 @@ export default function RABPage() {
   const dokumenProgram = dokumen.filter((d) => d.program === program).sort((a,b) => String(b.periode_mulai).localeCompare(String(a.periode_mulai)) || b.id - a.id)
   const templateAktif = templates.find((t) => t.jenis_dokumen === 'RAB' && t.program === program && Number(t.tahun_berlaku) === Number(bulan.slice(0,4)) && t.aktif)
   const terkunci = aktif?.status === 'final'
+  const totalMasuk = penerimaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.nominal || 0), 0)
+  const totalAktualTerpakai = penggunaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.jumlah || 0), 0)
+  const sisaKas = totalMasuk - totalAktualTerpakai
+  const biayaBelumTertaut = penggunaan.filter((x) => !x.rab_id && String(x.program || '').toUpperCase() === String(aktif?.program || '').toUpperCase() && x.tanggal >= (aktif?.periode_mulai || '9999-12-31') && x.tanggal <= (aktif?.periode_akhir || '0001-01-01')).length
+
+  async function simpanPenerimaan(e) {
+    e.preventDefault()
+    if (!aktif || !receipt.nominal || Number(receipt.nominal) <= 0) return setError('Nominal dana masuk harus lebih dari nol.')
+    setReceiptBusy(true); setError(''); setInfo('')
+    const { error: saveError } = await supabase.from('rab_penerimaan_dana').insert({ rab_id: aktif.id, tanggal_masuk: receipt.tanggal_masuk, nominal: Number(receipt.nominal), sumber_dana: receipt.sumber_dana.trim() || null, keterangan: receipt.keterangan.trim() || null })
+    setReceiptBusy(false)
+    if (saveError) return setError(saveError.message)
+    setReceipt({ tanggal_masuk: new Date().toISOString().slice(0,10), nominal: '', sumber_dana: '', keterangan: '' })
+    await reloadPenerimaan(); setInfo('Dana masuk berhasil dicatat pada RAB ini.')
+  }
+
+  async function hapusPenerimaan(row) {
+    if (!confirm('Hapus catatan dana masuk ini? Tindakan ini mengubah saldo aktual RAB.')) return
+    const { error: deleteError } = await supabase.from('rab_penerimaan_dana').delete().eq('id', row.id)
+    if (deleteError) return setError(deleteError.message)
+    await reloadPenerimaan(); setInfo('Catatan dana masuk dihapus.')
+  }
 
   useEffect(() => {
     if (!aktif) { setHeader({}); return }
