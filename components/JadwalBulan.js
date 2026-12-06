@@ -17,20 +17,55 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const [sel, setSel] = useState(null)
   const { rows: rabDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
   const [filterProgram, setFilterProgram] = useState('semua')
-  const estimasiAnggaran = (aksi) => {
-    const dok = (rabDokumen || []).filter((d) => d.program === aksi.program && d.status !== 'arsip' && d.periode_mulai <= aksi.tanggal && d.periode_akhir >= aksi.tanggal)
-      .sort((a, b) => Number(b.revisi || 1) - Number(a.revisi || 1) || String(b.dibuat_pada || '').localeCompare(String(a.dibuat_pada || '')))[0]
-    if (!dok || !Number(dok.nilai_spt)) return { bantuan: 0, operasional: 0, tersedia: false }
-    const jumlahAksi = events.filter((e) => e.program === dok.program && e.tanggal >= dok.periode_mulai && e.tanggal <= dok.periode_akhir && e.status_aksi !== 'dibatalkan').length
-    if (!jumlahAksi) return { bantuan: 0, operasional: 0, tersedia: false }
-    const pagu = Number(dok.nilai_spt)
-    return { bantuan: pagu * 0.95 / jumlahAksi, operasional: pagu * 0.05 / jumlahAksi, tersedia: true }
-  }
+  const normalProgram = (v) => String(v || '').trim().toUpperCase()
+  const dokumenAktif = useMemo(() => (rabDokumen || [])
+    .filter((d) => !['arsip', 'archived', 'dibatalkan'].includes(String(d.status || '').toLowerCase()))
+    .sort((a, b) => Number(b.revisi || 1) - Number(a.revisi || 1)
+      || String(b.diperbarui_pada || b.dibuat_pada || '').localeCompare(String(a.diperbarui_pada || a.dibuat_pada || ''))
+      || Number(b.id) - Number(a.id)), [rabDokumen])
+  const estimasiByJadwal = useMemo(() => {
+    const cache = new Map()
+    const programList = ['FFC', 'BUYD']
+    for (const aksi of events) {
+      const program = normalProgram(aksi.program)
+      if (!programList.includes(program) || !aksi.tanggal) {
+        cache.set(aksi.id, { bantuan: 0, operasional: 0, tersedia: false, alasan: 'Program atau tanggal belum valid' })
+        continue
+      }
+      const dok = dokumenAktif.find((d) => normalProgram(d.program) === program
+        && d.periode_mulai && d.periode_akhir
+        && String(aksi.tanggal) >= String(d.periode_mulai)
+        && String(aksi.tanggal) <= String(d.periode_akhir))
+      const pagu = Number(dok?.nilai_spt || 0)
+      if (!dok || !Number.isFinite(pagu) || pagu <= 0) {
+        cache.set(aksi.id, { bantuan: 0, operasional: 0, tersedia: false, alasan: dok ? 'Pagu RAB belum diisi' : 'RAB periode belum tersedia' })
+        continue
+      }
+      const aksiPeriode = events.filter((e) => normalProgram(e.program) === program
+        && e.tanggal >= dok.periode_mulai && e.tanggal <= dok.periode_akhir
+        && String(e.status_aksi || '').toLowerCase() !== 'dibatalkan')
+      const jumlahAksi = aksiPeriode.length
+      if (!jumlahAksi) {
+        cache.set(aksi.id, { bantuan: 0, operasional: 0, tersedia: false, alasan: 'Belum ada jadwal aktif' })
+        continue
+      }
+      cache.set(aksi.id, {
+        bantuan: pagu * 0.95 / jumlahAksi,
+        operasional: pagu * 0.05 / jumlahAksi,
+        tersedia: true,
+        pagu,
+        jumlahAksi,
+        rabId: dok.id,
+      })
+    }
+    return cache
+  }, [events, dokumenAktif])
+  const estimasiAnggaran = (aksi) => estimasiByJadwal.get(aksi.id) || { bantuan: 0, operasional: 0, tersedia: false, alasan: 'Estimasi belum tersedia' }
   const [filterPelaksana, setFilterPelaksana] = useState('semua')
   const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
   const monthList = useMemo(() => events.filter((e) => (e.tanggal || '').startsWith(key)).sort((a, b) => a.tanggal.localeCompare(b.tanggal)), [events, key])
   const list = monthList.filter((e) =>
-    (filterProgram === 'semua' || e.program === filterProgram) &&
+    (filterProgram === 'semua' || normalProgram(e.program) === filterProgram) &&
     (filterPelaksana === 'semua' || (e.pelaksana || 'SR') === filterPelaksana)
   )
   const pick = onEvent || setSel
@@ -38,19 +73,23 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const terlaksana = list.filter((e) => statusAksi(e) === 'terlaksana').length
   const persen = list.length ? Math.round((terlaksana / list.length) * 100) : 0
   const totalEstimasi = ['FFC', 'BUYD'].reduce((acc, program) => {
-    const total = list.filter((e) => e.program === program).reduce((n, e) => { const x = estimasiAnggaran(e); return { bantuan: n.bantuan + x.bantuan, operasional: n.operasional + x.operasional } }, { bantuan: 0, operasional: 0 })
-    acc[program] = total
+    const programList = list.filter((e) => normalProgram(e.program) === program)
+    const ready = programList.map(estimasiAnggaran).filter((x) => x.tersedia)
+    const pagu = ready.length ? ready[0].pagu : 0
+    acc[program] = {
+      bantuan: ready.reduce((n, x) => n + x.bantuan, 0),
+      operasional: ready.reduce((n, x) => n + x.operasional, 0),
+      pagu,
+      jumlahAksi: ready.length ? ready[0].jumlahAksi : 0,
+      siap: ready.length > 0,
+      alasan: programList.length ? (estimasiAnggaran(programList[0]).alasan || 'Pagu RAB belum tersedia') : 'Tidak ada jadwal pada bulan ini',
+    }
     return acc
   }, {})
-  const nilaiEstimasi = (program, jenis) => totalEstimasi[program]?.[jenis] ? `Rp${fmt(Math.round(totalEstimasi[program][jenis]))}` : '—'
+  const nilaiEstimasi = (program, jenis) => totalEstimasi[program].siap
+    ? `Rp${fmt(Math.round(totalEstimasi[program][jenis]))}` : 'Belum tersedia'
   const ringkas = [
-    ['FFC · Estimasi bantuan', nilaiEstimasi('FFC', 'bantuan')],
-    ['FFC · Estimasi operasional', nilaiEstimasi('FFC', 'operasional')],
-    ['BUYD · Estimasi bantuan', nilaiEstimasi('BUYD', 'bantuan')],
-    ['BUYD · Estimasi operasional', nilaiEstimasi('BUYD', 'operasional')],
     ['Total aksi', list.length],
-    ['FFC', list.filter((e) => e.program === 'FFC').length],
-    ['BUYD', list.filter((e) => e.program === 'BUYD').length],
     ['Terlaksana', terlaksana],
     [`Persentase terlaksana (${terlaksana} dari ${list.length} aksi)`, `${persen}%`, persen],
     ...(onEvent ? [['Terkendala', list.filter((e) => bermasalah(e, hariIni)).length]] : []),
@@ -62,7 +101,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan (volume)', 'Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)', 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
   const rows = list.map((e) => [
     e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
-    e.sumber_dana || '', e.jumlah_bantuan ?? '', Math.round(estimasiAnggaran(e).bantuan), Math.round(estimasiAnggaran(e).operasional), e.satuan || '', e.jumlah_pm ?? '',
+    e.sumber_dana || '', e.jumlah_bantuan ?? '', estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan, estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan, e.satuan || '', e.jumlah_pm ?? '',
     labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
   ])
   const escapeCsv = (v) => {
@@ -112,6 +151,37 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
         <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>
+      <section style={{ margin: '14px 0 18px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+          <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Pagu RAB dibagi rata ke seluruh jadwal aktif dalam periode dokumen. Bantuan 95% · Operasional 5%.</div></div>
+          <span className="m">Nilai perkiraan, bukan realisasi</span>
+        </div>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
+          {['FFC', 'BUYD'].map((program) => {
+            const x = totalEstimasi[program]
+            return <div className="card" key={program} style={{ margin: 0, padding: 16, minWidth: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <b style={{ fontSize: 16 }}>{program}</b>
+                <span className={x.siap ? 'badge' : 'tag'}>{x.siap ? `${x.jumlahAksi} aksi dalam periode RAB` : 'Perlu data RAB'}</span>
+              </div>
+              <div className="m">Pagu RAB</div>
+              <div style={{ fontSize: 20, fontWeight: 750, margin: '2px 0 12px', overflowWrap: 'anywhere' }}>{x.siap ? `Rp${fmt(Math.round(x.pagu))}` : 'Belum tersedia'}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}>
+                  <div className="m">Dana bantuan · 95%</div>
+                  <b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{nilaiEstimasi(program, 'bantuan')}</b>
+                </div>
+                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}>
+                  <div className="m">Operasional · 5%</div>
+                  <b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{nilaiEstimasi(program, 'operasional')}</b>
+                </div>
+              </div>
+              {!x.siap && <div className="m" style={{ marginTop: 10, color: 'var(--r)' }}>{x.alasan}. Periksa dokumen RAB {program}, periode, dan nilai pagunya.</div>}
+              {x.siap && <div className="m" style={{ marginTop: 10 }}>Estimasi per aksi: bantuan Rp{fmt(Math.round(x.pagu * 0.95 / x.jumlahAksi))} · operasional Rp{fmt(Math.round(x.pagu * 0.05 / x.jumlahAksi))}</div>}
+            </div>
+          })}
+        </div>
+      </section>
       <div className="grid">
         {ringkas.map(([n, v, bar]) => (
           <div className="card kpi" key={n}><b>{v}</b><span>{n}</span>{bar !== undefined && <div className="pbar"><div style={{ width: `${bar}%` }} /></div>}</div>
@@ -141,8 +211,8 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
               <td><span className={`tag ${e.program}`}>{e.program}</span></td>
               <td>{e.kota}</td><td>{e.lokasi}</td>
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : '-'}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : '-'}</td>
+              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
+              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
               <td>{e.jumlah_pm ?? '-'}</td>
               <td>{STATUS_IKON[statusAksi(e)]} {labelStatus(e, hariIni)}{e.kendala_alasan && <div className="m" style={{ whiteSpace: 'normal', maxWidth: 260 }}>{e.kendala_alasan}</div>}</td>
               <td>{e.riwayat_aset_sumber === 'implementasi_aset' ? <span className="badge">Data impor / riwayat</span> : e.riwayat_aset_sumber === 'aset_terakhir' ? <span className="badge">Profil aset</span> : 'Jadwal PIC'}</td>
