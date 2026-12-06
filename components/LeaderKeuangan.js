@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import MultiSelectFilter from '@/components/MultiSelectFilter'
+import GoogleSheetsConnect from '@/components/GoogleSheetsConnect'
 
 const fmt = (v) => Number(v || 0).toLocaleString('id-ID')
 const rp = (v) => `Rp ${fmt(v)}`
@@ -28,6 +29,7 @@ export default function LeaderKeuangan({ periode, data, err }) {
   return (
     <div className="card leader-module" style={{ marginTop: 14 }}>
       <div className="leader-module-head"><div><h2>Anggaran &amp; pertanggungjawaban</h2><p className="m">RAB dan LPD hanya dapat dilihat oleh Leaders · {periode.label}</p></div></div>
+      <GoogleSheetsConnect />
       <div className="leader-module-stats finance-stats">
         <button type="button" onClick={() => { setTab('rab'); setProgram([]); setStatus([]); setQ(''); setBuka(null) }}><span>Dokumen RAB</span><b>{fmt(data.rab?.length)}</b><small>{rp(totalRab)} total rencana</small></button>
         <button type="button" onClick={() => { setTab('lpd'); setProgram([]); setStatus([]); setQ(''); setBuka(null) }}><span>Dokumen LPD</span><b>{fmt(data.lpd?.length)}</b><small>{fmt(docsFinal)} final</small></button>
