@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
-import { getOAuthConfig, getSupabaseAdmin, signState } from '@/lib/googleOAuthServer'
+import { getOAuthConfig, getOAuthRedirectUri, getSupabaseAdmin, signState } from '@/lib/googleOAuthServer'
 import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
@@ -26,6 +26,7 @@ export async function POST(request) {
     }
 
     const config = getOAuthConfig()
+    const redirectUri = getOAuthRedirectUri(request.url)
     const admin = getSupabaseAdmin()
     const { error: cleanupError } = await admin
       .from('rab_google_oauth_state')
@@ -47,7 +48,7 @@ export async function POST(request) {
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
     url.search = new URLSearchParams({
       client_id: config.clientId,
-      redirect_uri: config.redirectUri,
+      redirect_uri: redirectUri,
       response_type: 'code',
       scope: 'openid email profile https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file',
       access_type: 'offline',
