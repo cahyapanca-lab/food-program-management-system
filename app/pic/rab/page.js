@@ -333,6 +333,7 @@ export default function RABPage() {
       {aktif && (
         <>
           <div className="sect"><div><h2>{aktif.judul}</h2><span className={`tag ${aktif.program}`}>{aktif.program}</span></div><button type="button" className="red" disabled={busy} onClick={() => hapusRAB(aktif)}>Hapus RAB / Revisi</button></div>
+          <div className="card"><GoogleSheetsConnect rabId={aktif.id} rabTitle={aktif.judul} /></div>
           {terkunci && <div className="card" style={{borderColor:'var(--a)',background:'var(--a2)'}}><b>Dokumen final · terkunci</b><div className="m">RAB final ini menjadi arsip yang tidak berubah. Untuk mengubah anggaran atau mengikuti perubahan Jadwal Aksi terbaru, gunakan tombol Buat revisi.</div></div>}
           {aktif.butuh_tinjau && <div className="card" style={{borderColor:'var(--o)',background:'var(--a2)'}}><b>Perlu ditinjau</b><div className="m">Ada jadwal yang tanggalnya berada di luar periode RAB. Periksa kembali periode dokumen atau tanggal kegiatannya sebelum difinalkan.</div></div>}
           <div className="card">
