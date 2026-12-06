@@ -52,31 +52,41 @@ export async function POST(request) {
     const { data: { user }, error: authError } = await authClient.auth.getUser(accessToken)
     if (authError || !user) return apiError('Sesi FPMS tidak valid. Silakan login ulang.', 401)
 
-    // Read through the authenticated client: Supabase RLS remains the authority
-    // for deciding whether this PIC/Leader may access the selected RAB.
-    const { data: rab, error: rabError } = await authClient
+    // Match the existing FPMS role model: non-Leaders are PIC/admin;
+    // Leaders are separately allowed to view RAB data from the Leaders dashboard.
+    const [{ data: isLeader, error: leaderRoleError }, { data: isPic, error: picRoleError }] = await Promise.all([
+      authClient.rpc('is_leader'),
+      authClient.rpc('is_admin'),
+    ])
+    if (leaderRoleError || picRoleError || (!isLeader && !isPic)) {
+      return apiError('Akun ini tidak memiliki izin untuk membuat spreadsheet RAB.', 403)
+    }
+
+    const config = getOAuthConfig()
+    const admin = getSupabaseAdmin()
+
+    // Use the server-side client only after the explicit role check above.
+    // Leaders do not have direct SELECT policies on rab_dokumen/rab_item.
+    const { data: rab, error: rabError } = await admin
       .from('rab_dokumen')
       .select('*')
       .eq('id', rabId)
       .maybeSingle()
     if (rabError) {
-      console.error('Google Sheets RAB access check:', rabError)
-      return apiError('Tidak dapat membaca RAB. Pastikan akun memiliki akses ke dokumen ini.', 403)
+      console.error('Google Sheets RAB read:', rabError)
+      return apiError('Tidak dapat membaca RAB. Periksa konfigurasi database.', 500)
     }
-    if (!rab) return apiError('RAB tidak ditemukan atau akun tidak memiliki akses.', 404)
+    if (!rab) return apiError('RAB tidak ditemukan.', 404)
 
-    const { data: items, error: itemsError } = await authClient
+    const { data: items, error: itemsError } = await admin
       .from('rab_item')
       .select('*')
       .eq('rab_id', rabId)
       .order('urutan', { ascending: true })
     if (itemsError) {
       console.error('Google Sheets RAB items read:', itemsError)
-      return apiError('Tidak dapat membaca rincian RAB.', 403)
+      return apiError('Tidak dapat membaca rincian RAB.', 500)
     }
-
-    const config = getOAuthConfig()
-    const admin = getSupabaseAdmin()
     const { data: connection, error: connectionError } = await admin
       .from('rab_google_sheets')
       .select('google_email, refresh_token_encrypted')
