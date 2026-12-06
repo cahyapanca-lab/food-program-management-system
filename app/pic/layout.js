@@ -7,6 +7,7 @@ import { useTable } from '@/lib/useTable'
 import { iso } from '@/lib/util'
 import BelAdmin from '@/components/BelAdmin'
 import { IkonRumah } from '@/components/Ikon'
+import BottomNav from '@/components/BottomNav'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -31,7 +32,7 @@ function Login() {
   )
 }
 
-function Nav() {
+function Nav({ showLeaders = false }) {
   const path = usePathname()
   const { rows: pengajuan } = useTable('pengajuan', { order: 'id' })
   const { rows: tugas } = useTable('tugas', { order: 'id' })
@@ -45,6 +46,7 @@ function Nav() {
     ['/pic/rekomendasi', 'Rekomendasi Kegiatan'], ['/pic/jadwal', 'Jadwal Aksi'], ['/pic/rab', 'RAB'], ['/pic/lpd', 'LPD'],
     ['/pic/mitra-dana', 'Mitra & Dana'], ['/pic/opname', 'Stok Alat'], ['/pic/tugas', 'To-do'],
     ['/pic/relawan', 'Relawan'], ['/pic/komentar', 'Komentar'], ['/pic/laporan', 'Laporan'],
+    ...(showLeaders ? [['/leaders', 'Dashboard Leaders']] : []),
   ]
   const lencana = (href) => (
     <>
@@ -82,27 +84,75 @@ export default function AdminLayout({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
   const uid = ses?.user?.id
-  const [leader, setLeader] = useState(undefined) // undefined = sedang dicek
+  const [akses, setAkses] = useState(undefined)
   useEffect(() => {
-    if (!uid) { setLeader(undefined); return }
+    if (!uid) { setAkses(undefined); return }
     let batal = false
-    supabase.rpc('profil_leader').then(({ data, error }) => {
-      if (!batal) setLeader(!error && data?.leader === true)
+    supabase.rpc('profil_akses').then(({ data, error }) => {
+      if (batal) return
+      if (error) setAkses({ error: error.message, leader: false, pic: false })
+      else setAkses(data || { leader: false, pic: false })
     })
     return () => { batal = true }
   }, [uid])
   if (ses === undefined) return <div className="wrap">Memuat…</div>
   if (!ses) return <Login />
-  if (leader === undefined) return <div className="wrap">Memuat…</div>
-  if (leader) return (
+  if (akses === undefined) return <div className="wrap">Memuat…</div>
+  if (akses.error) return (
+    <div className="wrap" style={{ maxWidth: 560 }}>
+      <div className="card">
+        <h2>Konfigurasi akses belum tersedia</h2>
+        <p className="m">Jalankan migrasi_v27.sql di Supabase sebelum membuka Dashboard PIC.</p>
+        <p className="m" style={{ fontSize: 12 }}>{akses.error}</p>
+        <button className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button>
+      </div>
+    </div>
+  )
+  if (akses.leader && !akses.pic) return (
     <div className="wrap" style={{ maxWidth: 440 }}>
       <div className="card">
         <h2>Akun leaders</h2>
-        <div className="m">Akun ini khusus untuk dashboard leaders (hanya melihat dan berkomentar).</div>
+        <div className="m">Akun ini memiliki akses Dashboard Leaders (hanya melihat dan berkomentar), belum memiliki akses PIC.</div>
         <div className="m" style={{ marginTop: 6 }}>Masuk sebagai {ses.user?.email}</div>
         <div className="f"><Link href="/leaders"><button>Buka dashboard leaders</button></Link><button className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button></div>
       </div>
     </div>
   )
-  return (<div className="pic-shell"><Nav /><div className="wrap">{children}</div></div>)
+  if (!akses.pic) return (
+    <div className="wrap" style={{ maxWidth: 520 }}>
+      <div className="card">
+        <h2>Akses PIC tidak tersedia</h2>
+        <p className="m">Akun ini belum memiliki izin untuk membuka Dashboard PIC. Hubungi administrator FPMS.</p>
+        <button className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button>
+      </div>
+    </div>
+  )
+  return (
+    <div className="pic-shell">
+      <Nav showLeaders={akses.leader} />
+      <div className="wrap">{children}</div>
+      <BottomNav
+        activeKey={undefined}
+        primary={[
+          { key: 'dashboard', href: '/pic', label: 'Home', icon: 'home' },
+          { key: 'aset', href: '/pic/aset', label: 'Aset', icon: 'aset' },
+          { key: 'jadwal', href: '/pic/jadwal', label: 'Jadwal', icon: 'jadwal' },
+          { key: 'laporan', href: '/pic/laporan', label: 'Laporan', icon: 'laporan' },
+        ]}
+        more={[
+          { key: 'pengajuan', href: '/pic/pengajuan', label: 'Usulan Aset', icon: 'usulan' },
+          { key: 'rekomendasi', href: '/pic/rekomendasi', label: 'Rekomendasi Kegiatan', icon: 'rekomendasi' },
+          { key: 'rab', href: '/pic/rab', label: 'RAB', icon: 'rab' },
+          { key: 'lpd', href: '/pic/lpd', label: 'LPD', icon: 'lpd' },
+          { key: 'mitra', href: '/pic/mitra-dana', label: 'Mitra & Dana', icon: 'mitra' },
+          { key: 'stok', href: '/pic/opname', label: 'Stok Alat', icon: 'stok' },
+          { key: 'todo', href: '/pic/tugas', label: 'To-do', icon: 'todo' },
+          { key: 'relawan', href: '/pic/relawan', label: 'Relawan', icon: 'relawan' },
+          { key: 'komentar', href: '/pic/komentar', label: 'Komentar', icon: 'komentar' },
+          ...(akses.leader ? [{ key: 'leaders', href: '/leaders', label: 'Dashboard Leaders', icon: 'operasional' }] : []),
+        ]}
+        onLogout={() => supabase.auth.signOut()}
+      />
+    </div>
+  )
 }

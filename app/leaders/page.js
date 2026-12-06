@@ -443,7 +443,7 @@ function LeaderRekomendasi() {
 function Isi({ user }) {
   const [jenis, setJenis] = useState('bulanan')
   const [off, setOff] = useState(0)
-  const [profil, setProfil] = useState(null)
+  const [profil, setProfil] = useState(undefined)
   const [tab, setTab] = useState('ringkasan')
   const per = useMemo(() => periodeDari(jenis, off), [jenis, off])
   const { d, err } = useDataPeriode(per)
@@ -453,8 +453,24 @@ function Isi({ user }) {
   const { data: keuangan, err: errKeuangan } = useLeaderDataArgs('leader_keuangan_detail', { p_mulai: per.mulai, p_akhir: per.akhir })
 
   useEffect(() => {
-    supabase.rpc('profil_leader').then(({ data }) => setProfil(data || null))
+    supabase.rpc('profil_akses').then(({ data }) => setProfil(data || null))
   }, [user?.id])
+
+  // Batasi halaman Leaders hanya untuk akun yang terdaftar sebagai Leaders.
+  // Proteksi data utama tetap ditegakkan oleh pemeriksaan role pada RPC Supabase.
+  if (profil === undefined) return <div className="wrap">Memeriksa akses akun…</div>
+  if (!profil?.leader) return (
+    <div className="wrap" style={{ maxWidth: 520 }}>
+      <div className="card">
+        <h2>Akses Dashboard Leaders tidak tersedia</h2>
+        <p className="m">Akun ini tidak terdaftar sebagai Leaders. Silakan gunakan dashboard sesuai hak akses.</p>
+        <div className="f">
+          {profil?.pic && <Link href="/pic" className="btn-line">Buka Dashboard PIC</Link>}
+          <button className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button>
+        </div>
+      </div>
+    </div>
+  )
 
   // Unduh laporan (hanya membaca): isinya persis data yang tampil di dashboard ini.
   const unduh = d && asetL && jadL ? (
@@ -472,7 +488,10 @@ function Isi({ user }) {
           <div>Program Pangan - Sekolah Relawan (BUYD &amp; FFC)</div>
           <div className="hd">{profil?.nama ? `${profil.nama} · ` : ''}{user?.email}</div>
         </div>
-        <div className="f" style={{ margin: 0 }}><button onClick={() => supabase.auth.signOut()}>Keluar</button></div>
+        <div className="f" style={{ margin: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {profil?.pic && <Link href="/pic" className="btn-line">Buka Dashboard PIC →</Link>}
+          <button onClick={() => supabase.auth.signOut()}>Keluar</button>
+        </div>
       </div>
 
       <div className="leaders-tabs-wrap">
