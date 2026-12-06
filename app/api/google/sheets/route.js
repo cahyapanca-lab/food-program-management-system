@@ -137,8 +137,8 @@ export async function POST(request) {
     }
     const googleAccessToken = tokenPayload.access_token
 
-    const safeTitle = String(rab.judul || \`RAB \${rab.program || ''}\`).replace(/[\\/:*?"<>|]/g, '-').slice(0, 150)
-    const title = \`FPMS - \${safeTitle}\`
+    const safeTitle = String(rab.judul || `RAB ${rab.program || ''}`).replace(/[\\/:*?"<>|]/g, '-').slice(0, 150)
+    const title = `FPMS - ${safeTitle}`
 
     // Follow the uploaded SOP workbook: one sheet, with implementation and
     // operational sections, a financial summary, and the original approvals.
@@ -204,15 +204,15 @@ export async function POST(request) {
         ['A11:J11', 10, 11, 0, 10],
       ]
       for (let column = 0; column < 10; column += 1) {
-        mergeRanges.push([\`column-\${column}\`, 11, 13, column, column + 1])
+        mergeRanges.push([`column-${column}`, 11, 13, column, column + 1])
       }
       mergeRanges.push(
-        [\`A\${totalRow}:F\${totalRow}\`, totalRow - 1, totalRow, 0, 6],
-        [\`B\${approvalHeaderRow}:D\${approvalHeaderRow}\`, approvalHeaderRow - 1, approvalHeaderRow, 1, 4],
-        [\`B\${approvalNamesRow}:D\${approvalNamesRow}\`, approvalNamesRow - 1, approvalNamesRow, 1, 4],
-        [\`F\${approvalNamesRow}:G\${approvalNamesRow}\`, approvalNamesRow - 1, approvalNamesRow, 5, 7],
-        [\`B\${approvalRolesRow}:D\${approvalRolesRow}\`, approvalRolesRow - 1, approvalRolesRow, 1, 4],
-        [\`F\${approvalRolesRow}:G\${approvalRolesRow}\`, approvalRolesRow - 1, approvalRolesRow, 5, 7],
+        [`A${totalRow}:F${totalRow}`, totalRow - 1, totalRow, 0, 6],
+        [`B${approvalHeaderRow}:D${approvalHeaderRow}`, approvalHeaderRow - 1, approvalHeaderRow, 1, 4],
+        [`B${approvalNamesRow}:D${approvalNamesRow}`, approvalNamesRow - 1, approvalNamesRow, 1, 4],
+        [`F${approvalNamesRow}:G${approvalNamesRow}`, approvalNamesRow - 1, approvalNamesRow, 5, 7],
+        [`B${approvalRolesRow}:D${approvalRolesRow}`, approvalRolesRow - 1, approvalRolesRow, 1, 4],
+        [`F${approvalRolesRow}:G${approvalRolesRow}`, approvalRolesRow - 1, approvalRolesRow, 5, 7],
       )
 
       const requests = []
@@ -338,39 +338,39 @@ export async function POST(request) {
         { range: 'B9', values: [['Operasional']] },
         { range: 'B10', values: [['Total']] },
         { range: 'A12:J12', values: [['No.', 'Uraian', 'Qty', 'Frek', 'Satuan', 'Harga Satuan', 'Jumlah', 'Keterangan', 'Hari', 'Tanggal']] },
-        { range: \`B\${implementationHeaderRow}\`, values: [['Bantuan Implementasi']] },
-        { range: \`G\${implementationHeaderRow}\`, values: [[\`=SUM(G\${implementationStartRow}:G\${implementationEndRow})\`]] },
-        { range: \`B\${operationalHeaderRow}\`, values: [['Operasional']] },
-        { range: \`G\${operationalHeaderRow}\`, values: [[\`=SUM(G\${operationalStartRow}:G\${operationalEndRow})\`]] },
-        { range: \`A\${totalRow}\`, values: [['Total']] },
-        { range: \`G\${totalRow}\`, values: [[\`=SUM(G\${implementationHeaderRow},G\${operationalHeaderRow})\`]] },
-        { range: 'E8', values: [[\`=G\${implementationHeaderRow}\`]] },
-        { range: 'E9', values: [[\`=G\${operationalHeaderRow}\`]] },
+        { range: `B${implementationHeaderRow}`, values: [['Bantuan Implementasi']] },
+        { range: `G${implementationHeaderRow}`, values: [[`=SUM(G${implementationStartRow}:G${implementationEndRow})`]] },
+        { range: `B${operationalHeaderRow}`, values: [['Operasional']] },
+        { range: `G${operationalHeaderRow}`, values: [[`=SUM(G${operationalStartRow}:G${operationalEndRow})`]] },
+        { range: `A${totalRow}`, values: [['Total']] },
+        { range: `G${totalRow}`, values: [[`=SUM(G${implementationHeaderRow},G${operationalHeaderRow})`]] },
+        { range: 'E8', values: [[`=G${implementationHeaderRow}`]] },
+        { range: 'E9', values: [[`=G${operationalHeaderRow}`]] },
         { range: 'E10', values: [['=E8+E9']] },
-        { range: \`B\${approvalHeaderRow}\`, values: [['Mengetahui']] },
-        { range: \`B\${approvalNamesRow}\`, values: [['Umar Yanto']] },
-        { range: \`F\${approvalNamesRow}\`, values: [['Abdul Manaf']] },
-        { range: \`I\${approvalNamesRow}\`, values: [['Iqun']] },
-        { range: \`B\${approvalRolesRow}\`, values: [['Senior Manager Program']] },
-        { range: \`F\${approvalRolesRow}\`, values: [['Manager of SDM']] },
-        { range: \`I\${approvalRolesRow}\`, values: [['Admin']] },
+        { range: `B${approvalHeaderRow}`, values: [['Mengetahui']] },
+        { range: `B${approvalNamesRow}`, values: [['Umar Yanto']] },
+        { range: `F${approvalNamesRow}`, values: [['Abdul Manaf']] },
+        { range: `I${approvalNamesRow}`, values: [['Iqun']] },
+        { range: `B${approvalRolesRow}`, values: [['Senior Manager Program']] },
+        { range: `F${approvalRolesRow}`, values: [['Manager of SDM']] },
+        { range: `I${approvalRolesRow}`, values: [['Admin']] },
       ]
 
-      const addItemRows = (group, startRow, defaultUnit) => {
-        for (let index = 0; index < Math.max(6, group.length); index += 1) {
+      const addItemRows = (group, startRow, defaultUnit, lineCount) => {
+        for (let index = 0; index < lineCount; index += 1) {
           const row = startRow + index
           const item = group[index]
           const notes = item
             ? [
                 item.keterangan ? String(item.keterangan) : '',
-                item.kota ? \`Kota: \${item.kota}\` : '',
-                item.jumlah_pm == null ? '' : \`Jumlah PM: \${item.jumlah_pm}\`,
-                item.metode_estimasi ? \`Metode estimasi: \${item.metode_estimasi}\` : '',
+                item.kota ? `Kota: ${item.kota}` : '',
+                item.jumlah_pm == null ? '' : `Jumlah PM: ${item.jumlah_pm}`,
+                item.metode_estimasi ? `Metode estimasi: ${item.metode_estimasi}` : '',
               ].filter(Boolean).join(' | ')
             : ''
           const dateValue = item?.tanggal ? String(item.tanggal).slice(0, 10) : ''
           valuesData.push({
-            range: \`A\${row}:J\${row}\`,
+            range: `A${row}:J${row}`,
             values: [[
               index + 1,
               item ? cleanCell(item.uraian) : '',
@@ -378,23 +378,23 @@ export async function POST(request) {
               item ? (number(item.frekuensi, 1) || 1) : '',
               item ? cleanCell(item.satuan || defaultUnit) : defaultUnit,
               item ? number(item.harga_satuan) : '',
-              \`=C\${row}*D\${row}*F\${row}\`,
+              `=C${row}*D${row}*F${row}`,
               notes,
-              \`=IF(J\${row}="","",CHOOSE(WEEKDAY(J\${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))\`,
+              `=IF(J${row}="","",CHOOSE(WEEKDAY(J${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))`,
               dateValue,
             ]],
           })
         }
       }
-      addItemRows(implementationItems, implementationStartRow, 'Porsi x Aksi')
-      addItemRows(operationalItems, operationalStartRow, 'Paket x Aksi')
+      addItemRows(implementationItems, implementationStartRow, 'Porsi x Aksi', implementationLineCount)
+      addItemRows(operationalItems, operationalStartRow, 'Paket x Aksi', operationalLineCount)
 
-      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}:batchUpdate\`, googleAccessToken, {
+      await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, googleAccessToken, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requests }),
       })
-      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}/values:batchUpdate\`, googleAccessToken, {
+      await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, googleAccessToken, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: valuesData }),
@@ -437,7 +437,7 @@ export async function POST(request) {
           },
         },
       ]
-      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}:batchUpdate\`, googleAccessToken, {
+      await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, googleAccessToken, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requests: formatRequests }),
@@ -445,9 +445,9 @@ export async function POST(request) {
     } catch (writeError) {
       // Do not leave an incomplete spreadsheet behind when creating or filling it fails.
       if (spreadsheetId) {
-        await fetch(\`https://www.googleapis.com/drive/v3/files/\${encodeURIComponent(spreadsheetId)}\`, {
+        await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(spreadsheetId)}`, {
           method: 'DELETE',
-          headers: { Authorization: \`Bearer \${googleAccessToken}\` },
+          headers: { Authorization: `Bearer ${googleAccessToken}` },
           cache: 'no-store',
         }).catch(() => null)
       }
