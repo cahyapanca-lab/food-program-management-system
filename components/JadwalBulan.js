@@ -87,7 +87,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
             <option value="semua">Semua pelaksana</option><option value="SR">SR</option><option value="Jejaring">Jejaring</option>
           </select>
         </label>
-        <button type="button" onClick={unduhExcel} disabled={!list.length}>Unduh Excel</button>
+        <button type="button" onClick={unduhExcel} disabled={!list.length}>Unduh Excel (CSV)</button>
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
         <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>

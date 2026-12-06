@@ -80,9 +80,18 @@ function FormJadwal({ j, aset, kenal, close, reload, tugasTerkait = [], onTambah
     reload(); close()
   }
   async function hapus() {
-    if (!confirm('Hapus jadwal ini?')) return
-    await supabase.from('jadwal_aksi').delete().eq('id', f.id)
-    reload(); close()
+    if (!f.id || busy) return
+    const pesan = 'Hapus Jadwal Aksi ini secara permanen?\\n\\nSemua to-do dan checklist terkait, rincian RAB milik jadwal ini, serta LPD dan revisinya yang ikut terhapus akan dibersihkan. Dokumen RAB bersama yang masih dipakai jadwal lain tetap dipertahankan. Master Data Aset dan Riwayat Implementasi Aset tetap aman.\\n\\nTindakan ini tidak dapat dibatalkan.'
+    if (!confirm(pesan)) return
+    setBusy(true); setErr('')
+    try {
+      const { data, error } = await supabase.rpc('fpms_hapus_jadwal_aksi', { p_jadwal_id: Number(f.id) })
+      if (error) { setErr('Jadwal belum terhapus: ' + error.message); return }
+      if (!data?.deleted) { setErr('Supabase tidak mengonfirmasi penghapusan. Muat ulang halaman dan periksa kembali.'); return }
+      reload(); close()
+    } catch (e) {
+      setErr('Jadwal belum terhapus: ' + (e?.message || 'Koneksi database gagal.'))
+    } finally { setBusy(false) }
   }
   return (
     <div className="modal" onClick={() => !busy && close()}><div onClick={(e) => e.stopPropagation()}>
