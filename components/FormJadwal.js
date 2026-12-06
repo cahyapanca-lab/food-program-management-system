@@ -85,10 +85,14 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   }
   async function hapus() {
     if (!f.id || busy) return
-    const pesan = `Hapus Jadwal Aksi ini?${cl.length ? `
-${cl.length} checklist persiapan akan ikut dihapus.` : ''}
+    const pesan = `Hapus Jadwal Aksi ini secara permanen?${cl.length ? `\n${cl.length} checklist persiapan akan ikut dihapus.` : ''}
 
-To-do biasa tetap disimpan tetapi dilepas dari jadwal. RAB dan LPD tetap dipertahankan sebagai arsip; tautannya ke jadwal ini akan dilepas. Data Data Aset tidak ikut dihapus.`
+Semua to-do dan checklist yang terhubung akan dihapus.
+Rincian RAB yang terkait dengan jadwal ini akan dihapus. Dokumen RAB bersama yang masih dipakai jadwal lain tetap dipertahankan.
+LPD yang terhubung ke jadwal/RAB yang ikut terhapus, termasuk revisinya, akan dihapus.
+Master Data Aset dan seluruh Riwayat Implementasi Aset tetap aman dan tidak akan dihapus.
+
+Tindakan ini tidak dapat dibatalkan.`
     if (!confirm(pesan)) return
     setBusy(true); setErr('')
     let berhasil = false
