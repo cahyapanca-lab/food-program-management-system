@@ -87,19 +87,18 @@ export async function POST(request) {
       console.error('Google Sheets RAB items read:', itemsError)
       return apiError('Tidak dapat membaca rincian RAB.', 500)
     }
-    // Reuse a spreadsheet already linked to this RAB before requiring a new
-    // OAuth connection. This lets another authorized PIC/Leader open the same
-    // document without creating a duplicate spreadsheet.
+    // Reuse current SOP spreadsheets. Older two-tab spreadsheets are upgraded
+    // once to the official one-sheet SOP layout; the old file remains in Drive.
     const { data: existing, error: existingError } = await admin
       .from('rab_google_sheet_documents')
-      .select('spreadsheet_url, google_domain_shared, sharing_warning')
+      .select('spreadsheet_url, google_domain_shared, sharing_warning, template_version')
       .eq('rab_id', rabId)
       .maybeSingle()
     if (existingError) {
       console.error('Google Sheets mapping read:', existingError)
       return apiError('Tabel tautan Google Sheets belum siap. Jalankan migrasi_rab_google_sheet_documents.sql di Supabase SQL Editor.', 500)
     }
-    if (existing?.spreadsheet_url) {
+    if (existing?.spreadsheet_url && Number(existing.template_version || 1) >= 2) {
       return NextResponse.json({
         url: existing.spreadsheet_url,
         existing: true,
@@ -107,6 +106,7 @@ export async function POST(request) {
         sharing_warning: existing.sharing_warning || null,
       })
     }
+    const previousSpreadsheetUrl = existing?.spreadsheet_url || null
 
     const { data: connection, error: connectionError } = await admin
       .from('rab_google_sheets')
@@ -486,6 +486,7 @@ export async function POST(request) {
       google_email: connection.google_email,
       google_domain_shared: domainShared,
       sharing_warning: sharingWarning,
+      template_version: 2,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'rab_id' })
     if (saveMappingError) throw saveMappingError
@@ -493,6 +494,8 @@ export async function POST(request) {
     return NextResponse.json({
       url: spreadsheetUrl,
       existing: false,
+      replaced_legacy: Boolean(previousSpreadsheetUrl),
+      previous_url: previousSpreadsheetUrl,
       domain_shared: domainShared,
       sharing_warning: sharingWarning,
     })
