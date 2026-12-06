@@ -314,6 +314,67 @@ async function pullSheetToFpms({ rab, items, spreadsheetId, accessToken, admin }
     throw new Error('ID pengenal baris belum tersedia di spreadsheet ini. Klik "Kirim FPMS → Sheets" satu kali terlebih dahulu, lalu tarik perubahan dari Sheets.')
   }
 
+  // Validate the entire incoming sheet before writing anything to FPMS.
+  // This prevents a malformed later row from leaving earlier rows partially updated.
+  const seenItemIds = new Set()
+  for (const { kind, rowNumber, row } of itemRows) {
+    const rawId = cell(row, 10)
+    if (rawId !== '') {
+      const numericId = numericCell(rawId, NaN)
+      if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+        throw new Error(`ID item pada baris ${rowNumber} tidak valid. Tidak ada perubahan yang disimpan.`)
+      }
+      const itemId = String(numericId)
+      if (seenItemIds.has(itemId)) {
+        throw new Error(`ID item ${itemId} muncul lebih dari sekali di spreadsheet. Periksa baris ${rowNumber}. Tidak ada perubahan yang disimpan.`)
+      }
+      seenItemIds.add(itemId)
+      const existing = existingById.get(itemId)
+      if (!existing || existing.jenis !== kind) {
+        throw new Error(`ID item di baris ${rowNumber} tidak cocok dengan RAB ini. Tidak ada perubahan yang disimpan.`)
+      }
+    }
+
+    if (!textCell(cell(row, 1))) {
+      throw new Error(`Uraian pada baris ${rowNumber} wajib diisi. Tidak ada perubahan yang disimpan.`)
+    }
+
+    const qtyRaw = cell(row, 2)
+    const frequencyRaw = cell(row, 3)
+    const priceRaw = cell(row, 5)
+    const qty = qtyRaw === '' ? 0 : numericCell(qtyRaw, NaN)
+    const frequency = frequencyRaw === '' ? 1 : numericCell(frequencyRaw, NaN)
+    const unitPrice = priceRaw === '' ? 0 : numericCell(priceRaw, NaN)
+    if (!Number.isFinite(qty) || qty < 0) {
+      throw new Error(`Qty pada baris ${rowNumber} harus berupa angka nol atau lebih. Tidak ada perubahan yang disimpan.`)
+    }
+    if (!Number.isFinite(frequency) || frequency <= 0) {
+      throw new Error(`Frekuensi pada baris ${rowNumber} harus berupa angka lebih dari nol. Tidak ada perubahan yang disimpan.`)
+    }
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new Error(`Harga satuan pada baris ${rowNumber} harus berupa angka nol atau lebih. Tidak ada perubahan yang disimpan.`)
+    }
+
+    const pmValue = cell(row, 12)
+    if (pmValue !== '') {
+      const pm = numericCell(pmValue, NaN)
+      if (!Number.isSafeInteger(pm) || pm < 0) {
+        throw new Error(`Jumlah penerima manfaat pada baris ${rowNumber} harus berupa bilangan bulat nol atau lebih. Tidak ada perubahan yang disimpan.`)
+      }
+    }
+
+    const rawDate = cell(row, 9)
+    if (rawDate !== '' && !dateCell(rawDate)) {
+      throw new Error(`Tanggal pada baris ${rowNumber} tidak valid. Gunakan tanggal yang dikenali Google Sheets. Tidak ada perubahan yang disimpan.`)
+    }
+  }
+
+  const preflightPeriodText = textCell(cell(values[4], 2))
+  const preflightPeriods = preflightPeriodText.match(/\\d{4}-\\d{2}-\\d{2}/g) || []
+  if (preflightPeriods.length >= 2 && preflightPeriods[1] < preflightPeriods[0]) {
+    throw new Error('Rentang tanggal pada ringkasan tidak valid. Tidak ada perubahan yang disimpan.')
+  }
+
   let updated = 0
   let inserted = 0
   let sequence = Math.max(0, ...items.map((item) => Number(item.urutan) || 0))
