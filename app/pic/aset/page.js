@@ -21,6 +21,7 @@ import { bangunRiwayat, KOSONG, hitungAksi } from '@/lib/riwayat'
 import SinkronAset from '@/components/SinkronAset'
 import FormJadwal, { JADWAL_KOSONG } from '@/components/FormJadwal'
 import { excelAset, profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
+import { StatusJadwalAset, NotifikasiJadwalAset } from '@/components/StatusJadwalAset'
 
 function petaLink(a) {
   if (a.latitude != null && a.longitude != null) return openUrl({ lat: a.latitude, lng: a.longitude })
@@ -117,6 +118,7 @@ export default function AsetPage() {
       {error && <div className="err">{error}</div>}
       {info && <div className="ok">{info} <Link href="/pic/jadwal">Buka Jadwal</Link> <button type="button" className="sec" onClick={() => setInfo('')}>Tutup</button></div>}
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
+      <NotifikasiJadwalAset aset={rows} jadwal={jadwal} />
       <SinkronAset jadwal={jadwal} aset={rows} impl={impl} reload={() => { reloadJadwal(); reload() }} />
       <div className="card">
         <div className="f aset-toolbar">
@@ -167,7 +169,7 @@ export default function AsetPage() {
             return (
               <tr key={a.id}>
                 <td><input type="checkbox" checked={!!a.sudah_implementasi} onChange={(e) => centang(a, e.target.checked)} aria-label="Sudah implementasi" /></td>
-                <td><button type="button" onClick={() => setDetail(a)} title="Lihat detail aset" style={{ background: 'none', border: 0, padding: 0, color: 'var(--a)', font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>{a.nama}</button>{a.dari_pengajuan && <span className="badge">baru</span>}{(rekomendasiByAset.get(String(a.id)) || []).length > 0 && <span className="badge">{rekomendasiByAset.get(String(a.id)).length} kegiatan</span>}</td>
+                <td><button type="button" onClick={() => setDetail(a)} title="Lihat detail aset" style={{ background: 'none', border: 0, padding: 0, color: 'var(--a)', font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>{a.nama}</button>{a.dari_pengajuan && <span className="badge">baru</span>}<br/><StatusJadwalAset asetId={a.id} jadwal={jadwal} dariPengajuan={a.dari_pengajuan} />{(rekomendasiByAset.get(String(a.id)) || []).length > 0 && <span className="badge">{rekomendasiByAset.get(String(a.id)).length} kegiatan</span>}</td>
                 <td>{a.kota}</td><td>{a.cluster}</td>
                 <td>{a.program ? <span className={`tag ${a.program}`}>{a.program}</span> : '-'}</td>
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>

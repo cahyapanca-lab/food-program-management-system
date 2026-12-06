@@ -13,6 +13,7 @@ import { STATUS_TUGAS } from '@/lib/tugas'
 import TombolUnduh from '@/components/TombolUnduh'
 import DokumenList from '@/components/DokumenList'
 import { excelAset, profilAset, unduhDocx, unduhPaket } from '@/lib/ekspor'
+import { StatusJadwalAset, NotifikasiJadwalAset } from '@/components/StatusJadwalAset'
 
 function petaLink(a) {
   if (a.latitude != null && a.longitude != null) return openUrl({ lat: a.latitude, lng: a.longitude })
@@ -34,6 +35,7 @@ const SORTS = [
 export default function AsetPage() {
   const { rows, reload, error } = useTable('aset')
   const { rows: tugas } = useTable('tugas')
+  const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
   const [q, setQ] = useState(''); const [fk, setFk] = useState(''); const [fc, setFc] = useState('')
   const [fp, setFp] = useState(''); const [fi, setFi] = useState('')
   const [sort, setSort] = useState('nama:asc')
@@ -80,6 +82,7 @@ export default function AsetPage() {
       <div className="m">Cari, urutkan, edit, dan hubungi PIC langsung lewat WhatsApp</div>
       {error && <div className="err">{error}</div>}
       {cek && <CekDuplikat rows={rows} reload={reload} tutup={() => setCek(false)} />}
+      <NotifikasiJadwalAset aset={rows} jadwal={jadwal} />
       <div className="card">
         <div className="f">
           <input placeholder="Cari nama aset / kota / PIC / nomor" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
@@ -122,7 +125,7 @@ export default function AsetPage() {
             return (
               <tr key={a.id}>
                 <td><input type="checkbox" checked={!!a.sudah_implementasi} onChange={(e) => centang(a, e.target.checked)} aria-label="Sudah implementasi" /></td>
-                <td>{a.nama}{a.dari_pengajuan && <span className="badge">baru</span>}</td>
+                <td>{a.nama}{a.dari_pengajuan && <span className="badge">baru</span>}<br/><StatusJadwalAset asetId={a.id} jadwal={jadwal} dariPengajuan={a.dari_pengajuan} /></td>
                 <td>{a.kota}</td><td>{a.cluster}</td>
                 <td>{a.program ? <span className={`tag ${a.program}`}>{a.program}</span> : '-'}</td>
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>
