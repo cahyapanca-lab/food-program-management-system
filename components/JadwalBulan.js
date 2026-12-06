@@ -63,7 +63,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
     return '"' + s.replace(/"/g, '""') + '"'
   }
   function unduhExcel() {
-    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCsv).join(';')).join('\\r\\n')
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCsv).join(';')).join(String.fromCharCode(13, 10))
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
