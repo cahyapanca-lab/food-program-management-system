@@ -222,7 +222,7 @@ export async function POST(request) {
           valueInputOption: 'USER_ENTERED',
           data: [
             { range: "'Ringkasan RAB'!A1:B16", values: summaryRows },
-            { range: "'Rincian RAB'!A1:M${detailRows.length}", values: detailRows },
+            { range: `'Rincian RAB'!A1:M${detailRows.length}`, values: detailRows },
           ],
         }),
       })
