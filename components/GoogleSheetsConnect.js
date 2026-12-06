@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 export default function GoogleSheetsConnect({ rabId, rabTitle }) {
   const [loading, setLoading] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [syncing, setSyncing] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [sheetUrl, setSheetUrl] = useState('')
@@ -35,6 +36,40 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
     } catch (e) {
       setError(e?.message || 'Koneksi Google gagal dimulai.')
       setLoading(false)
+    }
+  }
+
+  async function syncSpreadsheet(direction) {
+    if (!rabId || !sheetUrl) return
+    const toSheet = direction === 'to_sheet'
+    const confirmed = window.confirm(toSheet
+      ? 'Kirim data FPMS ke Google Sheets? Isi tabel rincian di Sheets akan diperbarui mengikuti data FPMS.'
+      : 'Tarik perubahan dari Google Sheets ke FPMS? Data rincian yang sama di FPMS akan diperbarui. Penghapusan baris di Sheets tidak akan menghapus item di FPMS.')
+    if (!confirmed) return
+
+    setSyncing(direction)
+    setError('')
+    setMessage('')
+    try {
+      const accessToken = await getSessionToken()
+      const response = await fetch('/api/google/sheets/sync', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ rab_id: Number(rabId), direction }),
+        cache: 'no-store',
+      })
+      const result = await response.json()
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Sinkronisasi Google Sheets gagal.')
+      setMessage(toSheet
+        ? `Selesai. ${result.exported || 0} item RAB dikirim dari FPMS ke Google Sheets.`
+        : `Selesai. ${result.updated || 0} item diperbarui dan ${result.inserted || 0} item baru ditambahkan ke FPMS. Perubahan ringkasan: ${result.header_updated ? 'ya' : 'tidak'}.`)
+    } catch (e) {
+      setError(e?.message || 'Sinkronisasi Google Sheets gagal.')
+    } finally {
+      setSyncing('')
     }
   }
 
@@ -87,9 +122,21 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
         {previousSheetUrl && <div style={{ marginTop: 6, fontSize: 12 }}><a href={previousSheetUrl} target="_blank" rel="noreferrer">Buka spreadsheet format sebelumnya (cadangan) ↗</a></div>}
       </div>
       {rabId ? (
-        <button type="button" onClick={createSpreadsheet} disabled={creating}>
-          {creating ? 'Menyiapkan spreadsheet…' : 'Buat / Buka Google Sheets'}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={createSpreadsheet} disabled={creating || Boolean(syncing)}>
+            {creating ? 'Menyiapkan spreadsheet…' : 'Buat / Buka Google Sheets'}
+          </button>
+          {sheetUrl && (
+            <>
+              <button type="button" onClick={() => syncSpreadsheet('to_sheet')} disabled={creating || Boolean(syncing)}>
+                {syncing === 'to_sheet' ? 'Mengirim…' : 'Kirim FPMS → Sheets'}
+              </button>
+              <button type="button" onClick={() => syncSpreadsheet('from_sheet')} disabled={creating || Boolean(syncing)}>
+                {syncing === 'from_sheet' ? 'Menarik…' : 'Tarik Sheets → FPMS'}
+              </button>
+            </>
+          )}
+        </div>
       ) : (
         <button type="button" onClick={connect} disabled={loading}>
           {loading ? 'Menghubungkan…' : 'Hubungkan Google'}
