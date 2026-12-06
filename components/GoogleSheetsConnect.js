@@ -11,6 +11,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
   const [message, setMessage] = useState('')
   const [sheetUrl, setSheetUrl] = useState('')
   const [previousSheetUrl, setPreviousSheetUrl] = useState('')
+  const [repairNeeded, setRepairNeeded] = useState(false)
 
   async function getSessionToken() {
     const { data: { session }, error: sessionError } = await supabase.auth.getSession()
@@ -63,23 +64,29 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
       })
       const result = await response.json()
       if (!response.ok || !result.ok) throw new Error(result.error || 'Sinkronisasi Google Sheets gagal.')
+      setRepairNeeded(false)
       setMessage(toSheet
         ? `Selesai. ${result.exported || 0} item RAB dikirim dari FPMS ke Google Sheets.`
         : `Selesai. ${result.updated || 0} item diperbarui dan ${result.inserted || 0} item baru ditambahkan ke FPMS. Perubahan ringkasan: ${result.header_updated ? 'ya' : 'tidak'}.`)
     } catch (e) {
-      setError(e?.message || 'Sinkronisasi Google Sheets gagal.')
+      const message = e?.message || 'Sinkronisasi Google Sheets gagal.'
+      setError(message)
+      setRepairNeeded(toSheet && /Header tabel rincian RAB tidak ditemukan|Bagian Bantuan Implementasi tidak ditemukan|Bagian Operasional tidak ditemukan|Baris Total tidak ditemukan/i.test(message))
     } finally {
       setSyncing('')
     }
   }
 
-  async function createSpreadsheet() {
+  async function createSpreadsheet(forceRecreate = false) {
     if (!rabId) return
+    if (forceRecreate && !window.confirm('Buat spreadsheet SOP baru dari data FPMS? Spreadsheet lama tidak dihapus dan tetap tersimpan di Google Drive sebagai cadangan. Tautan aktif RAB ini akan beralih ke spreadsheet baru.')) return
     setCreating(true)
     setError('')
     setMessage('')
-    setSheetUrl('')
-    setPreviousSheetUrl('')
+    if (!forceRecreate) {
+      setSheetUrl('')
+      setPreviousSheetUrl('')
+    }
     try {
       const accessToken = await getSessionToken()
       const response = await fetch('/api/google/sheets', {
@@ -88,13 +95,14 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ rab_id: Number(rabId) }),
+        body: JSON.stringify({ rab_id: Number(rabId), force_recreate: forceRecreate }),
         cache: 'no-store',
       })
       const result = await response.json()
       if (!response.ok || !result.url) throw new Error(result.error || 'Gagal membuat Google Sheets RAB.')
       setSheetUrl(result.url)
       setPreviousSheetUrl(result.previous_url || '')
+      setRepairNeeded(false)
       setMessage(result.replaced_legacy
         ? 'Spreadsheet RAB diperbarui ke format SOP. File sebelumnya tetap disimpan di Google Drive sebagai cadangan.'
         : result.existing ? 'Spreadsheet untuk RAB ini sudah tersedia.' : 'Google Sheets RAB berhasil dibuat.')
@@ -128,6 +136,9 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
           </button>
           {sheetUrl && (
             <>
+              {repairNeeded && <button type="button" className="sec" onClick={() => createSpreadsheet(true)} disabled={creating || Boolean(syncing)}>
+                {creating ? 'Memulihkan…' : 'Pulihkan format SOP (buat ulang Sheets)'}
+              </button>}
               <button type="button" onClick={() => syncSpreadsheet('to_sheet')} disabled={creating || Boolean(syncing)}>
                 {syncing === 'to_sheet' ? 'Mengirim…' : 'Kirim FPMS → Sheets'}
               </button>
