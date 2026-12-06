@@ -3,18 +3,22 @@ import { decryptRefreshToken, encryptRefreshToken, getOAuthConfig, getSupabaseAd
 
 export const runtime = 'nodejs'
 
-function backToRab(status) {
-  const url = new URL('/pic/rab', process.env.NEXT_PUBLIC_APP_URL || 'https://food-program-management-system.vercel.app')
+function backToRab(status, destination = '/pic/rab') {
+  const safeDestination = destination === '/leaders' ? '/leaders' : '/pic/rab'
+  const url = new URL(safeDestination, process.env.NEXT_PUBLIC_APP_URL || 'https://food-program-management-system.vercel.app')
   url.searchParams.set('google', status)
   return NextResponse.redirect(url)
 }
 
 export async function GET(request) {
   const params = new URL(request.url).searchParams
-  if (params.get('error')) return backToRab('cancelled')
+  let destination = '/pic/rab'
   try {
     const config = getOAuthConfig()
     const payload = verifyState(params.get('state'), config.stateSecret)
+    destination = payload.role === 'leader' ? '/leaders' : '/pic/rab'
+    if (params.get('error')) return backToRab('cancelled', destination)
+
     const code = params.get('code')
     if (!code) throw new Error('Google tidak mengembalikan kode otorisasi.')
 
@@ -74,9 +78,9 @@ export async function GET(request) {
     }, { onConflict: 'user_id' })
     if (saveError) throw saveError
 
-    return backToRab('connected')
+    return backToRab('connected', destination)
   } catch (error) {
     console.error('Google OAuth callback error:', error)
-    return backToRab('error')
+    return backToRab('error', destination)
   }
 }
