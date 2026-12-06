@@ -104,9 +104,15 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
       setSheetUrl(result.url)
       setPreviousSheetUrl(result.previous_url || '')
       setRepairNeeded(false)
-      setMessage(result.replaced_legacy
-        ? 'Spreadsheet RAB diperbarui ke format SOP. File sebelumnya tetap disimpan di Google Drive sebagai cadangan.'
-        : result.existing ? 'Spreadsheet untuk RAB ini sudah tersedia.' : 'Google Sheets RAB berhasil dibuat.')
+      setMessage(forceRecreate
+        ? (result.previous_deleted
+          ? 'Pemulihan berhasil. Spreadsheet lama sudah dihapus dari Google Drive dan spreadsheet SOP baru sudah aktif.'
+          : result.previous_delete_warning
+            ? `Spreadsheet SOP baru sudah aktif. Peringatan penghapusan file lama: ${result.previous_delete_warning}`
+            : 'Spreadsheet SOP baru berhasil dibuat dan sudah aktif.')
+        : result.replaced_legacy
+          ? 'Spreadsheet RAB diperbarui ke format SOP. File format sebelumnya tetap tersimpan di Google Drive sebagai cadangan.'
+          : result.existing ? 'Spreadsheet untuk RAB ini sudah tersedia.' : 'Google Sheets RAB berhasil dibuat.')
       if (result.sharing_warning) setMessage((current) => `${current} ${result.sharing_warning}`)
       else if (result.domain_shared) setMessage((current) => `${current} Sudah dibagikan sebagai editor ke akun dalam domain sekolahrelawan.org.`)
     } catch (e) {
