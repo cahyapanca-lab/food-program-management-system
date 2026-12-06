@@ -167,7 +167,7 @@ export async function POST(request) {
           properties: {
             sheetId: 0,
             title: 'RAB',
-            gridProperties: { rowCount: Math.max(60, lastRow + 5), columnCount: 10, hideGridlines: true },
+            gridProperties: { rowCount: Math.max(60, lastRow + 5), columnCount: 14, hideGridlines: true },
           },
         }],
       }
@@ -212,7 +212,13 @@ export async function POST(request) {
         [`F${approvalRolesRow}:G${approvalRolesRow}`, approvalRolesRow - 1, approvalRolesRow, 5, 7],
       )
 
-      const requests = []
+      const requests = [{
+        updateDimensionProperties: {
+          range: { sheetId: 0, dimension: 'COLUMNS', startIndex: 10, endIndex: 14 },
+          properties: { hiddenByUser: true },
+          fields: 'hiddenByUser',
+        },
+      }]
       for (const [, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex] of mergeRanges) {
         requests.push({
           mergeCells: {
@@ -367,7 +373,7 @@ export async function POST(request) {
             : ''
           const dateValue = item?.tanggal ? String(item.tanggal).slice(0, 10) : ''
           valuesData.push({
-            range: `A${row}:J${row}`,
+            range: `A${row}:N${row}`,
             values: [[
               index + 1,
               item ? cleanCell(item.uraian) : '',
@@ -379,6 +385,10 @@ export async function POST(request) {
               notes,
               `=IF(J${row}="","",CHOOSE(WEEKDAY(J${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))`,
               dateValue,
+              item ? item.id : '',
+              item ? cleanCell(item.kota) : '',
+              item?.jumlah_pm == null ? '' : number(item.jumlah_pm),
+              item ? cleanCell(item.metode_estimasi || 'manual') : '',
             ]],
           })
         }
