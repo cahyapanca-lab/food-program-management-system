@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import MultiSelectFilter from '@/components/MultiSelectFilter'
+import GoogleSheetsConnect from '@/components/GoogleSheetsConnect'
 
 const fmt = (v) => Number(v || 0).toLocaleString('id-ID')
 const rp = (v) => `Rp ${fmt(v)}`
@@ -28,6 +29,7 @@ export default function LeaderKeuangan({ periode, data, err }) {
   return (
     <div className="card leader-module" style={{ marginTop: 14 }}>
       <div className="leader-module-head"><div><h2>Anggaran &amp; pertanggungjawaban</h2><p className="m">RAB dan LPD hanya dapat dilihat oleh Leaders · {periode.label}</p></div></div>
+      <GoogleSheetsConnect />
       <div className="leader-module-stats finance-stats">
         <button type="button" onClick={() => { setTab('rab'); setProgram([]); setStatus([]); setQ(''); setBuka(null) }}><span>Dokumen RAB</span><b>{fmt(data.rab?.length)}</b><small>{rp(totalRab)} total rencana</small></button>
         <button type="button" onClick={() => { setTab('lpd'); setProgram([]); setStatus([]); setQ(''); setBuka(null) }}><span>Dokumen LPD</span><b>{fmt(data.lpd?.length)}</b><small>{fmt(docsFinal)} final</small></button>
@@ -60,6 +62,7 @@ export default function LeaderKeuangan({ periode, data, err }) {
                 {tab === 'rab' ? (
                   <>
                     <dl className="dl"><dt>Lokasi</dt><dd>{r.lokasi || '—'}</dd><dt>Sumber dana</dt><dd>{r.sumber_dana || '—'}</dd><dt>Nilai SPT</dt><dd>{rp(r.nilai_spt)}</dd><dt>Total RAB</dt><dd>{rp(r.total_anggaran)}</dd><dt>Perlu ditinjau</dt><dd>{r.butuh_tinjau ? 'Ya' : 'Tidak'}</dd></dl>
+                    <GoogleSheetsConnect rabId={r.id} rabTitle={r.judul} />
                     <h3>Rincian anggaran</h3>
                     <div className="sc"><table><thead><tr><th>Jenis</th><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>PM</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>
                       {(r.items || []).map((i) => <tr key={i.id}><td>{i.jenis}</td><td>{i.uraian}</td><td>{tgl(i.tanggal)}</td><td>{fmt(i.qty)} {i.satuan || ''} × {fmt(i.frekuensi)}</td><td>{fmt(i.jumlah_pm)}</td><td>{rp(i.harga_satuan)}</td><td>{rp(i.jumlah)}</td></tr>)}

@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import GoogleSheetsConnect from '@/components/GoogleSheetsConnect'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTable } from '@/lib/useTable'
@@ -280,6 +281,9 @@ export default function RABPage() {
         <div><h1>RAB &amp; Perencanaan Anggaran</h1><div className="m">Susun anggaran dari Jadwal Aksi, pisahkan FFC dan BUYD, serta jaga sinkronisasi perubahan.</div></div>
         <div className="f" style={{marginTop:0}}><span className="report-period-pill">FPMS · Budget Planning</span><Link href="/pic/lpd" className="btn-line">Buka LPD →</Link></div>
       </div>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <GoogleSheetsConnect />
+      </div>
       {(errDokumen || errItems || errTemplates) && <div className="err card">{[errDokumen,errItems,errTemplates].filter(Boolean).join(' · ')}. Pastikan migrasi_v22.sql sudah dijalankan.</div>}
       {errJadwal && <div className="err card">Data Jadwal Aksi: {errJadwal}</div>}
 
@@ -329,6 +333,7 @@ export default function RABPage() {
       {aktif && (
         <>
           <div className="sect"><div><h2>{aktif.judul}</h2><span className={`tag ${aktif.program}`}>{aktif.program}</span></div><button type="button" className="red" disabled={busy} onClick={() => hapusRAB(aktif)}>Hapus RAB / Revisi</button></div>
+          <div className="card"><GoogleSheetsConnect rabId={aktif.id} rabTitle={aktif.judul} /></div>
           {terkunci && <div className="card" style={{borderColor:'var(--a)',background:'var(--a2)'}}><b>Dokumen final · terkunci</b><div className="m">RAB final ini menjadi arsip yang tidak berubah. Untuk mengubah anggaran atau mengikuti perubahan Jadwal Aksi terbaru, gunakan tombol Buat revisi.</div></div>}
           {aktif.butuh_tinjau && <div className="card" style={{borderColor:'var(--o)',background:'var(--a2)'}}><b>Perlu ditinjau</b><div className="m">Ada jadwal yang tanggalnya berada di luar periode RAB. Periksa kembali periode dokumen atau tanggal kegiatannya sebelum difinalkan.</div></div>}
           <div className="card">
