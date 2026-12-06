@@ -445,7 +445,10 @@ export async function POST(request) {
     const admin = getSupabaseAdmin()
     const [{ data: rab, error: rabError }, { data: items, error: itemsError }, { data: mapping, error: mappingError }] = await Promise.all([
       admin.from('rab_dokumen').select('*').eq('id', rabId).maybeSingle(),
-      admin.from('rab_item').select('*').eq('rab_id', rabId).order('urutan', { ascending: true }),
+      admin.from('rab_item').select('*').eq('rab_id', rabId).order('jenis', { ascending: true })
+      .order('tanggal', { ascending: true, nullsFirst: true })
+      .order('urutan', { ascending: true })
+      .order('id', { ascending: true }),
       admin.from('rab_google_sheet_documents').select('google_spreadsheet_id, template_version, created_by').eq('rab_id', rabId).maybeSingle(),
     ])
     if (rabError) throw rabError
