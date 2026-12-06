@@ -37,10 +37,17 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const hariIni = iso(new Date())
   const terlaksana = list.filter((e) => statusAksi(e) === 'terlaksana').length
   const persen = list.length ? Math.round((terlaksana / list.length) * 100) : 0
-  const totalEstimasi = list.reduce((acc, e) => { const x = estimasiAnggaran(e); return { bantuan: acc.bantuan + x.bantuan, operasional: acc.operasional + x.operasional } }, { bantuan: 0, operasional: 0 })
+  const totalEstimasi = ['FFC', 'BUYD'].reduce((acc, program) => {
+    const total = list.filter((e) => e.program === program).reduce((n, e) => { const x = estimasiAnggaran(e); return { bantuan: n.bantuan + x.bantuan, operasional: n.operasional + x.operasional } }, { bantuan: 0, operasional: 0 })
+    acc[program] = total
+    return acc
+  }, {})
+  const nilaiEstimasi = (program, jenis) => totalEstimasi[program]?.[jenis] ? `Rp${fmt(Math.round(totalEstimasi[program][jenis]))}` : '—'
   const ringkas = [
-    ['Estimasi dana bantuan', totalEstimasi.bantuan ? `Rp${fmt(Math.round(totalEstimasi.bantuan))}` : 'Belum ada pagu RAB'],
-    ['Estimasi dana operasional', totalEstimasi.operasional ? `Rp${fmt(Math.round(totalEstimasi.operasional))}` : 'Belum ada pagu RAB'],
+    ['FFC · Estimasi bantuan', nilaiEstimasi('FFC', 'bantuan')],
+    ['FFC · Estimasi operasional', nilaiEstimasi('FFC', 'operasional')],
+    ['BUYD · Estimasi bantuan', nilaiEstimasi('BUYD', 'bantuan')],
+    ['BUYD · Estimasi operasional', nilaiEstimasi('BUYD', 'operasional')],
     ['Total aksi', list.length],
     ['FFC', list.filter((e) => e.program === 'FFC').length],
     ['BUYD', list.filter((e) => e.program === 'BUYD').length],
