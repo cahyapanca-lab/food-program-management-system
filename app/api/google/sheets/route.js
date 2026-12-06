@@ -82,7 +82,10 @@ export async function POST(request) {
       .from('rab_item')
       .select('*')
       .eq('rab_id', rabId)
+      .order('jenis', { ascending: true })
+      .order('tanggal', { ascending: true, nullsFirst: true })
       .order('urutan', { ascending: true })
+      .order('id', { ascending: true })
     if (itemsError) {
       console.error('Google Sheets RAB items read:', itemsError)
       return apiError('Tidak dapat membaca rincian RAB.', 500)
