@@ -65,7 +65,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
   const monthList = useMemo(() => events.filter((e) => (e.tanggal || '').startsWith(key)).sort((a, b) => a.tanggal.localeCompare(b.tanggal)), [events, key])
   const list = monthList.filter((e) =>
-    (filterProgram === 'semua' || e.program === filterProgram) &&
+    (filterProgram === 'semua' || normalProgram(e.program) === filterProgram) &&
     (filterPelaksana === 'semua' || (e.pelaksana || 'SR') === filterPelaksana)
   )
   const pick = onEvent || setSel
@@ -101,7 +101,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan (volume)', 'Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)', 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
   const rows = list.map((e) => [
     e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
-    e.sumber_dana || '', e.jumlah_bantuan ?? '', Math.round(estimasiAnggaran(e).bantuan), Math.round(estimasiAnggaran(e).operasional), e.satuan || '', e.jumlah_pm ?? '',
+    e.sumber_dana || '', e.jumlah_bantuan ?? '', estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan, estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan, e.satuan || '', e.jumlah_pm ?? '',
     labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
   ])
   const escapeCsv = (v) => {
@@ -211,8 +211,8 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
               <td><span className={`tag ${e.program}`}>{e.program}</span></td>
               <td>{e.kota}</td><td>{e.lokasi}</td>
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : '-'}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : '-'}</td>
+              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
+              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
               <td>{e.jumlah_pm ?? '-'}</td>
               <td>{STATUS_IKON[statusAksi(e)]} {labelStatus(e, hariIni)}{e.kendala_alasan && <div className="m" style={{ whiteSpace: 'normal', maxWidth: 260 }}>{e.kendala_alasan}</div>}</td>
               <td>{e.riwayat_aset_sumber === 'implementasi_aset' ? <span className="badge">Data impor / riwayat</span> : e.riwayat_aset_sumber === 'aset_terakhir' ? <span className="badge">Profil aset</span> : 'Jadwal PIC'}</td>
