@@ -95,7 +95,7 @@ export async function POST(request) {
     // once to the official one-sheet SOP layout; the old file remains in Drive.
     const { data: existing, error: existingError } = await admin
       .from('rab_google_sheet_documents')
-      .select('spreadsheet_url, google_domain_shared, sharing_warning, template_version')
+      .select('spreadsheet_url, google_domain_shared, sharing_warning, template_version, created_by')
       .eq('rab_id', rabId)
       .maybeSingle()
     if (existingError) {
@@ -115,7 +115,7 @@ export async function POST(request) {
     const { data: connection, error: connectionError } = await admin
       .from('rab_google_sheets')
       .select('google_email, refresh_token_encrypted')
-      .eq('user_id', user.id)
+      .eq('user_id', forceRecreate && existing?.created_by ? existing.created_by : user.id)
       .maybeSingle()
     if (connectionError) throw connectionError
     if (!connection?.refresh_token_encrypted) {
