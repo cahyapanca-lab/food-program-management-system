@@ -102,8 +102,7 @@ export default function AdminLayout({ children }) {
     <div className="wrap" style={{ maxWidth: 560 }}>
       <div className="card">
         <h2>Konfigurasi akses belum tersedia</h2>
-        <p className="m">Jalankan migrasi_v27.sql di Supabase sebelum membuka Dashboard PIC.</p>
-        <p className="m" style={{ fontSize: 12 }}>{akses.error}</p>
+        <p className="m">FPMS belum dapat memverifikasi hak akses akun ini. Periksa koneksi Supabase atau hubungi administrator FPMS.</p>
         <button className="sec" onClick={() => supabase.auth.signOut()}>Keluar</button>
       </div>
     </div>
