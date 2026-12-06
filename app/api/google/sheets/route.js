@@ -137,17 +137,31 @@ export async function POST(request) {
 
     const safeTitle = String(rab.judul || `RAB ${rab.program || ''}`).replace(/[\\/:*?"<>|]/g, '-').slice(0, 150)
     const title = `FPMS - ${safeTitle}`
-    const spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        properties: { title, locale: 'id_ID' },
-        sheets: [
-          { properties: { sheetId: 0, title: 'Ringkasan RAB', gridProperties: { frozenRowCount: 1 } } },
-          { properties: { sheetId: 1, title: 'Rincian RAB', gridProperties: { frozenRowCount: 1 } } },
-        ],
-      }),
-    })
+    const spreadsheetRequest = {
+      properties: { title, locale: 'id', timeZone: 'Asia/Jakarta' },
+      sheets: [
+        { properties: { sheetId: 0, title: 'Ringkasan RAB', gridProperties: { frozenRowCount: 1 } } },
+        { properties: { sheetId: 1, title: 'Rincian RAB', gridProperties: { frozenRowCount: 1 } } },
+      ],
+    }
+    let spreadsheet
+    try {
+      spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(spreadsheetRequest),
+      })
+    } catch (localeError) {
+      // Google Sheets does not accept every language-country locale combination.
+      // Retry without an explicit locale, while keeping the spreadsheet time zone.
+      if (!/unsupported locale/i.test(localeError?.message || '')) throw localeError
+      delete spreadsheetRequest.properties.locale
+      spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(spreadsheetRequest),
+      })
+    }
     const spreadsheetId = spreadsheet.spreadsheetId
     const spreadsheetUrl = spreadsheet.spreadsheetUrl
     if (!spreadsheetId || !spreadsheetUrl) throw new Error('Google tidak mengembalikan tautan spreadsheet.')
