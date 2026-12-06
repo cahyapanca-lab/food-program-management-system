@@ -56,7 +56,7 @@ function Nav() {
       <span className="menu-judul">{aktif}</span>
       <div className="tabs-scroll">
         {items.map(([href, nama]) => (
-          <Link key={href} href={href} className={`tab${path === href ? ' on' : ''}`}>
+          <Link key={href} href={href} className={`tab${path === href ? ' on' : ''}`} aria-current={path === href ? 'page' : undefined}>
             {nama}{lencana(href)}
           </Link>
         ))}
