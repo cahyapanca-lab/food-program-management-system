@@ -112,6 +112,7 @@ export default function AsetPage() {
   return (
     <>
       <h1>Data Aset</h1>
+      <div className="m">Master aset bersifat permanen. Data operasional dapat dikelola melalui Jadwal Aksi, RAB, dan LPD.</div>
       <div className="m">Cari, urutkan, edit, dan hubungi PIC langsung lewat WhatsApp</div>
       {error && <div className="err">{error}</div>}
       {info && <div className="ok">{info} <Link href="/pic/jadwal">Buka Jadwal</Link> <button type="button" className="sec" onClick={() => setInfo('')}>Tutup</button></div>}
@@ -177,7 +178,7 @@ export default function AsetPage() {
                 <td>{a.link_dokumentasi ? <a target="_blank" rel="noreferrer" href={a.link_dokumentasi}>📎 Buka</a> : <span className="m">-</span>}</td>
                 <td><a target="_blank" rel="noreferrer" href={petaLink(a)}>Buka</a></td>
                 <td>{wa ? <a target="_blank" rel="noopener noreferrer" href={wa}><button type="button">Chat PIC</button></a> : <span className="m">Tidak ada nomor</span>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}><button onClick={() => { setInfo(''); setJadwalBaru(a) }} title="Tambahkan aset ini ke Jadwal Aksi">📅 Jadwalkan</button> <Link className="btn-line" href={`/pic/rekomendasi?aset=${a.id}`} title="Rekomendasikan aset untuk kegiatan lain">🌾 Rekomendasi</Link> <button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <button className="sec" style={{ color: '#d14343' }} onClick={() => setHapus(a)}>Hapus</button></td>
+                <td style={{ whiteSpace: 'nowrap' }}><button onClick={() => { setInfo(''); setJadwalBaru(a) }} title="Tambahkan aset ini ke Jadwal Aksi">📅 Jadwalkan</button> <Link className="btn-line" href={`/pic/rekomendasi?aset=${a.id}`} title="Rekomendasikan aset untuk kegiatan lain">🌾 Rekomendasi</Link> <button className="sec" onClick={() => setDetail(a)}>Detail</button> <button className="sec" onClick={() => setEdit(a)}>Edit</button> <span className="badge">Master permanen</span></td>
               </tr>)
           })}
             {list.length === 0 && <tr><td colSpan={16} className="m" style={{ textAlign: 'center', padding: 24 }}>Tidak ada aset yang cocok.</td></tr>}
@@ -204,13 +205,13 @@ export default function AsetPage() {
         a={edit}
         close={() => setEdit(null)}
         reload={reload}
-        onHapus={setHapus}
+        onHapus={null}
         onDokumenChanged={() => reload()}
         onJadwalkan={(a) => { setEdit(null); setInfo(''); setJadwalBaru(a) }}
         onRekomendasikan={(a) => { setEdit(null); router.push(`/pic/rekomendasi?aset=${encodeURIComponent(a.id)}`) }}
         tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []}
       />}
-      {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => t.aset_id === hapus.id).length} close={() => setHapus(null)} selesai={() => { setHapus(null); setEdit(null); reload() }} />}
+
     </>
   )
 }
