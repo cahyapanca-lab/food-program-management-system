@@ -18,3 +18,7 @@ revoke all on public.rab_google_sheet_documents from anon, authenticated;
 
 create index if not exists rab_google_sheet_documents_created_by_idx
   on public.rab_google_sheet_documents(created_by);
+
+-- 1 = legacy two-tab layout; 2 = official one-sheet SOP layout.
+alter table public.rab_google_sheet_documents
+  add column if not exists template_version integer not null default 1;
