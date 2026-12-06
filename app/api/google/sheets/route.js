@@ -95,7 +95,7 @@ export async function POST(request) {
     // once to the official one-sheet SOP layout; the old file remains in Drive.
     const { data: existing, error: existingError } = await admin
       .from('rab_google_sheet_documents')
-      .select('spreadsheet_url, google_domain_shared, sharing_warning, template_version, created_by')
+      .select('google_spreadsheet_id, spreadsheet_url, google_domain_shared, sharing_warning, template_version, created_by')
       .eq('rab_id', rabId)
       .maybeSingle()
     if (existingError) {
@@ -491,7 +491,7 @@ export async function POST(request) {
 
     const { error: saveMappingError } = await admin.from('rab_google_sheet_documents').upsert({
       rab_id: rabId,
-      created_by: user.id,
+      created_by: forceRecreate && existing?.created_by ? existing.created_by : user.id,
       google_spreadsheet_id: spreadsheetId,
       spreadsheet_url: spreadsheetUrl,
       google_email: connection.google_email,
@@ -502,11 +502,34 @@ export async function POST(request) {
     }, { onConflict: 'rab_id' })
     if (saveMappingError) throw saveMappingError
 
+    let previousDeleted = false
+    let previousDeleteWarning = null
+    const previousSpreadsheetId = existing?.google_spreadsheet_id || null
+    if (forceRecreate && previousSpreadsheetId && previousSpreadsheetId !== spreadsheetId) {
+      const deleteResponse = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(previousSpreadsheetId)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${googleAccessToken}` },
+          cache: 'no-store',
+        }
+      )
+      if (deleteResponse.ok || deleteResponse.status === 404) {
+        previousDeleted = true
+      } else {
+        const deletePayload = await deleteResponse.json().catch(() => ({}))
+        previousDeleteWarning = deletePayload?.error?.message || 'Spreadsheet lama sudah tidak menjadi tautan aktif, tetapi gagal dihapus otomatis dari Google Drive.'
+        console.warn('Old RAB spreadsheet could not be deleted:', deleteResponse.status, previousDeleteWarning)
+      }
+    }
+
     return NextResponse.json({
       url: spreadsheetUrl,
       existing: false,
       replaced_legacy: Boolean(previousSpreadsheetUrl),
-      previous_url: previousSpreadsheetUrl,
+      previous_url: previousDeleteWarning ? previousSpreadsheetUrl : null,
+      previous_deleted: previousDeleted,
+      previous_delete_warning: previousDeleteWarning,
       domain_shared: domainShared,
       sharing_warning: sharingWarning,
     })
