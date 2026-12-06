@@ -5,6 +5,8 @@ import PetaSemua from '@/components/PetaSemua'
 import DetailAksi from '@/components/DetailAksi'
 import { fmt, sum, porsiOf, kgOf, iso, statusAksi, bermasalah, labelStatus, STATUS_IKON } from '@/lib/util'
 
+const rupiahEstimasi = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID')
+
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
 export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusMonth = '' }) {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
@@ -36,13 +38,17 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
     ['Total porsi', fmt(porsiOf(list))],
     ['Total beras (kg)', fmt(kgOf(list))],
     ['Penerima manfaat', fmt(sum(list, 'jumlah_pm'))],
+    ...(list.some((e) => e.estimasi_bantuan != null) ? [
+      ['Estimasi bantuan', rupiahEstimasi(list.reduce((s, e) => s + (Number(e.estimasi_bantuan) || 0), 0))],
+      ['Estimasi operasional', rupiahEstimasi(list.reduce((s, e) => s + (Number(e.estimasi_operasional) || 0), 0))],
+    ] : []),
   ]
 
-  const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan', 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
+  const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan', 'Satuan', 'Penerima Manfaat', 'Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
   const rows = list.map((e) => [
     e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
     e.sumber_dana || '', e.jumlah_bantuan ?? '', e.satuan || '', e.jumlah_pm ?? '',
-    labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
+    e.estimasi_bantuan ?? '', e.estimasi_operasional ?? '', labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
   ])
   const escapeCsv = (v) => {
     const s = String(v ?? '')
@@ -113,7 +119,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
       {list.length === 0 && <div className="m">Tidak ada jadwal untuk filter yang dipilih.</div>}
       {list.length > 0 && (
         <div className="sc scy"><table>
-          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan</th><th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan</th><th>PM</th><th>Est. bantuan</th><th>Est. operasional</th><th>Status</th><th>Sumber</th></tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => pick(e)}>
               <td>{new Date(e.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
@@ -121,6 +127,8 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
               <td>{e.kota}</td><td>{e.lokasi}</td>
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
               <td>{e.jumlah_pm ?? '-'}</td>
+              <td>{e.estimasi_bantuan == null ? '-' : rupiahEstimasi(e.estimasi_bantuan)}</td>
+              <td>{e.estimasi_operasional == null ? '-' : rupiahEstimasi(e.estimasi_operasional)}</td>
               <td>{STATUS_IKON[statusAksi(e)]} {labelStatus(e, hariIni)}{e.kendala_alasan && <div className="m" style={{ whiteSpace: 'normal', maxWidth: 260 }}>{e.kendala_alasan}</div>}</td>
               <td>{e.riwayat_aset_sumber === 'implementasi_aset' ? <span className="badge">Data impor / riwayat</span> : e.riwayat_aset_sumber === 'aset_terakhir' ? <span className="badge">Profil aset</span> : 'Jadwal PIC'}</td>
             </tr>))}
