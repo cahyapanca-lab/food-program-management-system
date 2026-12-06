@@ -12,7 +12,7 @@ async function googleFetch(url, accessToken, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: {
-      Authorization: \`Bearer \${accessToken}\`,
+      Authorization: `Bearer ${accessToken}`,
       ...(options.headers || {}),
     },
     cache: 'no-store',
@@ -49,7 +49,7 @@ function dateCell(value) {
 
 function dayName(date) {
   if (!date) return null
-  return new Date(\`\${date}T00:00:00Z\`).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' })
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' })
 }
 
 function readLayout(values) {
@@ -81,7 +81,7 @@ function hasItemData(row) {
 async function getValues(spreadsheetId, accessToken) {
   const range = encodeURIComponent('RAB!A1:N1000')
   const result = await googleFetch(
-    \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}/values/\${range}?valueRenderOption=UNFORMATTED_VALUE\`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`,
     accessToken
   )
   return result.values || []
@@ -90,7 +90,7 @@ async function getValues(spreadsheetId, accessToken) {
 async function batchUpdateValues(spreadsheetId, accessToken, data) {
   if (!data.length) return
   await googleFetch(
-    \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}/values:batchUpdate\`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchUpdate`,
     accessToken,
     {
       method: 'POST',
@@ -102,7 +102,7 @@ async function batchUpdateValues(spreadsheetId, accessToken, data) {
 
 async function prepareHiddenColumns(spreadsheetId, accessToken) {
   await googleFetch(
-    \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}:batchUpdate\`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`,
     accessToken,
     {
       method: 'POST',
@@ -139,7 +139,7 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
   if (implementationItems.length > implementationCapacity) {
     const extra = implementationItems.length - implementationCapacity
     await googleFetch(
-      \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}:batchUpdate\`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`,
       accessToken,
       {
         method: 'POST',
@@ -167,7 +167,7 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
   if (operationalItems.length > operationalCapacity) {
     const extra = operationalItems.length - operationalCapacity
     await googleFetch(
-      \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}:batchUpdate\`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}:batchUpdate`,
       accessToken,
       {
         method: 'POST',
@@ -192,11 +192,11 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
   }
 
   const clearRanges = [
-    \`RAB!A\${layout.implementationStartRow}:N\${layout.implementationEndRow}\`,
-    \`RAB!A\${layout.operationalStartRow}:N\${layout.operationalEndRow}\`,
+    `RAB!A${layout.implementationStartRow}:N${layout.implementationEndRow}`,
+    `RAB!A${layout.operationalStartRow}:N${layout.operationalEndRow}`,
   ]
   await googleFetch(
-    \`https://sheets.googleapis.com/v4/spreadsheets/\${encodeURIComponent(spreadsheetId)}/values:batchClear\`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchClear`,
     accessToken,
     {
       method: 'POST',
@@ -216,13 +216,13 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
         rab.periode_akhir ? String(rab.periode_akhir) : '',
       ].filter(Boolean).join(' s.d. ')]],
     },
-    { range: 'RAB!E8', values: [[\`=G\${layout.implementationHeaderRow}\`]] },
-    { range: 'RAB!E9', values: [[\`=G\${layout.operationalHeaderRow}\`]] },
+    { range: 'RAB!E8', values: [[`=G${layout.implementationHeaderRow}`]] },
+    { range: 'RAB!E9', values: [[`=G${layout.operationalHeaderRow}`]] },
     { range: 'RAB!E10', values: [['=E8+E9']] },
-    { range: \`RAB!G\${layout.implementationHeaderRow}\`, values: [[\`=SUM(G\${layout.implementationStartRow}:G\${layout.implementationEndRow})\`]] },
-    { range: \`RAB!G\${layout.operationalHeaderRow}\`, values: [[\`=SUM(G\${layout.operationalStartRow}:G\${layout.operationalEndRow})\`]] },
-    { range: \`RAB!A\${layout.totalRow}\`, values: [['Total']] },
-    { range: \`RAB!G\${layout.totalRow}\`, values: [[\`=SUM(G\${layout.implementationHeaderRow},G\${layout.operationalHeaderRow})\`]] },
+    { range: `RAB!G${layout.implementationHeaderRow}`, values: [[`=SUM(G${layout.implementationStartRow}:G${layout.implementationEndRow})`]] },
+    { range: `RAB!G${layout.operationalHeaderRow}`, values: [[`=SUM(G${layout.operationalStartRow}:G${layout.operationalEndRow})`]] },
+    { range: `RAB!A${layout.totalRow}`, values: [['Total']] },
+    { range: `RAB!G${layout.totalRow}`, values: [[`=SUM(G${layout.implementationHeaderRow},G${layout.operationalHeaderRow})`]] },
   ]
 
   const addItems = (group, startRow) => {
@@ -231,7 +231,7 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
       const notes = item.keterangan || ''
       const date = item.tanggal ? String(item.tanggal).slice(0, 10) : ''
       valuesData.push({
-        range: \`RAB!A\${row}:N\${row}\`,
+        range: `RAB!A${row}:N${row}`,
         values: [[
           index + 1,
           item.uraian || '',
@@ -239,9 +239,9 @@ async function pushFpmsToSheet({ rab, items, spreadsheetId, accessToken, admin }
           Number(item.frekuensi || 1),
           item.satuan || '',
           Number(item.harga_satuan || 0),
-          \`=C\${row}*D\${row}*F\${row}\`,
+          `=C${row}*D${row}*F${row}`,
           notes,
-          \`=IF(J\${row}="","",CHOOSE(WEEKDAY(J\${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))\`,
+          `=IF(J${row}="","",CHOOSE(WEEKDAY(J${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))`,
           date,
           item.id,
           item.kota || '',
@@ -300,12 +300,12 @@ async function pullSheetToFpms({ rab, items, spreadsheetId, accessToken, admin }
     const itemId = rawId === '' ? null : String(Math.trunc(numericCell(rawId, NaN)))
     const existing = itemId ? existingById.get(itemId) : null
     if (itemId && (!existing || existing.jenis !== kind)) {
-      throw new Error(\`ID item di baris \${rowNumber} tidak cocok dengan RAB ini. Tidak ada perubahan yang disimpan.\`)
+      throw new Error(`ID item di baris ${rowNumber} tidak cocok dengan RAB ini. Tidak ada perubahan yang disimpan.`)
     }
 
     const description = textCell(cell(row, 1))
     if (!description) {
-      throw new Error(\`Uraian pada baris \${rowNumber} wajib diisi. Tidak ada perubahan yang disimpan.\`)
+      throw new Error(`Uraian pada baris ${rowNumber} wajib diisi. Tidak ada perubahan yang disimpan.`)
     }
 
     const date = dateCell(cell(row, 9))
@@ -351,7 +351,7 @@ async function pullSheetToFpms({ rab, items, spreadsheetId, accessToken, admin }
         .single()
       if (error) throw error
       hiddenIdsToWrite.push({
-        range: \`RAB!K\${rowNumber}:N\${rowNumber}\`,
+        range: `RAB!K${rowNumber}:N${rowNumber}`,
         values: [[created.id, itemData.kota || '', itemData.jumlah_pm ?? '', itemData.metode_estimasi]],
       })
       inserted += 1
@@ -403,7 +403,7 @@ export async function POST(request) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       {
         auth: { autoRefreshToken: false, persistSession: false },
-        global: { headers: { Authorization: \`Bearer \${accessToken}\` } },
+        global: { headers: { Authorization: `Bearer ${accessToken}` } },
       }
     )
     const { data: { user }, error: authError } = await authClient.auth.getUser(accessToken)
