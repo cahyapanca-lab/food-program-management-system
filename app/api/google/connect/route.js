@@ -38,7 +38,12 @@ export async function POST(request) {
     const { error: stateError } = await admin.from('rab_google_oauth_state').insert({ nonce, user_id: user.id, expires_at: expiresAt })
     if (stateError) throw stateError
 
-    const state = signState({ uid: user.id, nonce, exp: Date.now() + 10 * 60 * 1000 }, config.stateSecret)
+    const state = signState({
+      uid: user.id,
+      nonce,
+      role: isLeader ? 'leader' : 'pic',
+      exp: Date.now() + 10 * 60 * 1000,
+    }, config.stateSecret)
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
     url.search = new URLSearchParams({
       client_id: config.clientId,
