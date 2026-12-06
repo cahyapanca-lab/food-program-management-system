@@ -80,7 +80,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
   async function createSpreadsheet(forceRecreate = false) {
     forceRecreate = forceRecreate === true
     if (!rabId) return
-    if (forceRecreate && !window.confirm('Buat spreadsheet SOP baru dari data FPMS? Spreadsheet lama tidak dihapus dan tetap tersimpan di Google Drive sebagai cadangan. Tautan aktif RAB ini akan beralih ke spreadsheet baru.')) return
+    if (forceRecreate && !window.confirm('Reset spreadsheet RAB ini? FPMS akan membuat spreadsheet SOP baru dari data RAB, mengaktifkan tautan baru, lalu menghapus file Google Sheets lama. Data RAB di FPMS tetap aman.')) return
     setCreating(true)
     setError('')
     setMessage('')
