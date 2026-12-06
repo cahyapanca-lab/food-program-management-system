@@ -149,14 +149,14 @@ export default function RABPage() {
     const lpdTerkait = dokumenLPD.filter((x) => String(x.rab_id) === String(d.id)).length
     const revisiTerkait = dokumen.filter((x) => String(x.versi_dari) === String(d.id)).length
     const statusLabel = String(d.status || 'draft').toUpperCase()
-    const pesan = `Hapus ${d.judul} (Revisi ${d.revisi || 1}, ${statusLabel}) secara permanen?\n\nSeluruh rincian item RAB ini akan dihapus. Jadwal Aksi dan LPD tidak akan dihapus. ${lpdTerkait ? `${lpdTerkait} LPD terkait tetap tersimpan, tetapi tautan RAB-nya dilepas. ` : ''}${revisiTerkait ? `${revisiTerkait} revisi turunan tetap tersimpan, tetapi tautan versi asalnya dilepas. ` : ''}\n\nTindakan ini tidak dapat dibatalkan.`
+    const pesan = `Hapus ${d.judul} (Revisi ${d.revisi || 1}, ${statusLabel}) secara permanen?\n\nSeluruh rincian RAB, LPD yang terhubung, dan seluruh revisi turunannya akan ikut dihapus. Jadwal Aksi tetap ada, tetapi tautan rincian anggarannya akan hilang. Master Data Aset dan Riwayat Implementasi Aset tidak akan diubah. ${lpdTerkait ? `${lpdTerkait} LPD yang terhubung langsung terdeteksi.` : ''}${revisiTerkait ? `${revisiTerkait} revisi turunan terdeteksi.` : ''}\n\nTindakan ini tidak dapat dibatalkan.`
     if (!confirm(pesan)) return
     setBusy(true); setError(''); setInfo('')
     try {
       const { data, error: e } = await supabase.rpc('fpms_hapus_rab_dokumen', { p_rab_id: Number(d.id) })
       if (e) {
         setError(/fpms_hapus_rab_dokumen|function.*does not exist|schema cache/i.test(e.message || '')
-          ? `Fitur hapus RAB belum aktif. Jalankan migrasi_v24.sql di Supabase SQL Editor. Detail: ${e.message}`
+          ? `Fitur hapus RAB belum aktif. Pastikan migrasi_v26 sudah diterapkan di Supabase Production. Detail: ${e.message}`
           : `RAB belum terhapus: ${e.message}`)
         return
       }
@@ -166,7 +166,7 @@ export default function RABPage() {
       }
       if (String(selectedId) === String(d.id)) setSelectedId(null)
       await Promise.all([reloadDokumen(), reloadItems(), reloadJadwal()])
-      setInfo(`RAB ${d.judul} berhasil dihapus. ${data.items_deleted || 0} rincian RAB ikut dihapus; dokumen LPD dan Jadwal Aksi tetap dipertahankan.`)
+      setInfo(`RAB ${d.judul} berhasil dihapus. Rincian RAB, ${data.lpd_documents_deleted || 0} dokumen LPD, dan seluruh revisi turunannya ikut dihapus. Jadwal Aksi dan Data Aset tetap aman.`)
     } catch (e) {
       setError(`RAB belum terhapus: ${e?.message || 'Koneksi ke database gagal.'}`)
     } finally { setBusy(false) }
