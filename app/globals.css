@@ -1023,3 +1023,37 @@ body.tema-pic .float-nav{z-index:1000}
   .bottom-nav-item svg{width:19px;height:19px}
   .bottom-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* v48: perapihan layout lintas perangkat, terutama halaman RAB */
+body.tema-pic .wrap{min-width:0}
+body.tema-pic .card,body.tema-pic .grid,body.tema-pic .grid2,
+body.tema-pic .report-heading,body.tema-pic .sect{min-width:0}
+body.tema-pic .grid2>div{min-width:0}
+body.tema-pic .sc{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body.tema-pic .sc table{min-width:760px}
+body.tema-pic .report-heading>div{min-width:0}
+body.tema-pic .report-heading .f{align-items:center}
+body.tema-pic input,body.tema-pic select,body.tema-pic textarea{min-width:0;max-width:100%}
+body.tema-pic .modal>div{min-width:0}
+@media(max-width:640px){
+  body.tema-pic .report-heading{gap:8px}
+  body.tema-pic .report-heading>.f{width:100%;flex-wrap:wrap}
+  body.tema-pic .report-heading>.f>*{flex:1 1 auto}
+  body.tema-pic .grid2{grid-template-columns:minmax(0,1fr);gap:10px}
+  body.tema-pic .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  body.tema-pic .grid>.card{min-width:0;overflow-wrap:anywhere}
+  body.tema-pic .sect{align-items:flex-start;flex-wrap:wrap}
+  body.tema-pic .sect>div{min-width:0;overflow-wrap:anywhere}
+  body.tema-pic .card{overflow-wrap:anywhere}
+  body.tema-pic .f{align-items:stretch}
+  body.tema-pic .f>button,body.tema-pic .f>a{flex:1 1 calc(50% - 8px);min-width:0}
+  body.tema-pic .f>a>button{width:100%}
+  body.tema-pic .sc table{min-width:900px}
+  body.tema-pic .modal>div{width:100%;max-width:none}
+  body.tema-pic .modal .grid2{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+  body.tema-pic .grid{grid-template-columns:minmax(0,1fr)!important}
+  body.tema-pic .report-period-pill{white-space:normal}
+}
