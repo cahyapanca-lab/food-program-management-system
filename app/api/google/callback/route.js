@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { decryptRefreshToken, encryptRefreshToken, getOAuthConfig, getSupabaseAdmin, verifyState } from '@/lib/googleOAuthServer'
+import { encryptRefreshToken, getOAuthConfig, getOAuthOrigin, getOAuthRedirectUri, getSupabaseAdmin, verifyState } from '@/lib/googleOAuthServer'
 
 export const runtime = 'nodejs'
 
-function backToRab(status, destination = '/pic/rab') {
+function backToRab(status, destination = '/pic/rab', requestUrl) {
   const safeDestination = destination === '/leaders' ? '/leaders' : '/pic/rab'
-  const url = new URL(safeDestination, process.env.NEXT_PUBLIC_APP_URL || 'https://food-program-management-system.vercel.app')
+  const url = new URL(safeDestination, getOAuthOrigin(requestUrl))
   url.searchParams.set('google', status)
   return NextResponse.redirect(url)
 }
@@ -15,9 +15,10 @@ export async function GET(request) {
   let destination = '/pic/rab'
   try {
     const config = getOAuthConfig()
+    const redirectUri = getOAuthRedirectUri(request.url)
     const payload = verifyState(params.get('state'), config.stateSecret)
     destination = payload.role === 'leader' ? '/leaders' : '/pic/rab'
-    if (params.get('error')) return backToRab('cancelled', destination)
+    if (params.get('error')) return backToRab('cancelled', destination, request.url)
 
     const code = params.get('code')
     if (!code) throw new Error('Google tidak mengembalikan kode otorisasi.')
@@ -41,7 +42,7 @@ export async function GET(request) {
         code,
         client_id: config.clientId,
         client_secret: config.clientSecret,
-        redirect_uri: config.redirectUri,
+        redirect_uri: redirectUri,
         grant_type: 'authorization_code',
       }),
       cache: 'no-store',
@@ -78,9 +79,9 @@ export async function GET(request) {
     }, { onConflict: 'user_id' })
     if (saveError) throw saveError
 
-    return backToRab('connected', destination)
+    return backToRab('connected', destination, request.url)
   } catch (error) {
     console.error('Google OAuth callback error:', error)
-    return backToRab('error', destination)
+    return backToRab('error', destination, request.url)
   }
 }
