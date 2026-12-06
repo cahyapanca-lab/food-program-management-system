@@ -9,6 +9,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [sheetUrl, setSheetUrl] = useState('')
+  const [previousSheetUrl, setPreviousSheetUrl] = useState('')
 
   async function getSessionToken() {
     const { data: { session }, error: sessionError } = await supabase.auth.getSession()
@@ -43,6 +44,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
     setError('')
     setMessage('')
     setSheetUrl('')
+    setPreviousSheetUrl('')
     try {
       const accessToken = await getSessionToken()
       const response = await fetch('/api/google/sheets', {
@@ -57,7 +59,10 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
       const result = await response.json()
       if (!response.ok || !result.url) throw new Error(result.error || 'Gagal membuat Google Sheets RAB.')
       setSheetUrl(result.url)
-      setMessage(result.existing ? 'Spreadsheet untuk RAB ini sudah tersedia.' : 'Google Sheets RAB berhasil dibuat.')
+      setPreviousSheetUrl(result.previous_url || '')
+      setMessage(result.replaced_legacy
+        ? 'Spreadsheet RAB diperbarui ke format SOP. File sebelumnya tetap disimpan di Google Drive sebagai cadangan.'
+        : result.existing ? 'Spreadsheet untuk RAB ini sudah tersedia.' : 'Google Sheets RAB berhasil dibuat.')
       if (result.sharing_warning) setMessage((current) => `${current} ${result.sharing_warning}`)
       else if (result.domain_shared) setMessage((current) => `${current} Sudah dibagikan sebagai editor ke akun dalam domain sekolahrelawan.org.`)
     } catch (e) {
@@ -79,6 +84,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
         {message && <div className="ok" role="status" style={{ marginTop: 8 }}>{message}</div>}
         {error && <div className="err" role="alert" style={{ marginTop: 8 }}>{error}</div>}
         {sheetUrl && <div style={{ marginTop: 8 }}><a href={sheetUrl} target="_blank" rel="noreferrer">Buka Google Sheets RAB ↗</a></div>}
+        {previousSheetUrl && <div style={{ marginTop: 6, fontSize: 12 }}><a href={previousSheetUrl} target="_blank" rel="noreferrer">Buka spreadsheet format sebelumnya (cadangan) ↗</a></div>}
       </div>
       {rabId ? (
         <button type="button" onClick={createSpreadsheet} disabled={creating}>
