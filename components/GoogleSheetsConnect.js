@@ -78,6 +78,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
   }
 
   async function createSpreadsheet(forceRecreate = false) {
+    forceRecreate = forceRecreate === true
     if (!rabId) return
     if (forceRecreate && !window.confirm('Buat spreadsheet SOP baru dari data FPMS? Spreadsheet lama tidak dihapus dan tetap tersimpan di Google Drive sebagai cadangan. Tautan aktif RAB ini akan beralih ke spreadsheet baru.')) return
     setCreating(true)
@@ -131,7 +132,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
       </div>
       {rabId ? (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={createSpreadsheet} disabled={creating || Boolean(syncing)}>
+          <button type="button" onClick={() => createSpreadsheet(false)} disabled={creating || Boolean(syncing)}>
             {creating ? 'Menyiapkan spreadsheet…' : 'Buat / Buka Google Sheets'}
           </button>
           {sheetUrl && (
