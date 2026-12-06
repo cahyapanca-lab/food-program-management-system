@@ -7,9 +7,11 @@ import { waLink } from '@/lib/util'
 import TombolUnduh from '@/components/TombolUnduh'
 import DokumenList from '@/components/DokumenList'
 import { excelPengajuan, profilPengajuan, unduhDocx, unduhPaket } from '@/lib/ekspor'
+import { StatusJadwalAset } from '@/components/StatusJadwalAset'
 
 export default function PengajuanPage() {
   const { rows, reload, error } = useTable('pengajuan', { order: 'id', asc: false })
+  const { rows: jadwalRows } = useTable('jadwal_aksi', { order: 'tanggal' })
   const [filter, setFilter] = useState('baru')
   const [msg, setMsg] = useState('')
   const list = rows.filter((p) => !filter || p.status === filter)
@@ -45,7 +47,7 @@ export default function PengajuanPage() {
         const wa = waLink(p.no_telp, `Assalamu'alaikum ${p.nama_pengaju}, kami dari Program Pangan Sekolah Relawan. Terima kasih atas pengajuan ${p.nama_pondok}.`)
         return (
           <div className="card" key={p.id}>
-            <b>{p.nama_pondok}</b> <span className={`tag ${p.program}`}>{p.program}</span>{' '}
+            <b>{p.nama_pondok}</b> <span className={`tag ${p.program}`}>{p.program}</span><br/><StatusJadwalAset asetId={p.aset_id} jadwal={jadwalRows} dariPengajuan />{' '}
             <span className="m">{p.status} - {new Date(p.dibuat_pada).toLocaleString('id-ID')}</span>
             <div className="m" style={{ marginTop: 6 }}>{p.jenis ? `${p.jenis} - ` : ''}{p.kota} - {p.alamat_pondok}</div>
             <div style={{ marginTop: 6 }}>
