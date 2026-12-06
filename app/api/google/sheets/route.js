@@ -203,9 +203,6 @@ export async function POST(request) {
         ['B10:D10', 9, 10, 1, 4], ['E10:J10', 9, 10, 4, 10],
         ['A11:J11', 10, 11, 0, 10],
       ]
-      for (let column = 0; column < 10; column += 1) {
-        mergeRanges.push([`column-${column}`, 11, 13, column, column + 1])
-      }
       mergeRanges.push(
         [`A${totalRow}:F${totalRow}`, totalRow - 1, totalRow, 0, 6],
         [`B${approvalHeaderRow}:D${approvalHeaderRow}`, approvalHeaderRow - 1, approvalHeaderRow, 1, 4],
@@ -229,7 +226,7 @@ export async function POST(request) {
       const borderRanges = [
         { startRowIndex: 1, endRowIndex: 5, startColumnIndex: 0, endColumnIndex: 10 },
         { startRowIndex: 6, endRowIndex: 10, startColumnIndex: 0, endColumnIndex: 10 },
-        { startRowIndex: 11, endRowIndex: totalRow, startColumnIndex: 0, endColumnIndex: 10 },
+        { startRowIndex: 12, endRowIndex: totalRow, startColumnIndex: 0, endColumnIndex: 10 },
       ]
       for (const range of borderRanges) {
         requests.push({
@@ -262,7 +259,7 @@ export async function POST(request) {
       formatRange(9, 10, 1, 10,
         { backgroundColor: { red: 1, green: 1, blue: 0 }, textFormat: { bold: true } },
         'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold')
-      formatRange(11, 13, 0, 10,
+      formatRange(12, 13, 0, 10,
         { backgroundColor: { red: 0.957, green: 0.690, blue: 0.514 }, textFormat: { bold: true }, horizontalAlignment: 'CENTER', wrapStrategy: 'WRAP' },
         'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment,userEnteredFormat.wrapStrategy')
       formatRange(13, 14, 0, 10,
@@ -337,7 +334,7 @@ export async function POST(request) {
         { range: 'B8', values: [['Bantuan Implementasi']] },
         { range: 'B9', values: [['Operasional']] },
         { range: 'B10', values: [['Total']] },
-        { range: 'A12:J12', values: [['No.', 'Uraian', 'Qty', 'Frek', 'Satuan', 'Harga Satuan', 'Jumlah', 'Keterangan', 'Hari', 'Tanggal']] },
+        { range: 'A13:J13', values: [['No.', 'Uraian', 'Qty', 'Frek', 'Satuan', 'Harga Satuan', 'Jumlah', 'Keterangan', 'Hari', 'Tanggal']] },
         { range: `B${implementationHeaderRow}`, values: [['Bantuan Implementasi']] },
         { range: `G${implementationHeaderRow}`, values: [[`=SUM(G${implementationStartRow}:G${implementationEndRow})`]] },
         { range: `B${operationalHeaderRow}`, values: [['Operasional']] },
