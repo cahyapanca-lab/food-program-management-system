@@ -62,6 +62,7 @@ export default function LeaderKeuangan({ periode, data, err }) {
                 {tab === 'rab' ? (
                   <>
                     <dl className="dl"><dt>Lokasi</dt><dd>{r.lokasi || '—'}</dd><dt>Sumber dana</dt><dd>{r.sumber_dana || '—'}</dd><dt>Nilai SPT</dt><dd>{rp(r.nilai_spt)}</dd><dt>Total RAB</dt><dd>{rp(r.total_anggaran)}</dd><dt>Perlu ditinjau</dt><dd>{r.butuh_tinjau ? 'Ya' : 'Tidak'}</dd></dl>
+                    <GoogleSheetsConnect rabId={r.id} rabTitle={r.judul} />
                     <h3>Rincian anggaran</h3>
                     <div className="sc"><table><thead><tr><th>Jenis</th><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>PM</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>
                       {(r.items || []).map((i) => <tr key={i.id}><td>{i.jenis}</td><td>{i.uraian}</td><td>{tgl(i.tanggal)}</td><td>{fmt(i.qty)} {i.satuan || ''} × {fmt(i.frekuensi)}</td><td>{fmt(i.jumlah_pm)}</td><td>{rp(i.harga_satuan)}</td><td>{rp(i.jumlah)}</td></tr>)}
