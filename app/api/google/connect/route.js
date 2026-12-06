@@ -18,8 +18,14 @@ export async function POST(request) {
     const { data: { user }, error } = await authClient.auth.getUser(accessToken)
     if (error || !user) return NextResponse.json({ error: 'Sesi FPMS tidak valid. Silakan login ulang.' }, { status: 401 })
 
+    const { data: access, error: accessError } = await authClient.rpc('profil_akses')
+    if (accessError || (!access?.pic && !access?.leader)) {
+      return NextResponse.json({ error: 'Hanya akun PIC atau Leaders yang dapat menghubungkan Google untuk RAB.' }, { status: 403 })
+    }
+
     const config = getOAuthConfig()
     const admin = getSupabaseAdmin()
+    await admin.from('rab_google_oauth_state').delete().lt('expires_at', new Date().toISOString())
     const nonce = randomBytes(24).toString('base64url')
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
     const { error: stateError } = await admin.from('rab_google_oauth_state').insert({ nonce, user_id: user.id, expires_at: expiresAt })
