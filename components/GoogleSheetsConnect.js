@@ -113,7 +113,7 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
         <b>{rabId ? 'Google Sheets dokumen RAB' : 'Integrasi Google Sheets untuk RAB'}</b>
         <div className="m" style={{ marginTop: 4 }}>
           {rabId
-            ? `Buat atau buka spreadsheet untuk ${rabTitle || `RAB #${rabId}`}. Data ringkasan dan rincian akan disalin dari FPMS.`
+            ? `Buat atau buka spreadsheet untuk ${rabTitle || `RAB #${rabId}`}. Sinkronisasi belum otomatis real-time: gunakan tombol Kirim FPMS → Sheets atau Tarik Sheets → FPMS untuk memperbarui data.`
             : 'Hubungkan akun Google Workspace agar FPMS dapat menyiapkan spreadsheet RAB.'}
         </div>
         {message && <div className="ok" role="status" style={{ marginTop: 8 }}>{message}</div>}
