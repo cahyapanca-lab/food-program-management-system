@@ -87,17 +87,9 @@ export async function POST(request) {
       console.error('Google Sheets RAB items read:', itemsError)
       return apiError('Tidak dapat membaca rincian RAB.', 500)
     }
-    const { data: connection, error: connectionError } = await admin
-      .from('rab_google_sheets')
-      .select('google_email, refresh_token_encrypted')
-      .eq('user_id', user.id)
-      .maybeSingle()
-    if (connectionError) throw connectionError
-    if (!connection?.refresh_token_encrypted) {
-      return apiError('Akun Google belum terhubung. Klik Hubungkan Google terlebih dahulu.', 409)
-    }
-
-    // Reuse a spreadsheet already linked to this RAB to avoid duplicate files.
+    // Reuse a spreadsheet already linked to this RAB before requiring a new
+    // OAuth connection. This lets another authorized PIC/Leader open the same
+    // document without creating a duplicate spreadsheet.
     const { data: existing, error: existingError } = await admin
       .from('rab_google_sheet_documents')
       .select('spreadsheet_url, google_domain_shared, sharing_warning')
@@ -114,6 +106,16 @@ export async function POST(request) {
         domain_shared: Boolean(existing.google_domain_shared),
         sharing_warning: existing.sharing_warning || null,
       })
+    }
+
+    const { data: connection, error: connectionError } = await admin
+      .from('rab_google_sheets')
+      .select('google_email, refresh_token_encrypted')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (connectionError) throw connectionError
+    if (!connection?.refresh_token_encrypted) {
+      return apiError('Akun Google belum terhubung. Klik Hubungkan Google terlebih dahulu.', 409)
     }
 
     const refreshToken = decryptRefreshToken(connection.refresh_token_encrypted, config.encryptionKey)
@@ -135,130 +137,320 @@ export async function POST(request) {
     }
     const googleAccessToken = tokenPayload.access_token
 
-    const safeTitle = String(rab.judul || `RAB ${rab.program || ''}`).replace(/[\\/:*?"<>|]/g, '-').slice(0, 150)
-    const title = `FPMS - ${safeTitle}`
-    const spreadsheetRequest = {
-      properties: { title, locale: 'id', timeZone: 'Asia/Jakarta' },
-      sheets: [
-        { properties: { sheetId: 0, title: 'Ringkasan RAB', gridProperties: { frozenRowCount: 1 } } },
-        { properties: { sheetId: 1, title: 'Rincian RAB', gridProperties: { frozenRowCount: 1 } } },
-      ],
-    }
-    let spreadsheet
-    try {
-      spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(spreadsheetRequest),
-      })
-    } catch (localeError) {
-      // Google Sheets does not accept every language-country locale combination.
-      // Retry without an explicit locale, while keeping the spreadsheet time zone.
-      if (!/unsupported locale/i.test(localeError?.message || '')) throw localeError
-      delete spreadsheetRequest.properties.locale
-      spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(spreadsheetRequest),
-      })
-    }
-    const spreadsheetId = spreadsheet.spreadsheetId
-    const spreadsheetUrl = spreadsheet.spreadsheetUrl
-    if (!spreadsheetId || !spreadsheetUrl) throw new Error('Google tidak mengembalikan tautan spreadsheet.')
+    const safeTitle = String(rab.judul || \`RAB \${rab.program || ''}\`).replace(/[\\/:*?"<>|]/g, '-').slice(0, 150)
+    const title = \`FPMS - \${safeTitle}\`
 
-    const itemRows = (items || []).map((item, index) => {
-      const qty = number(item.qty)
-      const frequency = number(item.frekuensi, 1) || 1
-      const unitPrice = number(item.harga_satuan)
-      const amount = qty * frequency * unitPrice
-      return [
-        index + 1,
-        item.jenis === 'implementasi' ? 'Implementasi' : 'Operasional',
-        cleanCell(item.uraian),
-        cleanCell(item.kota),
-        cleanCell(item.tanggal),
-        qty,
-        item.jumlah_pm == null ? '' : number(item.jumlah_pm),
-        frequency,
-        cleanCell(item.satuan),
-        unitPrice,
-        amount,
-        cleanCell(item.metode_estimasi),
-        cleanCell(item.keterangan),
+    // Follow the uploaded SOP workbook: one sheet, with implementation and
+    // operational sections, a financial summary, and the original approvals.
+    const implementationItems = (items || []).filter((item) => item.jenis === 'implementasi')
+    const operationalItems = (items || []).filter((item) => item.jenis === 'operasional')
+    const implementationLineCount = Math.max(6, implementationItems.length)
+    const operationalLineCount = Math.max(5, operationalItems.length)
+    const implementationHeaderRow = 14
+    const implementationStartRow = implementationHeaderRow + 1
+    const implementationEndRow = implementationStartRow + implementationLineCount - 1
+    const operationalHeaderRow = implementationEndRow + 1
+    const operationalStartRow = operationalHeaderRow + 1
+    const operationalEndRow = operationalStartRow + operationalLineCount - 1
+    const totalRow = operationalEndRow + 1
+    const approvalHeaderRow = totalRow + 3
+    const approvalNamesRow = totalRow + 9
+    const approvalRolesRow = totalRow + 10
+    const lastRow = approvalRolesRow
+
+    let spreadsheetId = null
+    let spreadsheetUrl = null
+    try {
+      const spreadsheetRequest = {
+        properties: { title, locale: 'id', timeZone: 'Asia/Jakarta' },
+        sheets: [{
+          properties: {
+            sheetId: 0,
+            title: 'RAB',
+            gridProperties: { rowCount: Math.max(60, lastRow + 5), columnCount: 10, hideGridlines: true },
+          },
+        }],
+      }
+      let spreadsheet
+      try {
+        spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(spreadsheetRequest),
+        })
+      } catch (localeError) {
+        if (!/unsupported locale/i.test(localeError?.message || '')) throw localeError
+        delete spreadsheetRequest.properties.locale
+        spreadsheet = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', googleAccessToken, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(spreadsheetRequest),
+        })
+      }
+      spreadsheetId = spreadsheet.spreadsheetId
+      spreadsheetUrl = spreadsheet.spreadsheetUrl
+      if (!spreadsheetId || !spreadsheetUrl) throw new Error('Google tidak mengembalikan tautan spreadsheet.')
+
+      const mergeRanges = [
+        ['A2:B2', 1, 2, 0, 2], ['C2:J2', 1, 2, 2, 10],
+        ['A3:B3', 2, 3, 0, 2], ['C3:J3', 2, 3, 2, 10],
+        ['A4:B4', 3, 4, 0, 2], ['C4:J4', 3, 4, 2, 10],
+        ['A5:B5', 4, 5, 0, 2], ['C5:J5', 4, 5, 2, 10],
+        ['A6:J6', 5, 6, 0, 10],
+        ['B7:D7', 6, 7, 1, 4], ['E7:J7', 6, 7, 4, 10],
+        ['B8:D8', 7, 8, 1, 4], ['E8:J8', 7, 8, 4, 10],
+        ['B9:D9', 8, 9, 1, 4], ['E9:J9', 8, 9, 4, 10],
+        ['B10:D10', 9, 10, 1, 4], ['E10:J10', 9, 10, 4, 10],
+        ['A11:J11', 10, 11, 0, 10],
       ]
-    })
-    const implTotal = (items || []).filter((item) => item.jenis === 'implementasi')
-      .reduce((sum, item) => sum + number(item.qty) * (number(item.frekuensi, 1) || 1) * number(item.harga_satuan), 0)
-    const opsTotal = (items || []).filter((item) => item.jenis === 'operasional')
-      .reduce((sum, item) => sum + number(item.qty) * (number(item.frekuensi, 1) || 1) * number(item.harga_satuan), 0)
-    const summaryRows = [
-      ['RINGKASAN RENCANA ANGGARAN BIAYA'],
-      ['Judul RAB', cleanCell(rab.judul)],
-      ['Program', cleanCell(rab.program)],
-      ['Lokasi', cleanCell(rab.lokasi)],
-      ['Sumber Dana', cleanCell(rab.sumber_dana)],
-      ['Periode Mulai', cleanCell(rab.periode_mulai)],
-      ['Periode Selesai', cleanCell(rab.periode_akhir)],
-      ['Nilai Pagu / SPT (Rp)', rab.nilai_spt == null ? '' : number(rab.nilai_spt)],
-      ['Status', cleanCell(rab.status)],
-      ['Revisi', number(rab.revisi, 1) || 1],
-      ['Total Bantuan Implementasi (Rp)', implTotal],
-      ['Total Operasional (Rp)', opsTotal],
-      ['TOTAL RAB (Rp)', implTotal + opsTotal],
-      ['Catatan', cleanCell(rab.catatan)],
-      ['Dibuat dari', 'Food Program Management System (FPMS)'],
-      ['ID RAB', rabId],
-    ]
-    const detailRows = [
-      ['No', 'Jenis', 'Uraian', 'Kota', 'Tanggal', 'Qty', 'Jumlah PM', 'Frekuensi', 'Satuan', 'Harga Satuan (Rp)', 'Jumlah (Rp)', 'Metode Estimasi', 'Keterangan'],
-      ...itemRows,
-    ]
+      for (let column = 0; column < 10; column += 1) {
+        mergeRanges.push([\`column-\${column}\`, 11, 13, column, column + 1])
+      }
+      mergeRanges.push(
+        [\`A\${totalRow}:F\${totalRow}\`, totalRow - 1, totalRow, 0, 6],
+        [\`B\${approvalHeaderRow}:D\${approvalHeaderRow}\`, approvalHeaderRow - 1, approvalHeaderRow, 1, 4],
+        [\`B\${approvalNamesRow}:D\${approvalNamesRow}\`, approvalNamesRow - 1, approvalNamesRow, 1, 4],
+        [\`F\${approvalNamesRow}:G\${approvalNamesRow}\`, approvalNamesRow - 1, approvalNamesRow, 5, 7],
+        [\`B\${approvalRolesRow}:D\${approvalRolesRow}\`, approvalRolesRow - 1, approvalRolesRow, 1, 4],
+        [\`F\${approvalRolesRow}:G\${approvalRolesRow}\`, approvalRolesRow - 1, approvalRolesRow, 5, 7],
+      )
 
-    try {
-      await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`, googleAccessToken, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          valueInputOption: 'USER_ENTERED',
-          data: [
-            { range: "'Ringkasan RAB'!A1:B16", values: summaryRows },
-            { range: `'Rincian RAB'!A1:M${detailRows.length}`, values: detailRows },
-          ],
-        }),
+      const requests = []
+      for (const [, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex] of mergeRanges) {
+        requests.push({
+          mergeCells: {
+            range: { sheetId: 0, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex },
+            mergeType: 'MERGE_ALL',
+          },
+        })
+      }
+
+      const blackBorder = { style: 'SOLID', color: { red: 0, green: 0, blue: 0 } }
+      const borderRanges = [
+        { startRowIndex: 1, endRowIndex: 5, startColumnIndex: 0, endColumnIndex: 10 },
+        { startRowIndex: 6, endRowIndex: 10, startColumnIndex: 0, endColumnIndex: 10 },
+        { startRowIndex: 11, endRowIndex: totalRow, startColumnIndex: 0, endColumnIndex: 10 },
+      ]
+      for (const range of borderRanges) {
+        requests.push({
+          updateBorders: {
+            range: { sheetId: 0, ...range },
+            top: blackBorder, bottom: blackBorder, left: blackBorder, right: blackBorder,
+            innerHorizontal: blackBorder, innerVertical: blackBorder,
+          },
+        })
+      }
+
+      const formatRange = (startRowIndex, endRowIndex, startColumnIndex, endColumnIndex, userEnteredFormat, fields) => {
+        requests.push({
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex, endRowIndex, startColumnIndex, endColumnIndex },
+            cell: { userEnteredFormat },
+            fields,
+          },
+        })
+      }
+      formatRange(0, lastRow, 0, 10,
+        { textFormat: { fontFamily: 'Arial', fontSize: 10, foregroundColor: { red: 0, green: 0, blue: 0 } }, verticalAlignment: 'MIDDLE' },
+        'userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment')
+      formatRange(1, 5, 0, 2,
+        { textFormat: { bold: true }, horizontalAlignment: 'CENTER' },
+        'userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment')
+      formatRange(6, 7, 1, 10,
+        { backgroundColor: { red: 0.616, green: 0.765, blue: 0.898 }, textFormat: { bold: true }, horizontalAlignment: 'LEFT' },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment')
+      formatRange(9, 10, 1, 10,
+        { backgroundColor: { red: 1, green: 1, blue: 0 }, textFormat: { bold: true } },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold')
+      formatRange(11, 13, 0, 10,
+        { backgroundColor: { red: 0.957, green: 0.690, blue: 0.514 }, textFormat: { bold: true }, horizontalAlignment: 'CENTER', wrapStrategy: 'WRAP' },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold,userEnteredFormat.horizontalAlignment,userEnteredFormat.wrapStrategy')
+      formatRange(13, 14, 0, 10,
+        { backgroundColor: { red: 0.851, green: 0.918, blue: 0.827 }, textFormat: { bold: true } },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold')
+      formatRange(operationalHeaderRow - 1, operationalHeaderRow, 0, 10,
+        { backgroundColor: { red: 0.851, green: 0.918, blue: 0.827 }, textFormat: { bold: true } },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold')
+      formatRange(totalRow - 1, totalRow, 0, 10,
+        { backgroundColor: { red: 0.988, green: 0.898, blue: 0.804 }, textFormat: { bold: true } },
+        'userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.bold')
+      formatRange(14, implementationEndRow, 0, 10,
+        { horizontalAlignment: 'CENTER' },
+        'userEnteredFormat.horizontalAlignment')
+      formatRange(operationalStartRow - 1, operationalEndRow, 0, 1,
+        { horizontalAlignment: 'CENTER' },
+        'userEnteredFormat.horizontalAlignment')
+      formatRange(29, Math.min(lastRow, approvalRolesRow), 1, 10,
+        { horizontalAlignment: 'CENTER' },
+        'userEnteredFormat.horizontalAlignment')
+      formatRange(0, lastRow, 0, 1,
+        { horizontalAlignment: 'CENTER' },
+        'userEnteredFormat.horizontalAlignment')
+
+      // Match the SOP workbook's column proportions and currency/date formats.
+      const widths = [48, 270, 90, 85, 110, 120, 120, 300, 105, 120]
+      widths.forEach((pixelSize, index) => {
+        requests.push({
+          updateDimensionProperties: {
+            range: { sheetId: 0, dimension: 'COLUMNS', startIndex: index, endIndex: index + 1 },
+            properties: { pixelSize },
+            fields: 'pixelSize',
+          },
+        })
+      })
+      const rowHeights = [
+        [1, 5, 24], [6, 10, 22], [11, 13, 22],
+        [13, 14, 22], [14, totalRow, 22],
+        [totalRow + 2, approvalHeaderRow, 22],
+        [approvalNamesRow - 1, approvalRolesRow, 22],
+      ]
+      rowHeights.forEach(([startRowIndex, endRowIndex, pixelSize]) => {
+        requests.push({
+          updateDimensionProperties: {
+            range: { sheetId: 0, dimension: 'ROWS', startIndex: startRowIndex, endIndex: endRowIndex },
+            properties: { pixelSize },
+            fields: 'pixelSize',
+          },
+        })
+      })
+      // Hide default gridlines and keep the SOP layout clean.
+      requests.push({
+        updateSheetProperties: {
+          properties: { sheetId: 0, gridProperties: { hideGridlines: true } },
+          fields: 'gridProperties.hideGridlines',
+        },
       })
 
-      await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, googleAccessToken, {
+      const valuesData = [
+        { range: 'A2', values: [['KEGIATAN']] },
+        { range: 'C2', values: [[cleanCell(rab.judul || rab.program)]] },
+        { range: 'A3', values: [['LOKASI']] },
+        { range: 'C3', values: [[cleanCell(rab.lokasi)]] },
+        { range: 'A4', values: [['SUMBER DANA']] },
+        { range: 'C4', values: [[cleanCell(rab.sumber_dana)]] },
+        { range: 'A5', values: [['TANGGAL IMPLEMENTASI']] },
+        { range: 'C5', values: [[[
+          rab.periode_mulai ? String(rab.periode_mulai) : '',
+          rab.periode_akhir ? String(rab.periode_akhir) : '',
+        ].filter(Boolean).join(' s.d. ')]] },
+        { range: 'B7', values: [['Sub Total']] },
+        { range: 'B8', values: [['Bantuan Implementasi']] },
+        { range: 'B9', values: [['Operasional']] },
+        { range: 'B10', values: [['Total']] },
+        { range: 'A12:J12', values: [['No.', 'Uraian', 'Qty', 'Frek', 'Satuan', 'Harga Satuan', 'Jumlah', 'Keterangan', 'Hari', 'Tanggal']] },
+        { range: \`B\${implementationHeaderRow}\`, values: [['Bantuan Implementasi']] },
+        { range: \`G\${implementationHeaderRow}\`, values: [[\`=SUM(G\${implementationStartRow}:G\${implementationEndRow})\`]] },
+        { range: \`B\${operationalHeaderRow}\`, values: [['Operasional']] },
+        { range: \`G\${operationalHeaderRow}\`, values: [[\`=SUM(G\${operationalStartRow}:G\${operationalEndRow})\`]] },
+        { range: \`A\${totalRow}\`, values: [['Total']] },
+        { range: \`G\${totalRow}\`, values: [[\`=SUM(G\${implementationHeaderRow},G\${operationalHeaderRow})\`]] },
+        { range: 'E8', values: [[\`=G\${implementationHeaderRow}\`]] },
+        { range: 'E9', values: [[\`=G\${operationalHeaderRow}\`]] },
+        { range: 'E10', values: [['=E8+E9']] },
+        { range: \`B\${approvalHeaderRow}\`, values: [['Mengetahui']] },
+        { range: \`B\${approvalNamesRow}\`, values: [['Umar Yanto']] },
+        { range: \`F\${approvalNamesRow}\`, values: [['Abdul Manaf']] },
+        { range: \`I\${approvalNamesRow}\`, values: [['Iqun']] },
+        { range: \`B\${approvalRolesRow}\`, values: [['Senior Manager Program']] },
+        { range: \`F\${approvalRolesRow}\`, values: [['Manager of SDM']] },
+        { range: \`I\${approvalRolesRow}\`, values: [['Admin']] },
+      ]
+
+      const addItemRows = (group, startRow, defaultUnit) => {
+        for (let index = 0; index < Math.max(6, group.length); index += 1) {
+          const row = startRow + index
+          const item = group[index]
+          const notes = item
+            ? [
+                item.keterangan ? String(item.keterangan) : '',
+                item.kota ? \`Kota: \${item.kota}\` : '',
+                item.jumlah_pm == null ? '' : \`Jumlah PM: \${item.jumlah_pm}\`,
+                item.metode_estimasi ? \`Metode estimasi: \${item.metode_estimasi}\` : '',
+              ].filter(Boolean).join(' | ')
+            : ''
+          const dateValue = item?.tanggal ? String(item.tanggal).slice(0, 10) : ''
+          valuesData.push({
+            range: \`A\${row}:J\${row}\`,
+            values: [[
+              index + 1,
+              item ? cleanCell(item.uraian) : '',
+              item ? number(item.qty) : '',
+              item ? (number(item.frekuensi, 1) || 1) : '',
+              item ? cleanCell(item.satuan || defaultUnit) : defaultUnit,
+              item ? number(item.harga_satuan) : '',
+              \`=C\${row}*D\${row}*F\${row}\`,
+              notes,
+              \`=IF(J\${row}="","",CHOOSE(WEEKDAY(J\${row}),"Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"))\`,
+              dateValue,
+            ]],
+          })
+        }
+      }
+      addItemRows(implementationItems, implementationStartRow, 'Porsi x Aksi')
+      addItemRows(operationalItems, operationalStartRow, 'Paket x Aksi')
+
+      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}:batchUpdate\`, googleAccessToken, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requests: [
-            {
-              repeatCell: {
-                range: { sheetId: 0, startRowIndex: 0, endRowIndex: 1 },
-                cell: { userEnteredFormat: { backgroundColor: { red: 0.12, green: 0.24, blue: 0.32 }, textFormat: { foregroundColor: { red: 1, green: 1, blue: 1 }, bold: true, fontSize: 14 } } },
-                fields: 'userEnteredFormat(backgroundColor,textFormat)',
-              },
-            },
-            {
-              repeatCell: {
-                range: { sheetId: 1, startRowIndex: 0, endRowIndex: 1 },
-                cell: { userEnteredFormat: { backgroundColor: { red: 0.12, green: 0.24, blue: 0.32 }, textFormat: { foregroundColor: { red: 1, green: 1, blue: 1 }, bold: true } } },
-                fields: 'userEnteredFormat(backgroundColor,textFormat)',
-              },
-            },
-            { updateDimensionProperties: { range: { sheetId: 1, dimension: 'COLUMNS', startIndex: 0, endIndex: 13 }, properties: { pixelSize: 145 }, fields: 'pixelSize' } },
-            { updateDimensionProperties: { range: { sheetId: 1, dimension: 'COLUMNS', startIndex: 2, endIndex: 3 }, properties: { pixelSize: 240 }, fields: 'pixelSize' } },
-            { updateDimensionProperties: { range: { sheetId: 1, dimension: 'COLUMNS', startIndex: 12, endIndex: 13 }, properties: { pixelSize: 260 }, fields: 'pixelSize' } },
-          ],
-        }),
+        body: JSON.stringify({ requests }),
+      })
+      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}/values:batchUpdate\`, googleAccessToken, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: valuesData }),
+      })
+
+      const formatRequests = [
+        {
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex: implementationHeaderRow - 1, endRowIndex: totalRow, startColumnIndex: 6, endColumnIndex: 7 },
+            cell: { userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"Rp" #,##0;[Red]("Rp" #,##0);"-"' }, horizontalAlignment: 'RIGHT' } },
+            fields: 'userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment',
+          },
+        },
+        {
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex: 7, endRowIndex: 10, startColumnIndex: 4, endColumnIndex: 5 },
+            cell: { userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"Rp" #,##0;[Red]("Rp" #,##0);"-"' }, horizontalAlignment: 'RIGHT' } },
+            fields: 'userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment',
+          },
+        },
+        {
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex: implementationStartRow - 1, endRowIndex: implementationEndRow, startColumnIndex: 2, endColumnIndex: 4 },
+            cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '#,##0.##' }, horizontalAlignment: 'CENTER' } },
+            fields: 'userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment',
+          },
+        },
+        {
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex: operationalStartRow - 1, endRowIndex: operationalEndRow, startColumnIndex: 2, endColumnIndex: 4 },
+            cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '#,##0.##' }, horizontalAlignment: 'CENTER' } },
+            fields: 'userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment',
+          },
+        },
+        {
+          repeatCell: {
+            range: { sheetId: 0, startRowIndex: implementationStartRow - 1, endRowIndex: operationalEndRow, startColumnIndex: 9, endColumnIndex: 10 },
+            cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd mmmm yyyy' } } },
+            fields: 'userEnteredFormat.numberFormat',
+          },
+        },
+      ]
+      await googleFetch(\`https://sheets.googleapis.com/v4/spreadsheets/\${spreadsheetId}:batchUpdate\`, googleAccessToken, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requests: formatRequests }),
       })
     } catch (writeError) {
-      // Do not leave a half-created document behind when writing its content fails.
-      await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(spreadsheetId)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${googleAccessToken}` },
-        cache: 'no-store',
-      }).catch(() => null)
+      // Do not leave an incomplete spreadsheet behind when creating or filling it fails.
+      if (spreadsheetId) {
+        await fetch(\`https://www.googleapis.com/drive/v3/files/\${encodeURIComponent(spreadsheetId)}\`, {
+          method: 'DELETE',
+          headers: { Authorization: \`Bearer \${googleAccessToken}\` },
+          cache: 'no-store',
+        }).catch(() => null)
+      }
       throw writeError
     }
 
