@@ -100,7 +100,7 @@ Tindakan ini tidak dapat dibatalkan.`
       const { data, error } = await supabase.rpc('fpms_hapus_jadwal_aksi', { p_jadwal_id: Number(f.id) })
       if (error) {
         setErr(/fpms_hapus_jadwal_aksi|function.*does not exist|schema cache/i.test(error.message || '')
-          ? `Fitur hapus jadwal belum aktif. Jalankan migrasi_v24.sql di Supabase SQL Editor. Detail: ${error.message}`
+          ? `Fitur hapus jadwal belum aktif. Pastikan migrasi_v25 sudah diterapkan di Supabase Production. Detail: ${error.message}`
           : `Jadwal belum terhapus: ${error.message}`)
         return
       }
