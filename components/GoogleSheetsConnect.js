@@ -143,9 +143,9 @@ export default function GoogleSheetsConnect({ rabId, rabTitle }) {
           </button>
           {sheetUrl && (
             <>
-              {repairNeeded && <button type="button" className="sec" onClick={() => createSpreadsheet(true)} disabled={creating || Boolean(syncing)}>
-                {creating ? 'Memulihkan…' : 'Pulihkan format SOP (buat ulang Sheets)'}
-              </button>}
+              <button type="button" className="sec" onClick={() => createSpreadsheet(true)} disabled={creating || Boolean(syncing)}>
+                {creating ? 'Reset sedang berjalan…' : 'Reset & buat ulang Sheets (hapus file lama)'}
+              </button>
               <button type="button" onClick={() => syncSpreadsheet('to_sheet')} disabled={creating || Boolean(syncing)}>
                 {syncing === 'to_sheet' ? 'Mengirim…' : 'Kirim FPMS → Sheets'}
               </button>
