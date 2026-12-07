@@ -201,7 +201,7 @@ export default function AsetPage() {
         rekomendasikan={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); router.push(`/pic/rekomendasi?aset=${encodeURIComponent(a.id)}`) }}
         edit={() => { const a = rows.find((r) => r.id === detail.id) || detail; setDetail(null); setEdit(a) }}
       />}
-      {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
+      {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} jadwal={jadwal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
         onSaved={(j) => setInfo(`✅ ${j.lokasi} ditambahkan ke Jadwal Aksi (${j.tanggal}).`)} />}
       {edit && <EditAset
         a={edit}

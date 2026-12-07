@@ -101,7 +101,7 @@ export default function JadwalPage() {
           onEvent={(e) => (e.tipe === 'tugas' ? setEditTugas(e._t) : setEdit({ ...JADWAL_KOSONG, ...e, aset_id: e.aset_id ?? '' }))} />
       </div>
       {edit && (
-        <FormJadwal j={edit} aset={aset} kenal={kenal} close={() => setEdit(null)} reload={reload} reloadTugas={reloadTugas}
+        <FormJadwal j={edit} aset={aset} kenal={kenal} jadwal={rows} close={() => setEdit(null)} reload={reload} reloadTugas={reloadTugas}
           tugasTerkait={edit.id ? tugas.filter((t) => t.jadwal_id === edit.id) : []}
           onTambahTugas={(j) => { setEdit(null); setEditTugas({ jadwal_id: j.id, tenggat: j.tanggal, tampil_di_jadwal: true, judul: `Tindak lanjut: ${j.lokasi}` }) }} />
       )}
