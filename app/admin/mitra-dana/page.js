@@ -6,8 +6,6 @@ const rp = (n) => (n == null ? '-' : 'Rp ' + fmt(n))
 const PROG = ['FFC', 'BUYD', 'Umum']
 
 export default function MitraDana() {
-  const { rows: rabs } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
-  const rabOptions = [['', '- Tidak ditautkan ke RAB -'], ...rabs.map((r) => [String(r.id), `${r.program} · ${r.judul} (${r.periode_mulai} – ${r.periode_akhir})`])]
   return (
     <>
       <h1>Mitra &amp; Dana</h1>
