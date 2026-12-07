@@ -31,8 +31,6 @@ export default function RABPage() {
   const { rows: items, reload: reloadItems, error: errItems } = useTable('rab_item', { order: 'urutan' })
   const { rows: templates, reload: reloadTemplates, error: errTemplates } = useTable('dokumen_template', { order: 'tahun_berlaku', asc: false })
   const { rows: dokumenLPD } = useTable('lpd_dokumen', { order: 'dibuat_pada', asc: false })
-  const { rows: penerimaan, reload: reloadPenerimaan, error: errPenerimaan } = useTable('rab_penerimaan_dana', { order: 'tanggal_masuk', asc: false })
-  const { rows: penggunaan } = useTable('penggunaan_dana', { order: 'tanggal', asc: false })
   const [program, setProgram] = useState('FFC')
   const [bulan, setBulan] = useState(bulanSaatIni)
   const [selectedId, setSelectedId] = useState(null)
@@ -42,8 +40,6 @@ export default function RABPage() {
   const [header, setHeader] = useState({})
   const [editor, setEditor] = useState(null)
   const [draft, setDraft] = useState(null)
-  const [receipt, setReceipt] = useState({ tanggal_masuk: new Date().toISOString().slice(0,10), nominal: '', sumber_dana: '', keterangan: '' })
-  const [receiptBusy, setReceiptBusy] = useState(false)
 
   const aktif = useMemo(() => dokumen.find((d) => String(d.id) === String(selectedId)) || null, [dokumen, selectedId])
   const itemsAktif = useMemo(() => items.filter((x) => String(x.rab_id) === String(selectedId)).sort((a,b) => a.jenis.localeCompare(b.jenis) || String(a.tanggal || '').localeCompare(String(b.tanggal || '')) || a.urutan - b.urutan || a.id - b.id), [items, selectedId])
@@ -59,28 +55,6 @@ export default function RABPage() {
   const dokumenProgram = dokumen.filter((d) => d.program === program).sort((a,b) => String(b.periode_mulai).localeCompare(String(a.periode_mulai)) || b.id - a.id)
   const templateAktif = templates.find((t) => t.jenis_dokumen === 'RAB' && t.program === program && Number(t.tahun_berlaku) === Number(bulan.slice(0,4)) && t.aktif)
   const terkunci = aktif?.status === 'final'
-  const totalMasuk = penerimaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.nominal || 0), 0)
-  const totalAktualTerpakai = penggunaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.jumlah || 0), 0)
-  const sisaKas = totalMasuk - totalAktualTerpakai
-  const biayaBelumTertaut = penggunaan.filter((x) => !x.rab_id && String(x.program || '').toUpperCase() === String(aktif?.program || '').toUpperCase() && x.tanggal >= (aktif?.periode_mulai || '9999-12-31') && x.tanggal <= (aktif?.periode_akhir || '0001-01-01')).length
-
-  async function simpanPenerimaan(e) {
-    e.preventDefault()
-    if (!aktif || !receipt.nominal || Number(receipt.nominal) <= 0) return setError('Nominal dana masuk harus lebih dari nol.')
-    setReceiptBusy(true); setError(''); setInfo('')
-    const { error: saveError } = await supabase.from('rab_penerimaan_dana').insert({ rab_id: aktif.id, tanggal_masuk: receipt.tanggal_masuk, nominal: Number(receipt.nominal), sumber_dana: receipt.sumber_dana.trim() || null, keterangan: receipt.keterangan.trim() || null })
-    setReceiptBusy(false)
-    if (saveError) return setError(saveError.message)
-    setReceipt({ tanggal_masuk: new Date().toISOString().slice(0,10), nominal: '', sumber_dana: '', keterangan: '' })
-    await reloadPenerimaan(); setInfo('Dana masuk berhasil dicatat pada RAB ini.')
-  }
-
-  async function hapusPenerimaan(row) {
-    if (!confirm('Hapus catatan dana masuk ini? Tindakan ini mengubah saldo aktual RAB.')) return
-    const { error: deleteError } = await supabase.from('rab_penerimaan_dana').delete().eq('id', row.id)
-    if (deleteError) return setError(deleteError.message)
-    await reloadPenerimaan(); setInfo('Catatan dana masuk dihapus.')
-  }
 
   useEffect(() => {
     if (!aktif) { setHeader({}); return }
@@ -375,29 +349,6 @@ export default function RABPage() {
             <div className="f"><button type="button" disabled={busy || terkunci} onClick={simpanHeader}>Simpan informasi</button><button type="button" className="sec" disabled={busy || terkunci} onClick={sinkronJadwal}>↻ Sinkronkan jadwal terbaru</button><button type="button" className="sec" disabled={busy} onClick={ekspor}>⬇ Ekspor Excel</button>{!terkunci && <button type="button" className="sec" disabled={busy} onClick={setFinal}>Tandai final</button>}{terkunci && <button type="button" disabled={busy} onClick={buatRevisi}>＋ Buat revisi</button>}</div>
             <div className="m">Perubahan pada rincian implementasi RAB akan memperbarui Jadwal Aksi. Perubahan tanggal, lokasi, jumlah, satuan, dan data harga RAB dari Jadwal Aksi juga akan memperbarui dokumen ini.</div>
           </div>
-
-          <section className="card" style={{ marginTop:12, borderColor:"var(--a)" }}>
-            <div className="f" style={{justifyContent:"space-between",marginTop:0}}><div><h2 style={{marginBottom:2}}>Monitoring dana aktual</h2><div className="m">Penerimaan dan pengeluaran yang ditautkan langsung ke RAB ini. Terpisah dari estimasi 95% / 5%.</div></div><span className="tag">Kas aktual</span></div>
-            <div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
-              <div className="card kpi"><b>{rupiah(totalMasuk)}</b><span>Total dana masuk</span></div>
-              <div className="card kpi"><b>{rupiah(totalAktualTerpakai)}</b><span>Pengeluaran tertaut</span></div>
-              <div className="card kpi"><b style={{color:sisaKas < 0 ? "var(--r)" : "var(--a)"}}>{rupiah(sisaKas)}</b><span>Sisa dana aktual</span></div>
-            </div>
-            <form onSubmit={simpanPenerimaan} className="card" style={{margin:"10px 0",padding:12}}>
-              <b>＋ Catat dana masuk</b><div className="grid2">
-                <label>Tanggal masuk<input type="date" required value={receipt.tanggal_masuk} onChange={(e)=>setReceipt({...receipt,tanggal_masuk:e.target.value})}/></label>
-                <label>Nominal (Rp)<input type="number" min="1" step="any" required value={receipt.nominal} onChange={(e)=>setReceipt({...receipt,nominal:e.target.value})}/></label>
-                <label>Sumber dana<input value={receipt.sumber_dana} onChange={(e)=>setReceipt({...receipt,sumber_dana:e.target.value})} placeholder="Donatur / mitra / internal"/></label>
-                <label>Keterangan<input value={receipt.keterangan} onChange={(e)=>setReceipt({...receipt,keterangan:e.target.value})} placeholder="Nomor bukti / catatan"/></label>
-              </div><button disabled={receiptBusy || terkunci}>{receiptBusy ? "Menyimpan…" : "Simpan dana masuk"}</button><div className="m">Penerimaan dapat dicatat beberapa kali. Hindari memasukkan bukti penerimaan yang sama dua kali.</div>
-            </form>
-            {errPenerimaan && <div className="err">{errPenerimaan}</div>}
-            {biayaBelumTertaut > 0 && <div className="card" style={{borderColor:"var(--o)",margin:"8px 0"}}><b>Perlu ditautkan: {biayaBelumTertaut} transaksi</b><div className="m">Transaksi penggunaan dana pada program dan periode ini belum dikaitkan ke RAB. Transaksi tersebut tidak dihitung agar tidak salah alokasi. Tautkan melalui menu Mitra &amp; Dana.</div></div>}
-            <div className="sc"><table><thead><tr><th>Tanggal masuk</th><th>Sumber</th><th>Keterangan</th><th>Nominal</th><th/></tr></thead><tbody>
-              {penerimaan.filter((x)=>String(x.rab_id)===String(selectedId)).map((x)=><tr key={x.id}><td>{x.tanggal_masuk}</td><td>{x.sumber_dana || "-"}</td><td>{x.keterangan || "-"}</td><td><b>{rupiah(x.nominal)}</b></td><td><button type="button" className="sec" onClick={()=>hapusPenerimaan(x)}>Hapus</button></td></tr>)}
-              {!penerimaan.some((x)=>String(x.rab_id)===String(selectedId)) && <tr><td colSpan="5" className="m">Belum ada dana masuk dicatat untuk RAB ini.</td></tr>}
-            </tbody></table></div>
-          </section>
           <div className="grid" style={{marginTop:12}}>
             <div className="card kpi"><b>{itemImpl.length}</b><span>Lokasi / kegiatan</span></div>
             <div className="card kpi"><b>{fmt(totalPM)}</b><span>Total penerima manfaat (akumulasi)</span></div>
