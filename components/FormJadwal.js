@@ -14,7 +14,7 @@ import { TAHAP, URUT_TAHAP, LABEL_TAHAP, tahapKurang, buatChecklist, selesaikanT
 // Form jadwal aksi. Dipakai di halaman Jadwal dan di Data Aset (tombol "Jadwalkan").
 export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', rab_frekuensi: 1, rab_harga_satuan: '', rab_keterangan: '', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
 
-export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tugasTerkait = [], onTambahTugas, reloadTugas }) {
+export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jadwal = [], tugasTerkait = [], onTambahTugas, reloadTugas }) {
   const [f, setF] = useState(j)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -23,6 +23,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, tug
   const [cl, setCl] = useState(() => tugasTerkait.filter((t) => t.tahap)) // checklist persiapan aksi ini
   const [clBusy, setClBusy] = useState(false)
   const riwayatOtomatis = !!(f.implementasi_aset_id || f.riwayat_aset_sumber)
+  const aksiLainPadaAset = (jadwal || []).filter((x) => f.aset_id && String(x.aset_id) === String(f.aset_id) && String(x.id) !== String(f.id || '') && String(x.status_aksi || '').toLowerCase() !== 'dibatalkan').sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
   function pilihAset(e) {
@@ -170,6 +171,7 @@ Tindakan ini tidak dapat dibatalkan.`
       {inp('tanggal', 'Tanggal', 'date')}
       <label>Program<select value={f.program} onChange={(e) => setF({ ...f, program: e.target.value, satuan: e.target.value === 'BUYD' ? 'kg' : 'porsi' })}><option>FFC</option><option>BUYD</option></select></label>
       <label>Ambil dari data aset (opsional)<select value={f.aset_id} onChange={pilihAset}><option value="">-</option>{aset.map((a) => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+      {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
       {inp('kota', 'Kota')}{inp('lokasi', 'Lokasi / nama aset')}{inp('sumber_dana', 'Sumber dana')}
       <label>Pelaksana<select value={f.pelaksana || ''} onChange={set('pelaksana')}><option>SR</option><option>Jejaring</option></select></label>
       {inp('jejaring', 'Nama jejaring')}{inp('jumlah_bantuan', 'Jumlah bantuan', 'number')}
