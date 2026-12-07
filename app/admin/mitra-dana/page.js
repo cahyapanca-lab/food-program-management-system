@@ -1,7 +1,6 @@
 'use client'
 import CrudSederhana from '@/components/CrudSederhana'
 import { fmt, sum } from '@/lib/util'
-import { useTable } from '@/lib/useTable'
 
 const rp = (n) => (n == null ? '-' : 'Rp ' + fmt(n))
 const PROG = ['FFC', 'BUYD', 'Umum']
@@ -33,10 +32,9 @@ export default function MitraDana() {
           { k: 'kategori', l: 'Kategori', t: 'select', opsi: ['Bahan pangan', 'Transportasi / BBM', 'Operasional armada', 'Perlengkapan / alat', 'Konsumsi relawan', 'Dokumentasi', 'Lainnya'] },
           { k: 'sumber', l: 'Sumber dana (donatur / mitra / internal)' },
           { k: 'program', l: 'Program', t: 'select', opsi: PROG },
-          { k: 'rab_id', l: 'Tautkan ke RAB (opsional)', t: 'select', opsi: rabOptions, num: true },
         ]}
         kolom={[{ k: 'tanggal', l: 'Tanggal' }, { k: 'uraian', l: 'Uraian' }, { k: 'kategori', l: 'Kategori' }, { k: 'sumber', l: 'Sumber' },
-          { k: 'program', l: 'Program' }, { l: 'RAB', f: (r) => rabs.find((d) => String(d.id) === String(r.rab_id))?.judul || (r.rab_id ? `RAB #${r.rab_id}` : '-') }, { l: 'Jumlah', f: (r) => rp(r.jumlah) }]}
+          { k: 'program', l: 'Program' }, { l: 'Jumlah', f: (r) => rp(r.jumlah) }]}
         ringkas={(r) => `Total dana digunakan (semua data): ${rp(sum(r, 'jumlah'))}`} />
     </>
   )
