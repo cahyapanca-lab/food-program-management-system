@@ -120,13 +120,21 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
     const s = String(v ?? '')
     return '"' + s.replace(/"/g, '""') + '"'
   }
-  function unduhExcel() {
-    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCsv).join(';')).join(String.fromCharCode(13, 10))
+  function unduhCsv(program) {
+    const dataProgram = list.filter((e) => normalProgram(e.program) === program)
+    if (!dataProgram.length) return
+    const csvRows = dataProgram.map((e) => [
+      e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
+      e.sumber_dana || '', e.jumlah_bantuan ?? '', estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan,
+      estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan,
+      e.satuan || '', e.jumlah_pm ?? '', labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
+    ])
+    const csv = '\\uFEFF' + [headers, ...csvRows].map((r) => r.map(escapeCsv).join(';')).join(String.fromCharCode(13, 10))
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `Jadwal-Aksi-${key}-${filterProgram}-${filterPelaksana}.csv`
+    a.download = `Jadwal-Aksi-${program}-${key}-${filterPelaksana}.csv`
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
   }
   function unduhPdf() {
@@ -159,7 +167,8 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
             <option value="semua">Semua pelaksana</option><option value="SR">SR</option><option value="Jejaring">Jejaring</option>
           </select>
         </label>
-        <button type="button" onClick={unduhExcel} disabled={!list.length}>Unduh Excel (CSV)</button>
+        <button type="button" onClick={() => unduhCsv('FFC')} disabled={!list.some((e) => normalProgram(e.program) === 'FFC')}>Unduh CSV FFC</button>
+        <button type="button" className="sec" onClick={() => unduhCsv('BUYD')} disabled={!list.some((e) => normalProgram(e.program) === 'BUYD')}>Unduh CSV BUYD</button>
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
         <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>
