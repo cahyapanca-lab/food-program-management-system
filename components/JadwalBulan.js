@@ -4,6 +4,7 @@ import Kalender from '@/components/Kalender'
 import PetaSemua from '@/components/PetaSemua'
 import DetailAksi from '@/components/DetailAksi'
 import { fmt, sum, porsiOf, kgOf, iso, statusAksi, bermasalah, labelStatus, STATUS_IKON } from '@/lib/util'
+import { nilaiItem } from '@/lib/rab'
 import { useTable } from '@/lib/useTable'
 
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
@@ -16,6 +17,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   }, [focusMonth])
   const [sel, setSel] = useState(null)
   const { rows: rabDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
+  const { rows: rabItems } = useTable('rab_item', { order: 'urutan' })
   const [filterProgram, setFilterProgram] = useState('semua')
   const normalProgram = (v) => String(v || '').trim().toUpperCase()
   const dokumenAktif = useMemo(() => (rabDokumen || [])
@@ -88,6 +90,16 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
   }, {})
   const nilaiEstimasi = (program, jenis) => totalEstimasi[program].siap
     ? `Rp${fmt(Math.round(totalEstimasi[program][jenis]))}` : 'Belum tersedia'
+  const ringkasanRAB = useMemo(() => ['FFC', 'BUYD'].reduce((acc, program) => {
+    const aksiProgram = monthList.filter((e) => normalProgram(e.program) === program && e.tanggal)
+    const rabId = aksiProgram.map((e) => estimasiByJadwal.get(e.id)?.rabId).find(Boolean)
+    const dok = dokumenAktif.find((d) => String(d.id) === String(rabId))
+    if (!dok) { acc[program] = { tersedia: false, pagu: 0, masukRAB: 0, sisa: 0 }; return acc }
+    const masukRAB = rabItems.filter((x) => String(x.rab_id) === String(dok.id)).reduce((n, x) => n + Number(nilaiItem(x) || 0), 0)
+    const pagu = Number(dok.nilai_spt || 0)
+    acc[program] = { tersedia: true, pagu, masukRAB, sisa: pagu - masukRAB }
+    return acc
+  }, {}), [monthList, estimasiByJadwal, dokumenAktif, rabItems])
   const ringkas = [
     ['Total aksi', list.length],
     ['Terlaksana', terlaksana],
@@ -153,7 +165,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
       </div>
       <section style={{ margin: '14px 0 18px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-          <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Pagu RAB dibagi rata ke seluruh jadwal aktif dalam periode dokumen. Bantuan 95% · Operasional 5%.</div></div>
+          <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Rincian dan sisa pagu dihitung dari item RAB periode terpilih. Alokasi per aksi tetap estimasi: bantuan 95% · operasional 5%.</div></div>
           <span className="m">Nilai perkiraan, bukan realisasi</span>
         </div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
@@ -166,6 +178,11 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
               </div>
               <div className="m">Pagu RAB</div>
               <div style={{ fontSize: 20, fontWeight: 750, margin: '2px 0 12px', overflowWrap: 'anywhere' }}>{x.siap ? `Rp${fmt(Math.round(x.pagu))}` : 'Belum tersedia'}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 10 }}>
+                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}><div className="m">Sudah dirinci di RAB</div><b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].masukRAB))}` : 'Belum tersedia'}</b></div>
+                <div style={{ padding: 10, borderRadius: 10, background: ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? '#fee4e2' : 'var(--bg2, var(--surface))', minWidth: 0 }}><div className="m">Sisa pagu RAB</div><b style={{ display: 'block', marginTop: 4, color: ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? '#b42318' : 'inherit', overflowWrap: 'anywhere' }}>{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].sisa))}` : 'Belum tersedia'}</b></div>
+              </div>
+              {ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 && <div className="m" style={{ color: '#b42318', marginBottom: 8 }}>Peringatan: total rincian RAB melebihi pagu sebesar Rp{fmt(Math.round(Math.abs(ringkasanRAB[program].sisa)))}.</div>}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}>
                   <div className="m">Dana bantuan · 95%</div>
