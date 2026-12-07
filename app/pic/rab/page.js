@@ -55,10 +55,6 @@ export default function RABPage() {
   const dokumenProgram = dokumen.filter((d) => d.program === program).sort((a,b) => String(b.periode_mulai).localeCompare(String(a.periode_mulai)) || b.id - a.id)
   const templateAktif = templates.find((t) => t.jenis_dokumen === 'RAB' && t.program === program && Number(t.tahun_berlaku) === Number(bulan.slice(0,4)) && t.aktif)
   const terkunci = aktif?.status === 'final'
-  const totalMasuk = penerimaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.nominal || 0), 0)
-  const totalAktualTerpakai = penggunaan.filter((x) => String(x.rab_id) === String(selectedId)).reduce((n,x) => n + Number(x.jumlah || 0), 0)
-  const sisaKas = totalMasuk - totalAktualTerpakai
-  const biayaBelumTertaut = penggunaan.filter((x) => !x.rab_id && String(x.program || '').toUpperCase() === String(aktif?.program || '').toUpperCase() && x.tanggal >= (aktif?.periode_mulai || '9999-12-31') && x.tanggal <= (aktif?.periode_akhir || '0001-01-01')).length
 
   useEffect(() => {
     if (!aktif) { setHeader({}); return }
