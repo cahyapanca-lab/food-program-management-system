@@ -10,7 +10,7 @@ const bulanIni = () => {
 export function StatusJadwalAset({ asetId, jadwal = [], dariPengajuan = false }) {
   const status = useMemo(() => {
     const periode = bulanIni()
-    const terkait = jadwal.filter((j) => String(j.aset_id) === String(asetId)
+    const terkait = (asetId == null || asetId === '') ? [] : jadwal.filter((j) => String(j.aset_id) === String(asetId)
       && String(j.status_aksi || '').toLowerCase() !== 'dibatalkan')
       .filter((j) => String(j.tanggal || '').slice(0,7) === periode)
       .sort((a,b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
