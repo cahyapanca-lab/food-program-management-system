@@ -103,7 +103,7 @@ export default function JadwalPage() {
             </div>
           </details>
         </div>
-        <JadwalBulan events={rows} extra={extra} focusMonth={focusMonth} onDay={(d) => setEdit({ ...JADWAL_KOSONG, tanggal: d })}
+        <JadwalBulan events={rows} publicView extra={extra} focusMonth={focusMonth} onDay={(d) => setEdit({ ...JADWAL_KOSONG, tanggal: d })}
           onReschedule={rescheduleAksi}
           onEvent={(e) => (e.tipe === 'tugas' ? setEditTugas(e._t) : setEdit({ ...JADWAL_KOSONG, ...e, aset_id: e.aset_id ?? '' }))} />
       </div>
