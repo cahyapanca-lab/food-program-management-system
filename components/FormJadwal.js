@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import PetaEmbed from '@/components/PetaEmbed'
 import { parseCoords } from '@/lib/maps'
 import ChipsInput from '@/components/ChipsInput'
+import AssetPicker from '@/components/AssetPicker'
 import { STATUS_TUGAS } from '@/lib/tugas'
 import { STATUS_LABEL, STATUS_KENDALA, KATEGORI_KENDALA, compressImage, waNumber, iso } from '@/lib/util'
 import { uploadFoto } from '@/lib/storage'
@@ -26,9 +27,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
   const aksiLainPadaAset = (jadwal || []).filter((x) => f.aset_id && String(x.aset_id) === String(f.aset_id) && String(x.id) !== String(f.id || '') && String(x.status_aksi || '').toLowerCase() !== 'dibatalkan').sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
-  function pilihAset(e) {
-    const a = aset.find((x) => String(x.id) === e.target.value)
-    setF({ ...f, aset_id: e.target.value, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program: a?.program || f.program, latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
+  function pilihAset(id) {
+    const a = aset.find((x) => String(x.id) === String(id))
+    setF({ ...f, aset_id: id, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program: a?.program || f.program, latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
   }
   function gps() {
     if (!navigator.geolocation) return setErr('Browser tidak mendukung GPS')
@@ -170,7 +171,7 @@ Tindakan ini tidak dapat dibatalkan.`
       <fieldset disabled={riwayatOtomatis} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {inp('tanggal', 'Tanggal', 'date')}
       <label>Program<select value={f.program} onChange={(e) => setF({ ...f, program: e.target.value, satuan: e.target.value === 'BUYD' ? 'kg' : 'porsi' })}><option>FFC</option><option>BUYD</option></select></label>
-      <label>Ambil dari data aset (opsional)<select value={f.aset_id} onChange={pilihAset}><option value="">-</option>{aset.map((a) => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+      <label>Ambil dari data aset (opsional)<AssetPicker assets={aset} value={f.aset_id} onChange={pilihAset} disabled={riwayatOtomatis} /></label>
       {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
       {inp('kota', 'Kota')}{inp('lokasi', 'Lokasi / nama aset')}{inp('sumber_dana', 'Sumber dana')}
       <label>Pelaksana<select value={f.pelaksana || ''} onChange={set('pelaksana')}><option>SR</option><option>Jejaring</option></select></label>
