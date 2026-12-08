@@ -8,7 +8,10 @@ export default function TopBar({ kembali = false, masukAdmin = false, masukLeade
     <header className="topbar">
       <div className="tb-in">
         {kembali && <Link href="/" className="ib" aria-label="Kembali ke halaman awal" title="Halaman awal"><IkonKembali /></Link>}
-        <Link href="/" className="brand-t">🌾 Program Pangan</Link>
+        <Link href="/" className="brand-t brand-lockup" aria-label="FPMS — halaman utama">
+          <span className="brand-mark" aria-hidden="true">F</span>
+          <span className="brand-copy"><strong>FPMS</strong><small>Food Program Management System</small></span>
+        </Link>
         <span className="sp" />
         {masukAdmin && <Link href="/pic" className="btn-line"><span className="lg">Masuk </span>PIC</Link>}
         {masukLeaders && <Link href="/leaders" className="btn-line"><span className="lg">Masuk </span>leaders</Link>}
