@@ -2007,3 +2007,37 @@ button:disabled, button[aria-disabled="true"] {
     color:#c0ccda;
   }
 }
+
+
+/* ===== Jadwal Aksi: kontras KPI diperbaiki khusus untuk kartu ringkasan ===== */
+body.tema-pic .jadwal-page .jadwal-kpis button {
+  background:#f1f5f9 !important;
+  color:#172b40 !important;
+  border:1px solid #d4e0ec;
+}
+body.tema-pic .jadwal-page .jadwal-kpis button b {
+  color:#1d4f78 !important;
+  font-weight:800;
+}
+body.tema-pic .jadwal-page .jadwal-kpis button span {
+  color:#435a70 !important;
+  font-weight:600;
+}
+body.tema-pic .jadwal-page .jadwal-kpis button.on {
+  background:#e4edf6 !important;
+  border-color:#9db7d0;
+}
+body.tema-pic .jadwal-page .jadwal-kpis button b[style*="--r"],
+body.tema-pic .jadwal-page .jadwal-kpis button b[style*="ring.masalah"] {
+  color:#a12e2e !important;
+}
+@media(prefers-color-scheme:dark) {
+  body.tema-pic .jadwal-page .jadwal-kpis button {
+    background:#eaf1f8 !important;
+    color:#172b40 !important;
+    border-color:#c8d7e6;
+  }
+  body.tema-pic .jadwal-page .jadwal-kpis button b { color:#1d4f78 !important; }
+  body.tema-pic .jadwal-page .jadwal-kpis button span { color:#435a70 !important; }
+  body.tema-pic .jadwal-page .jadwal-kpis button.on { background:#dce8f4 !important; }
+}
