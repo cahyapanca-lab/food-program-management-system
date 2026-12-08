@@ -8,7 +8,7 @@ import { nilaiItem } from '@/lib/rab'
 import { useTable } from '@/lib/useTable'
 
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
-export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extra = [], focusMonth = '', publicView = false }) {
+export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extra = [], focusMonth = '', publicView = false, hideDownload = false }) {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   useEffect(() => {
     if (!focusMonth) return
@@ -171,11 +171,11 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
           </select>
         </label>
       </div>
-      <div className="jadwal-export-actions">
+      {!hideDownload && <div className="jadwal-export-actions">
         <button type="button" onClick={() => unduhCsv('FFC')} disabled={!list.some((e) => normalProgram(e.program) === 'FFC')}>Unduh CSV FFC</button>
         <button type="button" className="sec" onClick={() => unduhCsv('BUYD')} disabled={!list.some((e) => normalProgram(e.program) === 'BUYD')}>Unduh CSV BUYD</button>
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
-      </div>
+      </div>}
       {!publicView && <section className="budget-estimate-section">
         <div className="budget-estimate-heading">
           <div>
