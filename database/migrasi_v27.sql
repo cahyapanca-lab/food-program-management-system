@@ -9,7 +9,7 @@ set programs = array[program]
 where coalesce(cardinality(programs), 0) = 0 and program in ('FFC','BUYD');
 alter table public.aset drop constraint if exists aset_programs_check;
 alter table public.aset add constraint aset_programs_check
-  check (cardinality(programs) between 1 and 2 and programs <@ array['FFC','BUYD']::text[]);
+  check (cardinality(programs) between 0 and 2 and programs <@ array['FFC','BUYD']::text[]);
 
 alter table public.jadwal_aksi
   add column if not exists programs text[] not null default '{}';
