@@ -29,7 +29,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
     const cache = new Map()
     const programList = ['FFC', 'BUYD']
     for (const aksi of events) {
-      const program = normalProgram(aksi.program)
+      const program = normalProgram((aksi.programs?.length ? aksi.programs : [aksi.program])[0])
       if (!programList.includes(program) || !aksi.tanggal) {
         cache.set(aksi.id, { bantuan: 0, operasional: 0, tersedia: false, alasan: 'Program atau tanggal belum valid' })
         continue
@@ -43,7 +43,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
         cache.set(aksi.id, { bantuan: 0, operasional: 0, tersedia: false, alasan: dok ? 'Pagu RAB belum diisi' : 'RAB periode belum tersedia' })
         continue
       }
-      const aksiPeriode = events.filter((e) => normalProgram(e.program) === program
+      const aksiPeriode = events.filter((e) => (e.programs?.length ? e.programs : [e.program]).map(normalProgram).includes(program)
         && e.tanggal >= dok.periode_mulai && e.tanggal <= dok.periode_akhir
         && String(e.status_aksi || '').toLowerCase() !== 'dibatalkan')
       const jumlahAksi = aksiPeriode.length
@@ -67,7 +67,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
   const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
   const monthList = useMemo(() => events.filter((e) => (e.tanggal || '').startsWith(key)).sort((a, b) => a.tanggal.localeCompare(b.tanggal)), [events, key])
   const list = monthList.filter((e) =>
-    (filterProgram === 'semua' || normalProgram(e.program) === filterProgram) &&
+    (filterProgram === 'semua' || (e.programs?.length ? e.programs : [e.program]).map(normalProgram).includes(filterProgram)) &&
     (filterPelaksana === 'semua' || (e.pelaksana || 'SR') === filterPelaksana)
   )
   const pick = onEvent || setSel
@@ -109,6 +109,16 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
     ['Total beras (kg)', fmt(kgOf(list))],
     ['Penerima manfaat', fmt(sum(list, 'jumlah_pm'))],
   ]
+
+  const labelRabAset = (aksi) => {
+    if (publicView || !aksi.aset_id) return null
+    const linked = rabItems.filter((x) => x.jenis === 'implementasi' &&
+      (String(x.jadwal_id || '') === String(aksi.id) || String(x.aset_id || '') === String(aksi.aset_id)))
+    const docs = linked.map((x) => dokumenAktif.find((d) => String(d.id) === String(x.rab_id))).filter(Boolean)
+    if (!docs.length) return <span className="badge" style={{background:'#fff1f0',color:'#a12b25',border:'1px solid #f2b8b5'}}>Belum masuk RAB</span>
+    const names = [...new Set(docs.map((d) => d.program + ' · ' + (String(d.status).toLowerCase()==='final' ? 'Final' : 'Draft')))]
+    return <span className="badge" style={{background:'#e8f5ed',color:'#17643a',border:'1px solid #b7dfc5'}}>Masuk RAB: {names.join(' / ')}</span>
+  }
 
   const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan (volume)', ...(publicView ? [] : ['Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)']), 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
   const rows = list.map((e) => [
@@ -246,11 +256,12 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
       {list.length === 0 && <div className="m">Tidak ada jadwal untuk filter yang dipilih.</div>}
       {list.length > 0 && (
         <div className="sc scy"><table>
-          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan (volume)</th>{!publicView && <><th>Estimasi dana bantuan</th><th>Estimasi operasional</th></>}<th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Program</th><th>Status RAB Aset</th><th>Kota</th><th>Lokasi</th><th>Bantuan (volume)</th>{!publicView && <><th>Estimasi dana bantuan</th><th>Estimasi operasional</th></>}<th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => pick(e)}>
               <td>{new Date(e.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
-              <td><span className={`tag ${e.program}`}>{e.program}</span></td>
+              <td>{(e.programs?.length ? e.programs : [e.program]).map((p) => <span key={p} className={`tag ${p}`} style={{marginRight:4}}>{p}</span>)}</td>
+              <td>{labelRabAset(e) || <span className="m">—</span>}</td>
               <td>{e.kota}</td><td>{e.lokasi}</td>
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
               {!publicView && <><td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
