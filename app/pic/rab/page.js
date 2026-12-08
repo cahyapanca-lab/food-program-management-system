@@ -26,7 +26,8 @@ const bulanNama = (ym) => {
 }
 
 export default function RABPage() {
-  const { rows: jadwal, reload: reloadJadwal, error: errJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })\n  const { rows: aset, reload: reloadAset } = useTable('aset', { order: 'nama' })
+  const { rows: jadwal, reload: reloadJadwal, error: errJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
+  const { rows: aset, reload: reloadAset } = useTable('aset', { order: 'nama' })
   const { rows: dokumen, reload: reloadDokumen, error: errDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
   const { rows: items, reload: reloadItems, error: errItems } = useTable('rab_item', { order: 'urutan' })
   const { rows: templates, reload: reloadTemplates, error: errTemplates } = useTable('dokumen_template', { order: 'tahun_berlaku', asc: false })
@@ -39,7 +40,8 @@ export default function RABPage() {
   const [info, setInfo] = useState('')
   const [header, setHeader] = useState({})
   const [editor, setEditor] = useState(null)
-  const [draft, setDraft] = useState(null)\n  const [manualAssetId, setManualAssetId] = useState('')
+  const [draft, setDraft] = useState(null)
+  const [manualAssetId, setManualAssetId] = useState('')
 
   const aktif = useMemo(() => dokumen.find((d) => String(d.id) === String(selectedId)) || null, [dokumen, selectedId])
   const itemsAktif = useMemo(() => items.filter((x) => String(x.rab_id) === String(selectedId)).sort((a,b) => a.jenis.localeCompare(b.jenis) || String(a.tanggal || '').localeCompare(String(b.tanggal || '')) || a.urutan - b.urutan || a.id - b.id), [items, selectedId])
