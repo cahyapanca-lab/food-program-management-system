@@ -1954,3 +1954,56 @@ legend { padding:0 6px; color:var(--t); font-weight:700; }
   .pwa-install-banner { background:rgba(24,35,51,.97); color:#e7edf5; border-color:#34465b; }
   .pwa-install-copy span,.pwa-install-dismiss { color:#a6b5c8; }
 }
+
+
+/* ===== FPMS contrast pass: improve readability without changing layout ===== */
+:root {
+  --m:#586a80;
+}
+body.tema-pic {
+  --m:#586a80;
+}
+.m, label, th, .kpi span, .dbadge small, .more, .kcard .meta {
+  color:var(--m);
+}
+input::placeholder, textarea::placeholder {
+  color:#5f7085;
+  opacity:1;
+}
+.badge {
+  background:#a94f16;
+  color:#fff;
+}
+.lb.urgent {
+  background:#925317;
+  color:#fff;
+}
+button:disabled, button[aria-disabled="true"] {
+  opacity:1;
+  background:#e7edf3;
+  color:#5b6878;
+  border:1px solid #cbd5e1;
+  box-shadow:none;
+}
+.pwa-install-copy span {
+  color:#52647a;
+}
+.pwa-install-dismiss {
+  color:#52647a;
+}
+@media(prefers-color-scheme:dark) {
+  body:not(.tema-pic) {
+    --m:#aab9cc;
+  }
+  input::placeholder, textarea::placeholder {
+    color:#a0afc2;
+  }
+  button:disabled, button[aria-disabled="true"] {
+    background:#29394d;
+    color:#b4c1d1;
+    border-color:#40536a;
+  }
+  .pwa-install-copy span,.pwa-install-dismiss {
+    color:#c0ccda;
+  }
+}
