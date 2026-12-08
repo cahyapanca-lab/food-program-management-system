@@ -9,7 +9,7 @@ export default function TopBar({ kembali = false, masukAdmin = false, masukLeade
       <div className="tb-in">
         {kembali && <Link href="/" className="ib" aria-label="Kembali ke halaman awal" title="Halaman awal"><IkonKembali /></Link>}
         <Link href="/" className="brand-t brand-lockup" aria-label="FPMS — halaman utama">
-          <span className="brand-mark" aria-hidden="true">F</span>
+          <img className="brand-mark-image" src="/icon.svg" alt="" width="38" height="38" aria-hidden="true" />
           <span className="brand-copy"><strong>FPMS</strong><small>Food Program Management System</small></span>
         </Link>
         <span className="sp" />
