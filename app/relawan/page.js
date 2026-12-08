@@ -246,7 +246,7 @@ export default function Relawan() {
 
       <div className="card">
         <h2>Jadwal Aksi</h2>
-        <JadwalPublik />
+        <JadwalPublik hideDownload />
       </div>
     </div>
     </>
