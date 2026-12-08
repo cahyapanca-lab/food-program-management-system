@@ -8,7 +8,7 @@ import { nilaiItem } from '@/lib/rab'
 import { useTable } from '@/lib/useTable'
 
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
-export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusMonth = '' }) {
+export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extra = [], focusMonth = '' }) {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   useEffect(() => {
     if (!focusMonth) return
@@ -154,7 +154,7 @@ export default function JadwalBulan({ events, onDay, onEvent, extra = [], focusM
 
   return (
     <>
-      <Kalender events={[...events, ...extra]} month={month} onMonth={(m) => { setMonth(m); setSel(null) }} onDay={onDay} onEvent={pick} />
+      <Kalender events={[...events, ...extra]} month={month} onMonth={(m) => { setMonth(m); setSel(null) }} onDay={onDay} onEvent={pick} onReschedule={onReschedule} />
       <h3 style={{ marginTop: 18 }}>Ringkasan bulan ini</h3>
       <div className="f" style={{ alignItems: 'end', flexWrap: 'wrap', gap: 10, margin: '10px 0' }}>
         <label>Program
