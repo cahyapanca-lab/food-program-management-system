@@ -21,6 +21,12 @@ export default function JadwalPage() {
   const [riwayatError, setRiwayatError] = useState('')
   const [riwayatHasil, setRiwayatHasil] = useState(null)
   const [focusMonth, setFocusMonth] = useState('')
+  async function rescheduleAksi(aksi, tanggal) {
+    if (!aksi?.id || !tanggal || aksi.tanggal === tanggal) return
+    const { error: updateError } = await supabase.from('jadwal_aksi').update({ tanggal }).eq('id', aksi.id)
+    if (updateError) { alert('Jadwal belum berhasil dipindahkan: ' + updateError.message); return }
+    await reload()
+  }
   const kenal = [...new Set(rows.flatMap((r) => r.relawan || []))]
   const hari = iso(new Date())
   const ring = useMemo(() => {
@@ -98,6 +104,7 @@ export default function JadwalPage() {
           </details>
         </div>
         <JadwalBulan events={rows} extra={extra} focusMonth={focusMonth} onDay={(d) => setEdit({ ...JADWAL_KOSONG, tanggal: d })}
+          onReschedule={rescheduleAksi}
           onEvent={(e) => (e.tipe === 'tugas' ? setEditTugas(e._t) : setEdit({ ...JADWAL_KOSONG, ...e, aset_id: e.aset_id ?? '' }))} />
       </div>
       {edit && (
