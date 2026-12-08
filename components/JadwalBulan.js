@@ -8,7 +8,7 @@ import { nilaiItem } from '@/lib/rab'
 import { useTable } from '@/lib/useTable'
 
 // Kalender + ringkasan + daftar aksi untuk bulan yang dipilih.
-export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extra = [], focusMonth = '' }) {
+export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extra = [], focusMonth = '', publicView = false }) {
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   useEffect(() => {
     if (!focusMonth) return
@@ -16,8 +16,8 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
     if (y && m >= 1 && m <= 12) setMonth(new Date(y, m - 1, 1))
   }, [focusMonth])
   const [sel, setSel] = useState(null)
-  const { rows: rabDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
-  const { rows: rabItems } = useTable('rab_item', { order: 'urutan' })
+  const { rows: rabDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false, enabled: !publicView })
+  const { rows: rabItems } = useTable('rab_item', { order: 'urutan', enabled: !publicView })
   const [filterProgram, setFilterProgram] = useState('semua')
   const normalProgram = (v) => String(v || '').trim().toUpperCase()
   const dokumenAktif = useMemo(() => (rabDokumen || [])
@@ -110,11 +110,12 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
     ['Penerima manfaat', fmt(sum(list, 'jumlah_pm'))],
   ]
 
-  const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan (volume)', 'Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)', 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
+  const headers = ['Tanggal', 'Program', 'Pelaksana', 'Jejaring', 'Kota', 'Lokasi', 'Sumber Dana', 'Bantuan (volume)', ...(publicView ? [] : ['Estimasi dana bantuan (Rp)', 'Estimasi operasional (Rp)']), 'Satuan', 'Penerima Manfaat', 'Status', 'PIC/Driver', 'Relawan', 'Keterangan']
   const rows = list.map((e) => [
     e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
-    e.sumber_dana || '', e.jumlah_bantuan ?? '', estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan, estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan, e.satuan || '', e.jumlah_pm ?? '',
-    labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
+    e.sumber_dana || '', e.jumlah_bantuan ?? '',
+    ...(!publicView ? [estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan, estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan] : []),
+    e.satuan || '', e.jumlah_pm ?? '', labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
   ])
   const escapeCsv = (v) => {
     const s = String(v ?? '')
@@ -125,8 +126,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
     if (!dataProgram.length) return
     const csvRows = dataProgram.map((e) => [
       e.tanggal || '', e.program || '', e.pelaksana || 'SR', e.jejaring || '', e.kota || '', e.lokasi || '',
-      e.sumber_dana || '', e.jumlah_bantuan ?? '', estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan,
-      estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan,
+      e.sumber_dana || '', e.jumlah_bantuan ?? '', ...(!publicView ? [estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).bantuan) : estimasiAnggaran(e).alasan, estimasiAnggaran(e).tersedia ? Math.round(estimasiAnggaran(e).operasional) : estimasiAnggaran(e).alasan] : []),
       e.satuan || '', e.jumlah_pm ?? '', labelStatus(e, hariIni), e.pic_driver || '', (e.relawan || []).join(', '), e.keterangan || ''
     ])
     const csv = '\\uFEFF' + [headers, ...csvRows].map((r) => r.map(escapeCsv).join(';')).join(String.fromCharCode(13, 10))
@@ -172,7 +172,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
         <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>
-      <section style={{ margin: '14px 0 18px' }}>
+      {!publicView && <section style={{ margin: '14px 0 18px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
           <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Rincian dan sisa pagu dihitung dari item RAB periode terpilih. Alokasi per aksi tetap estimasi: bantuan 95% · operasional 5%.</div></div>
           <span className="m">Nilai perkiraan, bukan realisasi</span>
@@ -207,7 +207,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
             </div>
           })}
         </div>
-      </section>
+      </section>}
       <div className="grid">
         {ringkas.map(([n, v, bar]) => (
           <div className="card kpi" key={n}><b>{v}</b><span>{n}</span>{bar !== undefined && <div className="pbar"><div style={{ width: `${bar}%` }} /></div>}</div>
@@ -230,15 +230,15 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
       {list.length === 0 && <div className="m">Tidak ada jadwal untuk filter yang dipilih.</div>}
       {list.length > 0 && (
         <div className="sc scy"><table>
-          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan (volume)</th><th>Estimasi dana bantuan</th><th>Estimasi operasional</th><th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Program</th><th>Kota</th><th>Lokasi</th><th>Bantuan (volume)</th>{!publicView && <><th>Estimasi dana bantuan</th><th>Estimasi operasional</th></>}<th>PM</th><th>Status</th><th>Sumber</th></tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => pick(e)}>
               <td>{new Date(e.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
               <td><span className={`tag ${e.program}`}>{e.program}</span></td>
               <td>{e.kota}</td><td>{e.lokasi}</td>
               <td>{e.jumlah_bantuan ? `${e.jumlah_bantuan} ${e.satuan || ''}` : '-'}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
-              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
+              {!publicView && <><td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).bantuan))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td>
+              <td>{estimasiAnggaran(e).tersedia ? `Rp${fmt(Math.round(estimasiAnggaran(e).operasional))}` : <span className="m">{estimasiAnggaran(e).alasan}</span>}</td></>}
               <td>{e.jumlah_pm ?? '-'}</td>
               <td>{STATUS_IKON[statusAksi(e)]} {labelStatus(e, hariIni)}{e.kendala_alasan && <div className="m" style={{ whiteSpace: 'normal', maxWidth: 260 }}>{e.kendala_alasan}</div>}</td>
               <td>{e.riwayat_aset_sumber === 'implementasi_aset' ? <span className="badge">Data impor / riwayat</span> : e.riwayat_aset_sumber === 'aset_terakhir' ? <span className="badge">Profil aset</span> : 'Jadwal PIC'}</td>
