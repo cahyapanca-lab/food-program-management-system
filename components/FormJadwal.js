@@ -49,7 +49,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
       if ((f.link_dokumentasi || '').trim() && !/^https?:\/\//i.test(f.link_dokumentasi.trim())) return setErr('Link dokumentasi harus diawali http:// atau https://')
     }
     const { id, ...rest } = f
-    rest.programs = [...new Set((rest.programs?.length ? rest.programs : [rest.program]).filter((p) => ['FFC','BUYD'].includes(p)))];\n    rest.program = rest.programs[0] || rest.program;\n    rest.selesai = rest.status_aksi === 'terlaksana'
+    rest.programs = [...new Set((rest.programs?.length ? rest.programs : [rest.program]).filter((p) => ['FFC','BUYD'].includes(p)))];
+    rest.program = rest.programs[0] || rest.program;
+    rest.selesai = rest.status_aksi === 'terlaksana'
     if (rest.selesai) {
       rest.story_implementasi = (rest.story_implementasi || '').trim() || null
       rest.link_dokumentasi = (rest.link_dokumentasi || '').trim() || null
