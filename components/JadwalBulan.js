@@ -177,7 +177,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
           <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Rincian dan sisa pagu dihitung dari item RAB periode terpilih. Alokasi per aksi tetap estimasi: bantuan 95% · operasional 5%.</div></div>
           <span className="m">Nilai perkiraan, bukan realisasi</span>
         </div>
-        <div className="grid budget-program-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
+        <div className="grid budget-program-grid">
           {['FFC', 'BUYD'].map((program) => {
             const x = totalEstimasi[program]
             return <div className="card" key={program} style={{ margin: 0, padding: 16, minWidth: 0 }}>
