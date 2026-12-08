@@ -1811,3 +1811,13 @@ legend { padding:0 6px; color:var(--t); font-weight:700; }
   body:not(.tema-pic) .topbar,body:not(.tema-pic) .nav { background:rgba(24,35,51,.94); }
   body:not(.tema-pic) tbody tr:hover { background:#1c2a3b; }
 }
+
+
+/* Admin mobile: one clear primary navigation, all modules in the bottom-sheet menu */
+@media(max-width:640px) {
+  .admin-shell .nav .menu-btn { display:none !important; }
+  .admin-shell .nav { min-height:54px; padding:7px 12px; gap:10px; }
+  .admin-shell .nav .menu-judul { font-size:14px; }
+  .admin-shell .nav .bel .ib { min-width:38px; min-height:38px; }
+  .admin-shell .wrap { padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important; }
+}
