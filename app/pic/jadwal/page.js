@@ -65,7 +65,7 @@ export default function JadwalPage() {
   // to-do bertanda "tampilkan di jadwal" muncul di kalender sebagai item tambahan (tidak masuk hitungan aksi)
   const extra = tugas.filter((t) => t.tampil_di_jadwal && t.tenggat).map((t) => ({ id: `t${t.id}`, tipe: 'tugas', tanggal: t.tenggat, program: 'TUGAS', lokasi: `☑ ${t.judul}`, selesai: t.status === 'selesai', _t: t }))
   return (
-    <>
+    <div className="jadwal-page">
       <h1>Jadwal Aksi</h1>
       <div className="m">Klik tanggal kosong untuk menambah aksi. Riwayat implementasi lama dapat dimasukkan sebagai jadwal Terlaksana agar kalender bulan sebelumnya terisi.</div>
       {error && <div className="err">{error}</div>}
@@ -84,15 +84,15 @@ export default function JadwalPage() {
           {(riwayatHasil.aset_tanggal_terakhir_ambigu || 0) > 0 && <div className="m" style={{ marginTop: 4 }}>{riwayatHasil.aset_tanggal_terakhir_ambigu} aset memiliki lebih dari satu jadwal pada tanggal terakhirnya; sistem tidak memilih secara otomatis untuk menghindari salah taut.</div>}
         </div>
       )}
-      <div className="chipkpi">
+      <div className="chipkpi jadwal-kpis">
         <button type="button" style={{ cursor: 'default' }}><b>{ring.total}</b><span>Aksi bulan ini</span></button>
         <button type="button" style={{ cursor: 'default' }}><b>{ring.selesai}</b><span>Terlaksana</span></button>
         <button type="button" style={{ cursor: 'default' }}><b>{ring.akan}</b><span>Akan datang</span></button>
         <button type="button" style={{ cursor: 'default' }}><b style={{ color: ring.masalah ? 'var(--r)' : undefined }}>{ring.masalah}</b><span>Perlu tindak lanjut</span></button>
         {ring.berikut && <button type="button" className="on" onClick={() => setEdit({ ...JADWAL_KOSONG, ...ring.berikut, aset_id: ring.berikut.aset_id ?? '' })}><b style={{ fontSize: 14 }}>⏭ {new Date(`${ring.berikut.tanggal}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</b><span>{ring.berikut.lokasi}</span></button>}
       </div>
-      <div className="card">
-        <div className="f" style={{ margin: '0 0 8px' }}>
+      <div className="card jadwal-controls-card">
+        <div className="f jadwal-action-toolbar" style={{ margin: '0 0 8px' }}>
           <button onClick={() => setEdit({ ...JADWAL_KOSONG })}>+ Tambah jadwal</button>
           <button type="button" className="sec" onClick={() => { setRiwayatError(''); setRiwayatModal(true) }}>↪ Isi / sinkronkan bulan sebelumnya</button>
           <button className="sec" onClick={() => setEditTugas({ tampil_di_jadwal: true })}>+ To-do</button>
@@ -129,6 +129,6 @@ export default function JadwalPage() {
           </div>
         </div></div>
       )}
-    </>
+    </div>
   )
 }
