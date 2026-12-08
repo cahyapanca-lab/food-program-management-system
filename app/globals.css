@@ -1521,3 +1521,116 @@ body.tema-pic .modal,body.tema-leader .modal{overscroll-behavior:contain}
   .budget-action-badge { max-width: 68%; }
   .budget-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+
+/* ===== Jadwal Aksi: mobile-first visual refresh ===== */
+.jadwal-page { width:100%; max-width:100%; min-width:0; }
+.jadwal-page > h1 { margin-bottom:5px; }
+.jadwal-page > h1 + .m { max-width:760px; margin-bottom:15px; line-height:1.55; }
+.jadwal-page .jadwal-kpis {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px; margin:16px 0;
+}
+.jadwal-page .jadwal-kpis button {
+  min-width:0; min-height:76px; padding:12px 14px;
+  border:1px solid var(--b); border-radius:15px;
+  background:var(--c); box-shadow:0 3px 12px rgba(28,48,68,.045);
+}
+.jadwal-page .jadwal-kpis button b { font-size:25px; letter-spacing:-.04em; }
+.jadwal-page .jadwal-kpis button span { font-size:12px; line-height:1.35; }
+.jadwal-page .jadwal-kpis button.on { grid-column:span 2; }
+.jadwal-page .jadwal-controls-card {
+  padding:16px; border-radius:18px; margin-top:12px;
+}
+.jadwal-page .jadwal-action-toolbar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:9px;
+}
+.jadwal-page .jadwal-action-toolbar > button,
+.jadwal-page .jadwal-action-toolbar > details { flex:1 1 auto; min-width:0; }
+.jadwal-page .jadwal-action-toolbar > button:first-child { flex:1.15 1 150px; }
+.jadwal-calendar-card {
+  padding:15px; border:1px solid var(--b); border-radius:16px;
+  background:var(--c); min-width:0; overflow:hidden;
+}
+.jadwal-calendar-card > div > .f:first-child {
+  align-items:center; gap:8px; margin-bottom:12px !important;
+}
+.jadwal-calendar-card > div > .f:first-child h2 {
+  font-size:18px; margin:0; text-transform:capitalize;
+}
+.jadwal-calendar-card > div > .f:first-child .f { gap:6px; }
+.jadwal-calendar-card > div > .f:first-child button {
+  min-width:40px; min-height:40px; padding:7px 11px; border-radius:11px;
+}
+.jadwal-page .jadwal-summary-section {
+  margin-top:20px; padding:16px; border:1px solid var(--b);
+  border-radius:17px; background:var(--c); min-width:0;
+}
+.jadwal-section-heading {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; margin-bottom:12px;
+}
+.jadwal-section-heading h3 { margin:0; }
+.jadwal-section-heading .m { white-space:nowrap; font-size:12px; }
+.jadwal-filter-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px; margin-bottom:12px;
+}
+.jadwal-filter-grid label { display:flex; flex-direction:column; gap:5px; min-width:0; font-size:12px; color:var(--m); }
+.jadwal-filter-grid select { width:100%; min-width:0; }
+.jadwal-export-actions {
+  display:flex; flex-wrap:wrap; gap:8px; padding-bottom:14px;
+  border-bottom:1px solid var(--b);
+}
+.jadwal-export-actions button { flex:1 1 130px; min-width:0; }
+.jadwal-page .budget-estimate-section { margin:16px 0 4px; }
+.jadwal-page .budget-estimate-heading { display:flex; flex-direction:column; gap:7px; }
+.jadwal-page .budget-estimate-note { align-self:flex-start; }
+.jadwal-page .budget-program-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.jadwal-page .budget-program-grid > .budget-program-card { min-width:0; }
+.jadwal-page .budget-summary-grid { margin-top:16px; }
+.jadwal-page .jadwal-map-section,
+.jadwal-page .jadwal-list-section {
+  margin-top:18px; padding:15px; border:1px solid var(--b);
+  border-radius:16px; background:var(--c); min-width:0;
+}
+.jadwal-page .jadwal-map-section h3,
+.jadwal-page .jadwal-list-section h3 { margin:0 0 10px; }
+.jadwal-page .jadwal-map-section iframe,
+.jadwal-page .jadwal-map-section .leaflet-container {
+  width:100%; max-width:100%; border-radius:12px;
+}
+.jadwal-page .jadwal-list-section .sc { width:100%; max-width:100%; }
+.jadwal-page .jadwal-list-section table { min-width:900px; }
+@media(max-width:760px) {
+  .jadwal-page .jadwal-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .jadwal-page .jadwal-kpis button { min-height:72px; padding:11px 12px; }
+  .jadwal-page .jadwal-kpis button b { font-size:24px; }
+  .jadwal-page .jadwal-kpis button.on { grid-column:1/-1; }
+  .jadwal-page .jadwal-controls-card { padding:12px !important; }
+  .jadwal-page .jadwal-action-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .jadwal-page .jadwal-action-toolbar > button,
+  .jadwal-page .jadwal-action-toolbar > button:first-child,
+  .jadwal-page .jadwal-action-toolbar > details { width:100%; min-width:0; }
+  .jadwal-page .jadwal-action-toolbar > button:first-child { grid-column:1/-1; }
+  .jadwal-page .jadwal-action-toolbar .menu-o { grid-column:1/-1; }
+  .jadwal-calendar-card { padding:10px; border-radius:14px; }
+  .jadwal-calendar-card > div > .f:first-child h2 { font-size:16px; }
+  .jadwal-calendar-card > div > .f:first-child button { min-width:36px; min-height:38px; padding:6px 9px; }
+  .jadwal-page .jadwal-summary-section { padding:13px; margin-top:14px; }
+  .jadwal-page .budget-program-grid,
+  .jadwal-page .grid.budget-program-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .jadwal-page .budget-program-grid > .budget-program-card { padding:15px !important; }
+  .jadwal-page .jadwal-map-section,
+  .jadwal-page .jadwal-list-section { padding:12px; }
+  .jadwal-page .jadwal-map-section iframe,
+  .jadwal-page .jadwal-map-section .leaflet-container { height:230px !important; }
+}
+@media(max-width:420px) {
+  .jadwal-page .jadwal-filter-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .jadwal-page .jadwal-export-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .jadwal-page .jadwal-export-actions button:last-child { grid-column:1/-1; }
+  .jadwal-page .jadwal-section-heading { align-items:flex-start; flex-direction:column; gap:3px; }
+  .jadwal-page .budget-detail-grid,
+  .jadwal-page .budget-split-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+}
