@@ -26,7 +26,7 @@ const bulanNama = (ym) => {
 }
 
 export default function RABPage() {
-  const { rows: jadwal, reload: reloadJadwal, error: errJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
+  const { rows: jadwal, reload: reloadJadwal, error: errJadwal } = useTable('jadwal_aksi', { order: 'tanggal' })\n  const { rows: aset, reload: reloadAset } = useTable('aset', { order: 'nama' })
   const { rows: dokumen, reload: reloadDokumen, error: errDokumen } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
   const { rows: items, reload: reloadItems, error: errItems } = useTable('rab_item', { order: 'urutan' })
   const { rows: templates, reload: reloadTemplates, error: errTemplates } = useTable('dokumen_template', { order: 'tahun_berlaku', asc: false })
@@ -39,7 +39,7 @@ export default function RABPage() {
   const [info, setInfo] = useState('')
   const [header, setHeader] = useState({})
   const [editor, setEditor] = useState(null)
-  const [draft, setDraft] = useState(null)
+  const [draft, setDraft] = useState(null)\n  const [manualAssetId, setManualAssetId] = useState('')
 
   const aktif = useMemo(() => dokumen.find((d) => String(d.id) === String(selectedId)) || null, [dokumen, selectedId])
   const itemsAktif = useMemo(() => items.filter((x) => String(x.rab_id) === String(selectedId)).sort((a,b) => a.jenis.localeCompare(b.jenis) || String(a.tanggal || '').localeCompare(String(b.tanggal || '')) || a.urutan - b.urutan || a.id - b.id), [items, selectedId])
@@ -51,7 +51,7 @@ export default function RABPage() {
   const total = totalImpl + totalOps
   const belumHarga = itemImpl.filter((x) => !Number(x.harga_satuan)).length
   const periode = rentangBulan(bulan)
-  const jadwalCocok = jadwal.filter((j) => j.program === program && j.tanggal >= periode.mulai && j.tanggal <= periode.akhir && j.status_aksi !== 'dibatalkan')
+  const jadwalCocok = jadwal.filter((j) => (j.programs?.length ? j.programs : [j.program]).includes(program) && j.tanggal >= periode.mulai && j.tanggal <= periode.akhir && j.status_aksi !== 'dibatalkan')
   const dokumenProgram = dokumen.filter((d) => d.program === program).sort((a,b) => String(b.periode_mulai).localeCompare(String(a.periode_mulai)) || b.id - a.id)
   const templateAktif = templates.find((t) => t.jenis_dokumen === 'RAB' && t.program === program && Number(t.tahun_berlaku) === Number(bulan.slice(0,4)) && t.aktif)
   const terkunci = aktif?.status === 'final'
@@ -180,6 +180,29 @@ export default function RABPage() {
     if (e) return setError(e.message)
     await Promise.all([reloadItems(), reloadJadwal(), reloadDokumen()])
     setInfo(`${data?.disinkronkan || 0} jadwal ditambahkan atau diperbarui. Perubahan Jadwal Aksi yang sudah terhubung akan tersinkron otomatis.`)
+  }
+
+  async function tambahAsetManual() {
+    if (!aktif || terkunci) return
+    const a = aset.find((x) => String(x.id) === String(manualAssetId))
+    if (!a) return setError('Pilih aset yang akan dimasukkan ke RAB.')
+    const programAset = a.programs?.length ? a.programs : (a.program ? [a.program] : [])
+    if (programAset.length && !programAset.includes(aktif.program)) return setError(`Aset ini belum terdaftar pada program ${aktif.program}. Ubah program aset terlebih dahulu di Jadwal Aksi / Data Aset.`)
+    const duplikat = itemsAktif.some((x) => x.jenis === 'implementasi' && String(x.aset_id) === String(a.id))
+    if (duplikat) return setError('Aset ini sudah ada pada RAB aktif.')
+    setBusy(true); setError(''); setInfo('')
+    const { error: e } = await supabase.from('rab_item').insert({
+      rab_id: aktif.id, jenis: 'implementasi', aset_id: a.id, jadwal_id: null,
+      uraian: a.nama, kota: a.kota || null, tanggal: null,
+      qty: 1, jumlah_pm: a.jumlah_pm ?? null, frekuensi: 1,
+      satuan: aktif.program === 'BUYD' ? 'kg' : 'porsi',
+      harga_satuan: 0, keterangan: 'Ditambahkan manual dari Data Aset', urutan: itemImpl.length + 1,
+    })
+    setBusy(false)
+    if (e) return setError(e.message)
+    setManualAssetId('')
+    await Promise.all([reloadItems(), reloadJadwal(), reloadAset()])
+    setInfo(`Aset ${a.nama} berhasil ditambahkan ke RAB ${aktif.program}. Tautan ke Master Data Aset tersimpan.`)
   }
 
   async function simpanHeader() {
@@ -360,9 +383,22 @@ export default function RABPage() {
             <div className="f" style={{justifyContent:'space-between',marginTop:0}}><div><h2 style={{marginBottom:2}}>A. Bantuan Implementasi</h2><div className="m">Diambil dari jadwal aksi {aktif.program} pada periode dokumen.</div></div><span className="m">{itemImpl.length} baris</span></div>
             {belumHarga > 0 && <div className="m" style={{color:'var(--o-text)',margin:'8px 0'}}>⚠ {belumHarga} kegiatan belum memiliki harga satuan. Lengkapi sebelum RAB difinalkan.</div>}
             <div className="sc"><table><thead><tr><th>Uraian</th><th>Tanggal</th><th>Qty</th><th>Penerima manfaat</th><th>Frek</th><th>Satuan</th><th>Harga satuan</th><th>Jumlah</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>
-              {itemImpl.map((x) => <tr key={x.id}><td><b>{x.uraian}</b><div className="m">{x.kota || ''}{x.jadwal_id ? ` · Jadwal #${x.jadwal_id}` : ' · tanpa tautan jadwal'}</div></td><td>{x.tanggal || '-'}</td><td>{fmt(x.qty)}</td><td>{x.jumlah_pm == null ? '-' : fmt(x.jumlah_pm)}</td><td>{fmt(x.frekuensi)}</td><td>{x.satuan || '-'}</td><td>{rupiah(x.harga_satuan)}</td><td><b>{rupiah(nilaiItem(x))}</b></td><td>{x.keterangan || '-'}</td><td><button type="button" className="sec" disabled={terkunci} onClick={() => editItem(x)}>Edit</button> <button type="button" className="sec" disabled={terkunci} onClick={() => hapusItem(x)}>Lepas</button></td></tr>)}
+              {itemImpl.map((x) => <tr key={x.id}><td><b>{x.uraian}</b><div className="m">{x.kota || ''}{x.aset_id ? ` · Aset #${x.aset_id}` : ''}{x.jadwal_id ? ` · Jadwal #${x.jadwal_id}` : ' · tanpa tautan jadwal'}</div></td><td>{x.tanggal || '-'}</td><td>{fmt(x.qty)}</td><td>{x.jumlah_pm == null ? '-' : fmt(x.jumlah_pm)}</td><td>{fmt(x.frekuensi)}</td><td>{x.satuan || '-'}</td><td>{rupiah(x.harga_satuan)}</td><td><b>{rupiah(nilaiItem(x))}</b></td><td>{x.keterangan || '-'}</td><td><button type="button" className="sec" disabled={terkunci} onClick={() => editItem(x)}>Edit</button> <button type="button" className="sec" disabled={terkunci} onClick={() => hapusItem(x)}>Lepas</button></td></tr>)}
               {itemImpl.length === 0 && <tr><td colSpan="10" className="m">Belum ada rincian kegiatan. Gunakan tombol sinkronkan jadwal terbaru.</td></tr>}
             </tbody></table></div>
+            {!terkunci && <div className="card" style={{marginTop:12}}>
+              <b>Tambah aset manual dari Data Aset</b>
+              <div className="m">Aset akan ditautkan langsung ke RAB tanpa membuat atau mengubah jadwal.</div>
+              <div className="f" style={{alignItems:'end'}}>
+                <label style={{flex:'1 1 240px'}}>Pilih aset
+                  <select value={manualAssetId} onChange={(e) => setManualAssetId(e.target.value)}>
+                    <option value="">Pilih aset…</option>
+                    {aset.filter((a) => { const ps=a.programs?.length?a.programs:(a.program?[a.program]:[]); return !ps.length || ps.includes(aktif.program) }).map((a) => <option key={a.id} value={a.id}>{a.nama}{a.kota ? ' · '+a.kota : ''}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={busy || !manualAssetId} onClick={tambahAsetManual}>＋ Tambahkan ke RAB</button>
+              </div>
+            </div>}
             <div className="f" style={{justifyContent:'flex-end'}}><b>Subtotal implementasi: {rupiah(totalImpl)}</b></div>
           </div>
 
