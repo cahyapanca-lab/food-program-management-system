@@ -154,9 +154,12 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
 
   return (
     <>
-      <Kalender events={[...events, ...extra]} month={month} onMonth={(m) => { setMonth(m); setSel(null) }} onDay={onDay} onEvent={pick} onReschedule={onReschedule} />
-      <h3 style={{ marginTop: 18 }}>Ringkasan bulan ini</h3>
-      <div className="f" style={{ alignItems: 'end', flexWrap: 'wrap', gap: 10, margin: '10px 0' }}>
+      <section className="jadwal-calendar-card">
+        <Kalender events={[...events, ...extra]} month={month} onMonth={(m) => { setMonth(m); setSel(null) }} onDay={onDay} onEvent={pick} onReschedule={onReschedule} />
+      </section>
+      <section className="jadwal-summary-section">
+      <div className="jadwal-section-heading"><h3>Ringkasan bulan ini</h3><span className="m">{list.length} dari {monthList.length} jadwal</span></div>
+      <div className="jadwal-filter-grid">
         <label>Program
           <select value={filterProgram} onChange={(e) => setFilterProgram(e.target.value)}>
             <option value="semua">Semua program</option><option value="FFC">FFC</option><option value="BUYD">BUYD</option>
@@ -167,10 +170,11 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
             <option value="semua">Semua pelaksana</option><option value="SR">SR</option><option value="Jejaring">Jejaring</option>
           </select>
         </label>
+      </div>
+      <div className="jadwal-export-actions">
         <button type="button" onClick={() => unduhCsv('FFC')} disabled={!list.some((e) => normalProgram(e.program) === 'FFC')}>Unduh CSV FFC</button>
         <button type="button" className="sec" onClick={() => unduhCsv('BUYD')} disabled={!list.some((e) => normalProgram(e.program) === 'BUYD')}>Unduh CSV BUYD</button>
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
-        <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>
       {!publicView && <section className="budget-estimate-section">
         <div className="budget-estimate-heading">
@@ -217,6 +221,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
           })}
         </div>
       </section>}
+      </section>
       <div className="grid budget-summary-grid">
         {ringkas.map(([n, v, bar]) => (
           <div className="card kpi" key={n}><b>{v}</b><span>{n}</span>{bar !== undefined && <div className="pbar"><div style={{ width: `${bar}%` }} /></div>}</div>
@@ -225,17 +230,19 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
 
       {list.some((e) => e.latitude != null && e.longitude != null) || onEvent ? (
         <>
-          <h3 style={{ marginTop: 18 }}>Peta lokasi aksi bulan ini</h3>
-          <PetaSemua height={320} items={list.filter((e) => e.latitude != null && e.longitude != null).map((e) => ({
+          <section className="jadwal-map-section">
+          <h3>Peta lokasi aksi bulan ini</h3>
+          <PetaSemua height={280} items={list.filter((e) => e.latitude != null && e.longitude != null).map((e) => ({
             id: e.id, lat: e.latitude, lng: e.longitude, title: e.lokasi, program: e.program,
             sub: `${new Date(e.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}${e.kota ? ' - ' + e.kota : ''}`,
           }))} />
+          </section>
         </>
       ) : null}
 
       {sel && <DetailAksi e={sel} close={() => setSel(null)} />}
 
-      <h3 style={{ marginTop: 18 }}>Daftar aksi bulan ini</h3>
+      <section className="jadwal-list-section"><h3>Daftar aksi bulan ini</h3>
       {list.length === 0 && <div className="m">Tidak ada jadwal untuk filter yang dipilih.</div>}
       {list.length > 0 && (
         <div className="sc scy"><table>
@@ -254,6 +261,7 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
             </tr>))}
           </tbody></table></div>
       )}
+      </section>
     </>
   )
 }
