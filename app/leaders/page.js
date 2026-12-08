@@ -30,6 +30,10 @@ function Login() {
   return (
     <div className="wrap" style={{ maxWidth: 400 }}>
       <Link href="/" className="btn-line" style={{ marginBottom: 14 }}>← Halaman awal</Link>
+      <Link href="/" className="brand-t brand-lockup login-brand" aria-label="FPMS — halaman utama">
+        <img className="brand-mark-image" src="/icon.svg" alt="" width="38" height="38" aria-hidden="true" />
+        <span className="brand-copy"><strong>FPMS</strong><small>Food Program Management System</small></span>
+      </Link>
       <h1>Dashboard Leaders</h1>
       <form className="card" onSubmit={masuk}>
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
