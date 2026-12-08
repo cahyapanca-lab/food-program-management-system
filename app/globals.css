@@ -1218,22 +1218,22 @@ body.tema-pic .modal,body.tema-leader .modal{overscroll-behavior:contain}
 }
 @media(max-width:380px){.aset-picker-backdrop{padding:10px}.aset-picker{max-height:80dvh;padding:12px}.modal{padding:10px!important}.modal>div{max-height:84dvh!important;padding:14px 12px!important}}
 
-/* Mobile schedule layout: prevent compressed program cards and clipped labels */
+
+/* Hanya rapikan kartu estimasi: pertahankan layout lain seperti semula */
 @media (max-width: 640px) {
   .budget-program-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .budget-program-grid > .card { width: 100%; min-width: 0; }
-  .budget-program-grid .budget-detail-grid,
-  .budget-program-grid .budget-split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .budget-program-grid .badge,
-  .budget-program-grid .tag { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-  .budget-program-grid b { overflow-wrap: anywhere; word-break: normal; }
-  .chipkpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .f { display: flex; flex-wrap: wrap; gap: 8px; }
-  .f > button { flex: 1 1 140px; min-width: 0; }
-  .f > .m { flex: 1 1 100%; }
-}
-@media (max-width: 380px) {
-  .budget-program-grid .budget-detail-grid,
-  .budget-program-grid .budget-split-grid { grid-template-columns: minmax(0, 1fr) !important; }
-  .budget-program-grid .card { padding: 13px !important; }
+  .budget-program-grid > .card > div:first-child { align-items: center; }
+  .budget-program-grid > .card > div:first-child .badge,
+  .budget-program-grid > .card > div:first-child .tag { white-space: normal; text-align: right; }
+  .budget-program-grid > .card > div[style*="font-size: 20px"],
+  .budget-program-grid > .card .budget-detail-grid b,
+  .budget-program-grid > .card .budget-split-grid b {
+    white-space: nowrap;
+    overflow-wrap: normal !important;
+    word-break: keep-all;
+    font-size: clamp(13px, 3.8vw, 16px);
+    letter-spacing: -.25px;
+  }
+  .budget-program-grid > .card > div[style*="font-size: 20px"] { font-size: clamp(17px, 5vw, 20px); }
 }
