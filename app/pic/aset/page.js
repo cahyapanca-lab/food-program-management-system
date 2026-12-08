@@ -203,11 +203,12 @@ export default function AsetPage() {
       />}
       {jadwalBaru && <FormJadwal j={awalJadwal(jadwalBaru)} aset={rows} kenal={kenal} jadwal={jadwal} close={() => setJadwalBaru(null)} reload={reloadJadwal} reloadTugas={reloadTugas}
         onSaved={(j) => setInfo(`✅ ${j.lokasi} ditambahkan ke Jadwal Aksi (${j.tanggal}).`)} />}
+      {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => String(t.aset_id) === String(hapus.id)).length} close={() => setHapus(null)} selesai={() => { setHapus(null); reload() }} />}
       {edit && <EditAset
         a={edit}
         close={() => setEdit(null)}
         reload={reload}
-        onHapus={null}
+        onHapus={(a) => { setEdit(null); setHapus(a) }}
         onDokumenChanged={() => reload()}
         onJadwalkan={(a) => { setEdit(null); setInfo(''); setJadwalBaru(a) }}
         onRekomendasikan={(a) => { setEdit(null); router.push(`/pic/rekomendasi?aset=${encodeURIComponent(a.id)}`) }}
