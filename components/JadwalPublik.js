@@ -13,5 +13,5 @@ export default function JadwalPublik() {
       .order('tanggal')
       .then(({ data, error }) => { if (error) setErr('Jadwal belum bisa dimuat: ' + error.message); else setRows(data || []) })
   }, [])
-  return (<>{err && <div className="err">{err}</div>}<JadwalBulan events={rows} /></>)
+  return (<>{err && <div className="err">{err}</div>}<JadwalBulan events={rows} publicView /></>)
 }
