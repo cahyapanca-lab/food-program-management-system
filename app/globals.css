@@ -1378,3 +1378,52 @@ body.tema-pic .modal,body.tema-leader .modal{overscroll-behavior:contain}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Fix kartu anggaran mobile: satu kartu program per baris, nominal tetap utuh */
+.budget-program-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.budget-program-grid > .card { min-width: 0; width: 100%; }
+.budget-program-grid .budget-detail-grid,
+.budget-program-grid .budget-split-grid { min-width: 0; }
+.budget-program-grid .budget-detail-grid > div,
+.budget-program-grid .budget-split-grid > div { min-width: 0; }
+.budget-program-grid .budget-detail-grid b,
+.budget-program-grid .budget-split-grid b {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(13px, 3.8vw, 16px);
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+@media (max-width: 700px) {
+  .budget-program-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .budget-program-grid > .card { padding: 16px !important; }
+  .budget-program-grid .budget-detail-grid,
+  .budget-program-grid .budget-split-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .budget-program-grid > .card > div:first-child b { flex: 0 0 auto; }
+  .budget-program-grid > .card > div:first-child .badge,
+  .budget-program-grid > .card > div:first-child .tag {
+    max-width: 72%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .budget-program-grid > .card > div[style*="font-size: 20px"] {
+    font-size: clamp(18px, 5vw, 21px) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 360px) {
+  .budget-program-grid .budget-detail-grid,
+  .budget-program-grid .budget-split-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
