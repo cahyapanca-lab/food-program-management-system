@@ -1821,3 +1821,50 @@ legend { padding:0 6px; color:var(--t); font-weight:700; }
   .admin-shell .nav .bel .ib { min-width:38px; min-height:38px; }
   .admin-shell .wrap { padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important; }
 }
+
+
+/* ===== Final polish: shared logo + dashboard navigation ===== */
+.brand-mark-image {
+  display:block; width:38px; height:38px; flex:none; border-radius:12px;
+  object-fit:cover; box-shadow:0 3px 10px rgba(23,58,93,.18);
+}
+@media(max-width:760px) {
+  .brand-mark-image { width:34px; height:34px; border-radius:10px; }
+  .pic-shell>.nav,.admin-shell>.nav { position:sticky; top:0; z-index:1000; }
+  .leaders-tabs-wrap {
+    position:sticky; top:0; z-index:20; margin:12px -2px 16px;
+    padding:7px 2px; background:rgba(245,247,251,.94);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  }
+  body.tema-leader .leaders-tabs-wrap { background:rgba(245,248,253,.94); }
+  .leaders-tabs {
+    display:flex; flex-wrap:nowrap; gap:7px; overflow-x:auto;
+    padding:2px 1px 7px; scrollbar-width:thin;
+    scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
+  }
+  .leaders-tabs button {
+    flex:0 0 auto; min-height:40px; padding:9px 13px;
+    border:1px solid var(--b); border-radius:999px;
+    background:var(--c); color:var(--m); font-size:13px;
+    white-space:nowrap; scroll-snap-align:start;
+  }
+  .leaders-tabs button.active {
+    background:var(--a); border-color:var(--a); color:#fff;
+    box-shadow:0 3px 10px rgba(36,91,145,.14);
+  }
+  .hero { gap:12px; padding:18px; }
+  .hero .f { flex-wrap:wrap; justify-content:flex-start !important; }
+  .hero .f button,.hero .f .btn-line { min-height:40px; }
+  .pic-shell .wrap,.admin-shell .wrap { min-width:0; }
+  .pic-shell .sect,.admin-shell .sect { gap:8px; }
+  .pic-shell .sect a,.admin-shell .sect a { font-size:13px; }
+  .pic-shell form.card,.admin-shell form.card { padding:16px; }
+}
+@media(max-width:420px) {
+  .brand-mark-image { width:32px; height:32px; }
+  .brand-copy strong { font-size:15px; }
+  .brand-copy small { max-width:155px; }
+  .leaders-tabs-wrap { margin-left:-1px; margin-right:-1px; }
+  .leaders-tabs button { min-height:38px; padding:8px 11px; font-size:12px; }
+  .hero { padding:15px; }
+}
