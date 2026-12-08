@@ -1868,3 +1868,21 @@ legend { padding:0 6px; color:var(--t); font-weight:700; }
   .leaders-tabs button { min-height:38px; padding:8px 11px; font-size:12px; }
   .hero { padding:15px; }
 }
+
+
+.login-brand {
+  display:inline-flex; margin:0 0 18px; padding:0;
+  text-decoration:none; color:var(--t);
+}
+.login-brand .brand-copy strong { font-size:18px; }
+.login-brand .brand-copy small { font-size:11px; }
+.wrap:has(>.login-brand) { padding-top:clamp(24px,7vh,72px); }
+.wrap:has(>.login-brand)>h1 { margin:0 0 18px; }
+.wrap:has(>.login-brand)>form.card { display:grid; gap:4px; }
+.wrap:has(>.login-brand)>form.card label { display:grid; gap:6px; margin:8px 0; }
+.wrap:has(>.login-brand)>form.card input { width:100%; min-height:46px; }
+.wrap:has(>.login-brand)>form.card button { width:100%; min-height:46px; }
+@media(max-width:760px) {
+  .login-brand { margin-bottom:16px; }
+  .wrap:has(>.login-brand) { max-width:100%; padding-top:36px; }
+}
