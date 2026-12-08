@@ -185,19 +185,19 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
             const x = totalEstimasi[program]
             return <article className="card budget-program-card" key={program}>
               <div className="budget-program-head">
-                <b className={\`budget-program-name \${program.toLowerCase()}\`}>{program}</b>
-                <span className={\`budget-action-badge \${x.siap ? 'ready' : 'missing'}\`}>{x.siap ? \`\${x.jumlahAksi} aksi dalam periode RAB\` : 'Perlu data RAB'}</span>
+                <b className={`budget-program-name ${program.toLowerCase()}`}>{program}</b>
+                <span className={`budget-action-badge ${x.siap ? 'ready' : 'missing'}`}>{x.siap ? `${x.jumlahAksi} aksi dalam periode RAB` : 'Perlu data RAB'}</span>
               </div>
               <div className="m budget-pagu-label">Pagu RAB</div>
-              <div className="budget-pagu-value">{x.siap ? \`Rp\${fmt(Math.round(x.pagu))}\` : 'Belum tersedia'}</div>
+              <div className="budget-pagu-value">{x.siap ? `Rp${fmt(Math.round(x.pagu))}` : 'Belum tersedia'}</div>
               <div className="budget-detail-grid">
                 <div className="budget-metric-card">
                   <div className="m budget-metric-label">Sudah dirinci di RAB</div>
-                  <b className="budget-metric-value">{ringkasanRAB[program].tersedia ? \`Rp\${fmt(Math.round(ringkasanRAB[program].masukRAB))}\` : 'Belum tersedia'}</b>
+                  <b className="budget-metric-value">{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].masukRAB))}` : 'Belum tersedia'}</b>
                 </div>
                 <div className="budget-metric-card">
                   <div className="m budget-metric-label">Sisa pagu RAB</div>
-                  <b className="budget-metric-value" data-negative={ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? 'true' : 'false'}>{ringkasanRAB[program].tersedia ? \`Rp\${fmt(Math.round(ringkasanRAB[program].sisa))}\` : 'Belum tersedia'}</b>
+                  <b className="budget-metric-value" data-negative={ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? 'true' : 'false'}>{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].sisa))}` : 'Belum tersedia'}</b>
                 </div>
               </div>
               {ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 && <div className="budget-warning">Peringatan: total rincian RAB melebihi pagu sebesar Rp{fmt(Math.round(Math.abs(ringkasanRAB[program].sisa)))}.</div>}
