@@ -7,6 +7,7 @@ import { useTable } from '@/lib/useTable'
 import { iso } from '@/lib/util'
 import BelAdmin from '@/components/BelAdmin'
 import { IkonRumah, IkonMenu, IkonTutup } from '@/components/Ikon'
+import BottomNav from '@/components/BottomNav'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -109,5 +110,27 @@ export default function AdminLayout({ children }) {
       </div>
     </div>
   )
-  return (<><Nav /><div className="wrap">{children}</div></>)
+  return (
+    <div className="admin-shell">
+      <Nav />
+      <div className="wrap">{children}</div>
+      <BottomNav
+        primary={[
+          { key: 'dashboard', href: '/admin', label: 'Home', icon: 'home' },
+          { key: 'aset', href: '/admin/aset', label: 'Aset', icon: 'aset' },
+          { key: 'jadwal', href: '/admin/jadwal', label: 'Jadwal', icon: 'jadwal' },
+          { key: 'laporan', href: '/admin/laporan', label: 'Laporan', icon: 'laporan' },
+        ]}
+        more={[
+          { key: 'pengajuan', href: '/admin/pengajuan', label: 'Pengajuan', icon: 'usulan' },
+          { key: 'mitra', href: '/admin/mitra-dana', label: 'Mitra & Dana', icon: 'mitra' },
+          { key: 'stok', href: '/admin/opname', label: 'Stok Alat', icon: 'stok' },
+          { key: 'todo', href: '/admin/tugas', label: 'To-do', icon: 'todo' },
+          { key: 'relawan', href: '/admin/relawan', label: 'Relawan', icon: 'relawan' },
+          { key: 'komentar', href: '/admin/komentar', label: 'Komentar', icon: 'komentar' },
+        ]}
+        onLogout={() => supabase.auth.signOut()}
+      />
+    </div>
+  )
 }
