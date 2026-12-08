@@ -140,7 +140,8 @@ export default function AsetPage() {
           </tbody></table></div>
         )}
       </div>
-      {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={null} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
+      {edit && <EditAset a={edit} close={() => setEdit(null)} reload={reload} onHapus={(a) => { setEdit(null); setHapus(a) }} tugasTerkait={edit.id ? tugas.filter((t) => t.aset_id === edit.id) : []} />}
+      {hapus && <HapusAset a={hapus} nTugas={tugas.filter((t) => String(t.aset_id) === String(hapus.id)).length} close={() => setHapus(null)} selesai={() => { setHapus(null); reload() }} />}
 
     </>
   )
