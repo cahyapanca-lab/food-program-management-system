@@ -7,11 +7,16 @@ export const metadata = {
   title: 'FPMS — Food Program Management System | Sekolah Relawan',
   description: 'Sistem terpadu pengelolaan program pangan Sekolah Relawan: jadwal, aset, RAB, laporan, relawan, dan mitra.',
   manifest: '/manifest.webmanifest',
-  themeColor: '#173a5d',
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
     shortcut: [{ url: '/icon.svg', type: 'image/svg+xml' }]
   }
+}
+
+export const viewport = {
+  themeColor: '#173a5d',
+  width: 'device-width',
+  initialScale: 1
 }
 
 export default function RootLayout({ children }) {
