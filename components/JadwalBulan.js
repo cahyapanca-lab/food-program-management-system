@@ -172,43 +172,52 @@ export default function JadwalBulan({ events, onDay, onEvent, onReschedule, extr
         <button type="button" className="sec" onClick={unduhPdf} disabled={!list.length}>Unduh PDF</button>
         <span className="m">{list.length} dari {monthList.length} jadwal bulan ini</span>
       </div>
-      {!publicView && <section style={{ margin: '14px 0 18px' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-          <div><h3 style={{ margin: 0 }}>Estimasi anggaran per program</h3><div className="m">Rincian dan sisa pagu dihitung dari item RAB periode terpilih. Alokasi per aksi tetap estimasi: bantuan 95% · operasional 5%.</div></div>
-          <span className="m">Nilai perkiraan, bukan realisasi</span>
+      {!publicView && <section className="budget-estimate-section">
+        <div className="budget-estimate-heading">
+          <div>
+            <h3 className="budget-estimate-title">Estimasi anggaran per program</h3>
+            <div className="m">Rincian dan sisa pagu dihitung dari item RAB periode terpilih. Alokasi per aksi tetap estimasi: bantuan 95% · operasional 5%.</div>
+          </div>
+          <span className="budget-estimate-note">Nilai perkiraan, bukan realisasi</span>
         </div>
         <div className="grid budget-program-grid">
           {['FFC', 'BUYD'].map((program) => {
             const x = totalEstimasi[program]
-            return <div className="card" key={program} style={{ margin: 0, padding: 16, minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <b style={{ fontSize: 16 }}>{program}</b>
-                <span className={x.siap ? 'badge' : 'tag'}>{x.siap ? `${x.jumlahAksi} aksi dalam periode RAB` : 'Perlu data RAB'}</span>
+            return <article className="card budget-program-card" key={program}>
+              <div className="budget-program-head">
+                <b className={\`budget-program-name \${program.toLowerCase()}\`}>{program}</b>
+                <span className={\`budget-action-badge \${x.siap ? 'ready' : 'missing'}\`}>{x.siap ? \`\${x.jumlahAksi} aksi dalam periode RAB\` : 'Perlu data RAB'}</span>
               </div>
-              <div className="m">Pagu RAB</div>
-              <div style={{ fontSize: 20, fontWeight: 750, margin: '2px 0 12px', overflowWrap: 'anywhere' }}>{x.siap ? `Rp${fmt(Math.round(x.pagu))}` : 'Belum tersedia'}</div>
-              <div className="budget-detail-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 10 }}>
-                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}><div className="m">Sudah dirinci di RAB</div><b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].masukRAB))}` : 'Belum tersedia'}</b></div>
-                <div style={{ padding: 10, borderRadius: 10, background: ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? '#fee4e2' : 'var(--bg2, var(--surface))', minWidth: 0 }}><div className="m">Sisa pagu RAB</div><b style={{ display: 'block', marginTop: 4, color: ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? '#b42318' : 'inherit', overflowWrap: 'anywhere' }}>{ringkasanRAB[program].tersedia ? `Rp${fmt(Math.round(ringkasanRAB[program].sisa))}` : 'Belum tersedia'}</b></div>
-              </div>
-              {ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 && <div className="m" style={{ color: '#b42318', marginBottom: 8 }}>Peringatan: total rincian RAB melebihi pagu sebesar Rp{fmt(Math.round(Math.abs(ringkasanRAB[program].sisa)))}.</div>}
-              <div className="budget-split-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}>
-                  <div className="m">Dana bantuan · 95%</div>
-                  <b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{nilaiEstimasi(program, 'bantuan')}</b>
+              <div className="m budget-pagu-label">Pagu RAB</div>
+              <div className="budget-pagu-value">{x.siap ? \`Rp\${fmt(Math.round(x.pagu))}\` : 'Belum tersedia'}</div>
+              <div className="budget-detail-grid">
+                <div className="budget-metric-card">
+                  <div className="m budget-metric-label">Sudah dirinci di RAB</div>
+                  <b className="budget-metric-value">{ringkasanRAB[program].tersedia ? \`Rp\${fmt(Math.round(ringkasanRAB[program].masukRAB))}\` : 'Belum tersedia'}</b>
                 </div>
-                <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg2, var(--surface))', minWidth: 0 }}>
-                  <div className="m">Operasional · 5%</div>
-                  <b style={{ display: 'block', marginTop: 4, overflowWrap: 'anywhere' }}>{nilaiEstimasi(program, 'operasional')}</b>
+                <div className="budget-metric-card">
+                  <div className="m budget-metric-label">Sisa pagu RAB</div>
+                  <b className="budget-metric-value" data-negative={ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 ? 'true' : 'false'}>{ringkasanRAB[program].tersedia ? \`Rp\${fmt(Math.round(ringkasanRAB[program].sisa))}\` : 'Belum tersedia'}</b>
                 </div>
               </div>
-              {!x.siap && <div className="m" style={{ marginTop: 10, color: 'var(--r)' }}>{x.alasan}. Periksa dokumen RAB {program}, periode, dan nilai pagunya.</div>}
-              {x.siap && <div className="m" style={{ marginTop: 10 }}>Estimasi per aksi: bantuan Rp{fmt(Math.round(x.pagu * 0.95 / x.jumlahAksi))} · operasional Rp{fmt(Math.round(x.pagu * 0.05 / x.jumlahAksi))}</div>}
-            </div>
+              {ringkasanRAB[program].tersedia && ringkasanRAB[program].sisa < 0 && <div className="budget-warning">Peringatan: total rincian RAB melebihi pagu sebesar Rp{fmt(Math.round(Math.abs(ringkasanRAB[program].sisa)))}.</div>}
+              <div className="budget-split-grid">
+                <div className="budget-metric-card">
+                  <div className="m budget-metric-label">Dana bantuan · 95%</div>
+                  <b className="budget-metric-value">{nilaiEstimasi(program, 'bantuan')}</b>
+                </div>
+                <div className="budget-metric-card">
+                  <div className="m budget-metric-label">Operasional · 5%</div>
+                  <b className="budget-metric-value">{nilaiEstimasi(program, 'operasional')}</b>
+                </div>
+              </div>
+              {!x.siap && <div className="budget-warning">{x.alasan}. Periksa dokumen RAB {program}, periode, dan nilai pagunya.</div>}
+              {x.siap && <div className="m budget-per-action">Estimasi per aksi: bantuan Rp{fmt(Math.round(x.pagu * 0.95 / x.jumlahAksi))} · operasional Rp{fmt(Math.round(x.pagu * 0.05 / x.jumlahAksi))}</div>}
+            </article>
           })}
         </div>
       </section>}
-      <div className="grid">
+      <div className="grid budget-summary-grid">
         {ringkas.map(([n, v, bar]) => (
           <div className="card kpi" key={n}><b>{v}</b><span>{n}</span>{bar !== undefined && <div className="pbar"><div style={{ width: `${bar}%` }} /></div>}</div>
         ))}
