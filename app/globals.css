@@ -1147,3 +1147,8 @@ body.tema-pic .modal,body.tema-leader .modal{overscroll-behavior:contain}
   .pic-shell>.nav.float-nav{max-width:calc(100% - 24px)}
   .pic-shell>.nav.float-nav .tabs-scroll{min-width:0}
 }
+
+/* Kalender: affordance untuk drag-and-drop reschedule */
+.ev[draggable="true"] { cursor: grab; user-select: none; }
+.ev[draggable="true"]:active { cursor: grabbing; }
+.cd.drag-over { outline: 2px dashed var(--a); outline-offset: -4px; background: color-mix(in srgb, var(--a) 10%, transparent); }
