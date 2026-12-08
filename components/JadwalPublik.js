@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import JadwalBulan from '@/components/JadwalBulan'
 
 // Kalender jadwal aksi untuk publik (hanya kolom umum dari jadwal yang ditandai "tampilkan di halaman relawan")
-export default function JadwalPublik() {
+export default function JadwalPublik({ hideDownload = false }) {
   const [rows, setRows] = useState([])
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -13,5 +13,5 @@ export default function JadwalPublik() {
       .order('tanggal')
       .then(({ data, error }) => { if (error) setErr('Jadwal belum bisa dimuat: ' + error.message); else setRows(data || []) })
   }, [])
-  return (<>{err && <div className="err">{err}</div>}<JadwalBulan events={rows} publicView /></>)
+  return (<>{err && <div className="err">{err}</div>}<JadwalBulan events={rows} publicView hideDownload={hideDownload} /></>)
 }
