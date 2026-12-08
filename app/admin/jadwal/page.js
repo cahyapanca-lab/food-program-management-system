@@ -19,6 +19,12 @@ export default function JadwalPage() {
   const { rows: tugas, reload: reloadTugas } = useTable('tugas')
   const [edit, setEdit] = useState(null)
   const [editTugas, setEditTugas] = useState(null)
+  async function rescheduleAksi(aksi, tanggal) {
+    if (!aksi?.id || !tanggal || aksi.tanggal === tanggal) return
+    const { error: updateError } = await supabase.from('jadwal_aksi').update({ tanggal }).eq('id', aksi.id)
+    if (updateError) { alert('Jadwal belum berhasil dipindahkan: ' + updateError.message); return }
+    await reload()
+  }
   const kenal = [...new Set(rows.flatMap((r) => r.relawan || []))]
   const pj = [...new Set(tugas.map((t) => t.penanggung_jawab).filter(Boolean))]
   // to-do bertanda "tampilkan di jadwal" muncul di kalender sebagai item tambahan (tidak masuk hitungan aksi)
@@ -35,6 +41,7 @@ export default function JadwalPage() {
           <GeoTombol table="jadwal_aksi" rows={rows} query={(j) => `${j.lokasi}, ${j.kota || ''}, Indonesia`} onDone={reload} />
         </div>
         <JadwalBulan events={rows} extra={extra} onDay={(d) => setEdit({ ...KOSONG, tanggal: d })}
+          onReschedule={rescheduleAksi}
           onEvent={(e) => (e.tipe === 'tugas' ? setEditTugas(e._t) : setEdit({ ...KOSONG, ...e, aset_id: e.aset_id ?? '' }))} />
       </div>
       {edit && (
