@@ -13,7 +13,7 @@ import { ambilPrefWa, linkLaporanWa } from '@/lib/wa'
 import { TAHAP, URUT_TAHAP, LABEL_TAHAP, tahapKurang, buatChecklist, selesaikanTahapLaporan, pesanKolomTahap } from '@/lib/checklist'
 
 // Form jadwal aksi. Dipakai di halaman Jadwal dan di Data Aset (tombol "Jadwalkan").
-export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', rab_frekuensi: 1, rab_harga_satuan: '', rab_keterangan: '', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
+export const JADWAL_KOSONG = { tanggal: '', program: 'FFC', kota: '', lokasi: '', sumber_dana: '', pelaksana: 'SR', jejaring: '', jumlah_bantuan: '', satuan: 'porsi', rab_frekuensi: 1, rab_harga_satuan: '', rab_keterangan: '', jumlah_pm: '', segmentasi: '', armada: '', pic_driver: '', keterangan: '', selesai: false, publik: true, aset_id: '', programs: ['FFC'], lokasi_maps: '', latitude: '', longitude: '', status_aksi: 'terjadwal', kendala_kategori: '', kendala_alasan: '', relawan: [] }
 
 export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jadwal = [], tugasTerkait = [], onTambahTugas, reloadTugas }) {
   const [f, setF] = useState(j)
@@ -29,7 +29,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
   function pilihAset(id) {
     const a = aset.find((x) => String(x.id) === String(id))
-    setF({ ...f, aset_id: id, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program: a?.program || f.program, latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
+    setF({ ...f, aset_id: id, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program: (a?.programs?.[0] || a?.program || f.program), programs: (a?.programs?.length ? a.programs : (a?.program ? [a.program] : (f.programs || [f.program]))), latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
   }
   function gps() {
     if (!navigator.geolocation) return setErr('Browser tidak mendukung GPS')
@@ -49,7 +49,7 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
       if ((f.link_dokumentasi || '').trim() && !/^https?:\/\//i.test(f.link_dokumentasi.trim())) return setErr('Link dokumentasi harus diawali http:// atau https://')
     }
     const { id, ...rest } = f
-    rest.selesai = rest.status_aksi === 'terlaksana'
+    rest.programs = [...new Set((rest.programs?.length ? rest.programs : [rest.program]).filter((p) => ['FFC','BUYD'].includes(p)))];\n    rest.program = rest.programs[0] || rest.program;\n    rest.selesai = rest.status_aksi === 'terlaksana'
     if (rest.selesai) {
       rest.story_implementasi = (rest.story_implementasi || '').trim() || null
       rest.link_dokumentasi = (rest.link_dokumentasi || '').trim() || null
@@ -170,7 +170,17 @@ Tindakan ini tidak dapat dibatalkan.`
       {riwayatOtomatis && <div className="card" style={{ margin: '8px 0', borderColor: 'var(--a)' }}><b>Catatan historis · hanya lihat</b><div className="m">Entri ini berasal dari {f.riwayat_aset_sumber === 'aset_terakhir' ? 'tanggal implementasi terakhir pada profil Data Aset' : 'Riwayat Implementasi / impor data lama'}. Untuk memperbaiki rincian sumber, buka Data Aset → Detail Aset → Riwayat Implementasi, lalu jalankan kembali sinkronisasi riwayat pada halaman ini. Data sumber tidak diubah dari kalender.</div></div>}
       <fieldset disabled={riwayatOtomatis} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {inp('tanggal', 'Tanggal', 'date')}
-      <label>Program<select value={f.program} onChange={(e) => setF({ ...f, program: e.target.value, satuan: e.target.value === 'BUYD' ? 'kg' : 'porsi' })}><option>FFC</option><option>BUYD</option></select></label>
+      <label>Program aset / aksi</label>
+      <div className="grid2" style={{margin:'4px 0 12px'}}>
+        {['FFC','BUYD'].map((p) => <label key={p} className="card" style={{display:'flex',alignItems:'center',gap:9,padding:11,cursor:'pointer'}}>
+          <input type="checkbox" checked={(f.programs?.length ? f.programs : [f.program]).includes(p)} onChange={(e) => {
+            const next = e.target.checked ? [...new Set([...(f.programs || [f.program]), p])] : (f.programs || [f.program]).filter((x) => x !== p);
+            if (!next.length) return setErr('Pilih minimal satu program.');
+            setF({ ...f, programs: next, program: next[0], satuan: next.includes('BUYD') && !next.includes('FFC') ? 'kg' : (next.includes('FFC') && !next.includes('BUYD') ? 'porsi' : f.satuan) });
+          }}/>
+          <span><b>{p}</b><small className="m" style={{display:'block'}}> {p === 'FFC' ? 'Food for Children' : 'Beras Untuk Yatim Dhuafa'}</small></span>
+        </label>)}
+      </div>
       <label>Ambil dari data aset (opsional)<AssetPicker assets={aset} value={f.aset_id} onChange={pilihAset} disabled={riwayatOtomatis} /></label>
       {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
       {inp('kota', 'Kota')}{inp('lokasi', 'Lokasi / nama aset')}{inp('sumber_dana', 'Sumber dana')}
