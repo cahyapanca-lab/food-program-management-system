@@ -42,11 +42,17 @@ export default function FloatingNotes() {
     if(!activeDoc||!chosen){setStatusMsg('Pilih dokumen RAB dan satu rincian terlebih dahulu.');return}
     const program=activeDoc.program
     const qty=(Number(chosen.qty)||0)*(Number(chosen.frekuensi)||1)
-    const payment=jenis==='operasional'?{type:'cash',name:cashTo,bank:'',account:'',note:''}:makePayment(program)
+    const linkedSchedule=jadwalFor(chosen)
+    const isJejaring=String(linkedSchedule?.pelaksana||'').trim().toLowerCase()==='jejaring'
+    const payment=jenis==='operasional'
+      ? {type:'cash',name:cashTo,bank:'',account:'',note:''}
+      : isJejaring
+        ? {type:'jejaring',name:linkedSchedule?.jejaring||'',bank:'',account:'',note:'Sesuai pelaksana Jejaring pada RAB'}
+        : makePayment(program)
     const newDraft={id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,program,jenis,docTitle:activeDoc.judul,docLocation:activeDoc.lokasi||'',itemId:chosen.id,title:chosen.uraian||titleFor(chosen),place:jenis==='operasional'?'':(jadwalFor(chosen)?.lokasi||activeDoc.lokasi||chosen.uraian||''),qty,unit:chosen.satuan|| (program==='BUYD'?'kg':'porsi'),price:Number(chosen.harga_satuan)||0,total:nilaiItem(chosen),payment}
     setDrafts(old=>[...old,newDraft])
     setExpandedDraftId(newDraft.id)
-    setStatusMsg('Rincian ditambahkan. Atur tujuan pembayaran untuk setiap pengajuan.')
+    setStatusMsg(isJejaring ? 'Rincian dari RAB dengan pelaksana Jejaring otomatis diarahkan ke Jejaring. Detail penerima bisa dilengkapi atau diubah.' : 'Rincian ditambahkan. Atur tujuan pembayaran untuk setiap pengajuan.')
     setItemId('')
   }
   function patchDraft(id,patch){setDrafts(old=>old.map(x=>x.id===id?{...x,...patch}:x))}
