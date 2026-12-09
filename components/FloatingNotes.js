@@ -22,6 +22,7 @@ export default function FloatingNotes() {
   const [drafts,setDrafts] = useState([])
   const [statusMsg,setStatusMsg] = useState('')
   const [cashTo,setCashTo] = useState('')
+  const [tanggal,setTanggal] = useState(new Date().toISOString().slice(0,10))
 
   useEffect(()=>{ try{setNotes(localStorage.getItem('fpms-floating-notes')||'')}catch{} },[])
   useEffect(()=>{ try{localStorage.setItem('fpms-floating-notes',notes)}catch{} },[notes])
@@ -70,7 +71,7 @@ export default function FloatingNotes() {
     }
     return `${index+1}. ${intro} ${x.place||x.title} > ${fmtQty(x.qty)} ${qtyUnit} @${rupiah(x.price)} = Rp ${new Intl.NumberFormat('id-ID').format(x.total)} ${routing}`
   }
-  const message = drafts.map(formatLine).join('\\n')
+  const tanggalLabel = tanggal ? new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}) : 'Tanggal belum diisi'\n  const message = `List Pengajuan ${tanggalLabel} :\\n` + drafts.map(formatLine).join('\\n')
   function sendWA(){
     if(!drafts.length){setStatusMsg('Tambahkan minimal satu pengajuan.');return}
     const incomplete=drafts.find(x=>x.payment?.type!=='vendor_sr'&&!x.payment?.name?.trim())
@@ -89,7 +90,7 @@ export default function FloatingNotes() {
       <div className="fpms-notes-tabs"><button type="button" className={tab==='notes'?'active':''} onClick={()=>setTab('notes')}>Notes</button><button type="button" className={tab==='request'?'active':''} onClick={()=>setTab('request')}>Pengajuan WhatsApp</button></div>
       {tab==='notes'?<div className="fpms-notes-body"><label>Catatan pribadi / pengingat</label><textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={10} placeholder="Tulis catatan, kebutuhan, atau pengingat di sini…"/><p>Catatan tersimpan otomatis pada browser/perangkat ini dan tidak mengubah RAB.</p><button type="button" className="primary" onClick={()=>setTab('request')}>Buat pengajuan dari RAB →</button></div>:
       <div className="fpms-notes-body">
-        <label>Tanggal rekap</label><input type="date" id="fpms-wa-date" defaultValue={new Date().toISOString().slice(0,10)}/>
+        <label>Tanggal rekap</label><input type="date" value={tanggal} onChange={e=>setTanggal(e.target.value)}/>
         <label>Pilih RAB</label><select value={rabId} onChange={e=>setRabId(e.target.value)}><option value="">Pilih dokumen RAB…</option>{docs.map(d=><option key={d.id} value={d.id}>{d.program} · {d.judul}</option>)}</select>
         {activeDoc&&<div className="fpms-rab-summary"><b>{activeDoc.program} · {activeDoc.status}</b><span>{activeDoc.judul} · {activeDoc.lokasi||'Lokasi belum diisi'}</span><small>Rincian dan nominal bersumber dari RAB terpilih. Setiap baris dapat memiliki tujuan pembayaran berbeda.</small></div>}
         <div className="fpms-notes-choice"><button type="button" className={jenis==='bantuan'?'active':''} onClick={()=>setJenis('bantuan')}>BUYD / FFC</button><button type="button" className={jenis==='operasional'?'active':''} onClick={()=>setJenis('operasional')}>Operasional</button></div>
