@@ -20,6 +20,7 @@ export default function FloatingNotes() {
   const [jenis,setJenis] = useState('bantuan')
   const [itemId,setItemId] = useState('')
   const [drafts,setDrafts] = useState([])
+  const [expandedDraftId,setExpandedDraftId] = useState('')
   const [statusMsg,setStatusMsg] = useState('')
   const [cashTo,setCashTo] = useState('')
   const [tanggal,setTanggal] = useState(new Date().toISOString().slice(0,10))
@@ -42,7 +43,9 @@ export default function FloatingNotes() {
     const program=activeDoc.program
     const qty=(Number(chosen.qty)||0)*(Number(chosen.frekuensi)||1)
     const payment=jenis==='operasional'?{type:'cash',name:cashTo,bank:'',account:'',note:''}:makePayment(program)
-    setDrafts(old=>[...old,{id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,program,jenis,docTitle:activeDoc.judul,docLocation:activeDoc.lokasi||'',itemId:chosen.id,title:chosen.uraian||titleFor(chosen),place:jenis==='operasional'?'':(jadwalFor(chosen)?.lokasi||activeDoc.lokasi||chosen.uraian||''),qty,unit:chosen.satuan|| (program==='BUYD'?'kg':'porsi'),price:Number(chosen.harga_satuan)||0,total:nilaiItem(chosen),payment}])
+    const newDraft={id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,program,jenis,docTitle:activeDoc.judul,docLocation:activeDoc.lokasi||'',itemId:chosen.id,title:chosen.uraian||titleFor(chosen),place:jenis==='operasional'?'':(jadwalFor(chosen)?.lokasi||activeDoc.lokasi||chosen.uraian||''),qty,unit:chosen.satuan|| (program==='BUYD'?'kg':'porsi'),price:Number(chosen.harga_satuan)||0,total:nilaiItem(chosen),payment}
+    setDrafts(old=>[...old,newDraft])
+    setExpandedDraftId(newDraft.id)
     setStatusMsg('Rincian ditambahkan. Atur tujuan pembayaran untuk setiap pengajuan.')
     setItemId('')
   }
@@ -104,6 +107,9 @@ export default function FloatingNotes() {
           {!drafts.length&&<p style={{padding:10}}>Belum ada pengajuan. Tambahkan rincian dari RAB di atas.</p>}
           {drafts.map((x,i)=><div className="fpms-wa-draft" key={x.id}>
             <div className="fpms-wa-draft-title"><b>{i+1}. {x.program==='BUYD'?'Beras BUYD':x.program==='FFC'?'Catering FFC':'Operasional'}</b><button type="button" onClick={()=>removeDraft(x.id)}>Hapus</button></div>
+            <div className="fpms-wa-draft-quick"><b>{x.place||x.title}</b><span>{fmtQty(x.qty)} {x.program==='BUYD'?'kg':x.program==='FFC'?'porsi':x.unit} · {rupiah(x.total)}</span><small>{x.payment.type==='vendor_sr'?'Vendor SR · Konfirmasi GA':x.payment.type==='jejaring'?'Jejaring':x.payment.type==='vendor_lain'?'Vendor lain':'Tunai'}</small></div>
+            <details className="fpms-draft-edit" open={expandedDraftId===x.id} onToggle={e=>{if(e.currentTarget.open)setExpandedDraftId(x.id);else if(expandedDraftId===x.id)setExpandedDraftId('')}}>
+              <summary>{expandedDraftId===x.id?'Tutup pengaturan':'Edit lokasi & pembayaran'}</summary>
             <label>Nama lokasi / pesantren / panti</label><input value={x.place||x.title} onChange={e=>patchDraft(x.id,{place:e.target.value})}/>
             <div className="fpms-rab-summary"><span>{fmtQty(x.qty)} {x.program==='BUYD'?'kg':x.program==='FFC'?'porsi':x.unit} @ {rupiah(x.price)} = <b>{rupiah(x.total)}</b></span><small>Sumber: {x.docTitle} · item RAB: {x.title}</small></div>
             {x.jenis==='operasional'?<><label>Cash ke</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})}/></>:
@@ -114,6 +120,7 @@ export default function FloatingNotes() {
               </select>
               <><div className="fpms-rab-summary"><b>{x.payment.type==='vendor_sr'?'Detail transfer Vendor SR · dapat disesuaikan':x.payment.type==='jejaring'?'Detail transfer Jejaring':'Detail transfer Vendor lain'}</b><small>{x.payment.type==='vendor_sr'?'Data awal mengikuti program, tetapi dapat diedit untuk pengajuan ini.':''}</small></div><label>Nama penerima / atas nama</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})} placeholder="Nama penerima"/><label>Bank / dompet digital</label><input value={x.payment.bank||''} onChange={e=>patchPayment(x.id,{bank:e.target.value})} placeholder="Nama bank / Dana"/><label>Nomor rekening / nomor tujuan</label><input value={x.payment.account||''} onChange={e=>patchPayment(x.id,{account:e.target.value})} placeholder="Nomor rekening atau nomor tujuan"/><label>Catatan / konfirmasi pembayaran</label><input value={x.payment.note||''} onChange={e=>patchPayment(x.id,{note:e.target.value})} placeholder="Contoh: konfirmasi GA (opsional)"/></>
             </>}
+              </details>
           </div>)}
         </div>
         {drafts.length>0&&<><label>Preview pesan WhatsApp</label><textarea rows={Math.min(12,Math.max(5,drafts.length*2))} readOnly value={message}/><div className="fpms-rab-summary"><b>Total keseluruhan: {rupiah(total)}</b><small>Setiap pengajuan memiliki tujuan pembayaran masing-masing. Nominal sumber mengikuti RAB.</small></div><div className="fpms-wa-actions"><button type="button" className="primary" onClick={sendWA}>Kirim rekap via WhatsApp ↗</button><button type="button" onClick={copyMessage}>Salin format</button></div></>}
