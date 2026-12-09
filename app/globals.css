@@ -2127,3 +2127,157 @@ body.tema-pic .jadwal-page .jadwal-kpis button b[style*="ring.masalah"] {
 @media (max-width: 380px) {
   .kanban .kcard .meta { grid-template-columns:minmax(0,1fr) !important; }
 }
+
+
+/* ===== FPMS To-do: Trello-style board + accessible contrast ===== */
+.todo-intro{color:#526174;font-size:15px;line-height:1.6;margin:8px 0 14px}
+.todo-board-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:22px 0 10px}
+.todo-board-head h2{margin:0;color:#1e293b;font-size:18px;font-weight:750}
+.todo-board-head p{margin:3px 0 0;color:#526174;font-size:13px}
+.todo-board-stats{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+.todo-board-stats span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #d5deea;border-radius:999px;background:#fff;color:#42536a;font-size:11px;white-space:nowrap}
+.todo-board-stats b{color:#1e293b;font-size:12px}
+.todo-kanban{
+  display:grid !important;
+  grid-auto-flow:column !important;
+  grid-auto-columns:minmax(260px,1fr) !important;
+  grid-template-columns:none !important;
+  gap:14px !important;
+  align-items:start !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding:4px 2px 16px !important;
+  scroll-snap-type:x proximity;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.todo-kanban > .kcol{
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  min-height:190px !important;
+  padding:13px !important;
+  border:1px solid #d7e0eb !important;
+  border-radius:16px !important;
+  background:#edf2f8 !important;
+  overflow:visible !important;
+  scroll-snap-align:start;
+}
+.todo-kanban > .kcol > h3{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px !important;
+  min-height:34px;
+  margin:0 0 12px !important;
+  padding:0 1px 10px !important;
+  border-bottom:1px solid #d4deea;
+  color:#23364d !important;
+  font-size:14px !important;
+  font-weight:750 !important;
+  line-height:1.35;
+}
+.todo-kanban > .kcol > h3 .m{color:#40536b !important;font-size:12px !important;font-weight:700}
+.todo-kanban .kcard{
+  position:relative;
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 0 10px !important;
+  padding:13px !important;
+  border:1px solid #d8e0e9 !important;
+  border-radius:13px !important;
+  background:#fff !important;
+  color:#1f2937 !important;
+  box-shadow:0 2px 7px rgba(25,45,70,.07);
+  font-size:14px !important;
+  line-height:1.45;
+  cursor:grab;
+  overflow-wrap:anywhere;
+  transition:box-shadow .15s,border-color .15s,transform .15s;
+}
+.todo-kanban .kcard:hover{border-color:#9aafc5 !important;box-shadow:0 5px 14px rgba(25,45,70,.11);transform:translateY(-1px)}
+.todo-kanban .kcard.telat{border:1.5px solid #c43d3d !important}
+.todo-kanban .kcard > div[style*="font-weight"]{color:#172536 !important;font-size:14px;line-height:1.5}
+.todo-kanban .kcard .meta{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 10px !important;
+  margin-top:11px !important;
+  color:#526174 !important;
+  font-size:12px !important;
+  line-height:1.45;
+}
+.todo-kanban .kcard .meta span{min-width:0;overflow-wrap:anywhere}
+.todo-kanban .kcard .mv{
+  display:flex !important;
+  align-items:center;
+  justify-content:flex-end !important;
+  gap:7px;
+  margin-top:12px !important;
+}
+.todo-kanban .kcard .mv button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:40px;
+  min-height:38px;
+  padding:6px 11px !important;
+  border:1px solid #c5d2e0 !important;
+  border-radius:10px !important;
+  background:#fff !important;
+  color:#244f76 !important;
+  font-weight:750;
+}
+.todo-kanban .kcard .mv button:disabled{background:#eef2f6 !important;color:#7a8797 !important;border-color:#d8e0e8 !important;opacity:1}
+.todo-kanban .kcard .mv details summary{color:#40536b;cursor:pointer}
+.todo-kanban .pri{padding:3px 8px !important;border-radius:7px;font-size:11px !important;font-weight:750}
+.todo-kanban .pri.tinggi{background:#fee2e2 !important;color:#991b1b !important}
+.todo-kanban .pri.sedang{background:#fef0c7 !important;color:#713f12 !important}
+.todo-kanban .pri.rendah{background:#d9f3e5 !important;color:#14532d !important}
+.todo-kanban .kcol > .m{color:#526174 !important}
+.todo-kanban .kcol.over{outline:2px dashed #285d87 !important;background:#e2edf8 !important}
+.todo-kanban button:focus-visible,.todo-kanban summary:focus-visible{outline:3px solid #2563a6;outline-offset:2px}
+@media(max-width:760px){
+  .todo-board-head{display:block;margin-top:18px}
+  .todo-board-stats{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding:2px 0 7px;margin-top:9px}
+  .todo-kanban{
+    display:grid !important;
+    grid-auto-flow:column !important;
+    grid-auto-columns:minmax(0,86vw) !important;
+    grid-template-columns:none !important;
+    gap:11px !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    padding:3px 2px 16px !important;
+    scroll-snap-type:x mandatory !important;
+  }
+  .todo-kanban > .kcol{
+    width:100% !important;
+    min-width:0 !important;
+    padding:11px !important;
+    scroll-snap-align:start !important;
+  }
+  .todo-kanban .kcard{padding:12px !important}
+  .todo-kanban .kcard .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+  .todo-kanban{grid-auto-columns:minmax(0,88vw) !important}
+  .todo-kanban .kcard .meta{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-color-scheme:dark){
+  .todo-intro,.todo-board-head p{color:#c0ccda}
+  .todo-board-head h2{color:#edf3fb}
+  .todo-board-stats span{background:#1b2939;color:#d2deeb;border-color:#40516a}
+  .todo-board-stats b{color:#fff}
+  .todo-kanban > .kcol{background:#1b2939 !important;border-color:#40516a !important}
+  .todo-kanban > .kcol > h3{color:#edf3fb !important;border-color:#40516a}
+  .todo-kanban > .kcol > h3 .m{color:#c0ccda !important}
+  .todo-kanban .kcard{background:#243449 !important;color:#f1f5f9 !important;border-color:#40516a !important}
+  .todo-kanban .kcard > div[style*="font-weight"]{color:#f8fafc !important}
+  .todo-kanban .kcard .meta,.todo-kanban .kcol > .m{color:#c0ccda !important}
+  .todo-kanban .kcard .mv button{background:#1b2939 !important;color:#dbeafe !important;border-color:#526783 !important}
+  .todo-kanban .kcard .mv button:disabled{background:#2b3b4f !important;color:#a6b4c5 !important}
+  .todo-kanban .pri.tinggi{background:#5a2428 !important;color:#ffd4d4 !important}
+  .todo-kanban .pri.sedang{background:#594414 !important;color:#ffe7a3 !important}
+  .todo-kanban .pri.rendah{background:#17452f !important;color:#c7f5d9 !important}
+}
