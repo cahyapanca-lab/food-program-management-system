@@ -2568,3 +2568,40 @@ body.tema-pic .rec-status.status-selesai{background:#d5eee6;color:#104b3d}
 body.tema-pic .rec-status.status-ditolak{background:#f8dfdc;color:#76231d}
 body.tema-pic .rec-message{color:#174b35}
 body.tema-pic .rec-empty p{color:#4b5d72}
+
+
+/* v41: perkuat keterbacaan halaman Rekomendasi Kegiatan saja.
+   Tidak mengubah layout, ukuran, jarak, komponen, atau warna brand halaman lain. */
+body.tema-pic .rec-kpi span,
+body.tema-pic .rec-kpi small,
+body.tema-pic .rec-filter .m,
+body.tema-pic .rec-item-info,
+body.tema-pic .rec-item-title small,
+body.tema-pic .rec-detail-grid span,
+body.tema-pic .rec-source-preview span,
+body.tema-pic .rec-form-modal .m,
+body.tema-pic .rec-form-grid small,
+body.tema-pic .rec-empty p{color:#40536a}
+body.tema-pic .rec-item-info b,
+body.tema-pic .rec-detail-grid b,
+body.tema-pic .rec-detail-grid p,
+body.tema-pic .rec-source-preview b,
+body.tema-pic .rec-item-title b{color:#172b40}
+body.tema-pic .rec-expand{color:#174b78;font-weight:750}
+body.tema-pic .rec-filter input,
+body.tema-pic .rec-filter select,
+body.tema-pic .rec-item-actions select{color:#203449}
+body.tema-pic .rec-filter input::placeholder{color:#64748b;opacity:1}
+body.tema-pic .rec-form-modal label,
+body.tema-pic .rec-item-actions label{color:#334b63}
+body.tema-pic .rec-form-modal input,
+body.tema-pic .rec-form-modal select,
+body.tema-pic .rec-form-modal textarea,
+body.tema-pic .rec-item-actions select{color:#172b40;background:#fff}
+body.tema-pic .rec-form-modal input::placeholder,
+body.tema-pic .rec-form-modal textarea::placeholder{color:#64748b;opacity:1}
+body.tema-pic .rec-item-actions .sec{color:#23496d}
+body.tema-pic .rec-item-actions .red{color:#8b2525}
+body.tema-pic .rec-filter :focus-visible,
+body.tema-pic .rec-item :focus-visible,
+body.tema-pic .rec-form-modal :focus-visible{outline:3px solid #e19a36;outline-offset:2px}
