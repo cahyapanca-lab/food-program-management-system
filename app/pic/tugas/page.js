@@ -72,7 +72,7 @@ export default function TugasPage() {
   return (
     <>
       <h1>To-do</h1>
-      <div className="m">Seret kartu antar kolom (di HP gunakan tombol ‹ ›). Terhubung ke Laporan, Jadwal Aksi, dan pengingat di Dashboard.</div>
+      <div className="todo-intro">Kelola pekerjaan dalam papan Kanban. Geser antar kolom di HP atau pindahkan kartu dengan tombol panah. Terhubung ke Laporan, Jadwal Aksi, dan pengingat Dashboard.</div>
       {error && <div className="err">{error}</div>}
       <div className="card">
         <div className="f" style={{ margin: 0 }}>
@@ -98,7 +98,13 @@ export default function TugasPage() {
         {info && <div className="m" style={{ marginTop: 8 }}>{info}</div>}
       </div>
 
-      <div className="kanban" style={{ marginTop: 14 }}>
+      <div className="todo-board-head">
+        <div><h2>Papan kerja</h2><p>Alur pekerjaan tim</p></div>
+        <div className="todo-board-stats">
+          {URUT_STATUS.map((st) => <span key={st}><b>{list.filter((t) => t.status === st).length}</b> {STATUS_TUGAS[st]}</span>)}
+        </div>
+      </div>
+      <div className="kanban todo-kanban" aria-label="Papan status to-do">
         {kolomTampil.map((st) => {
           const idx = URUT_STATUS.indexOf(st)
           const kolom = list.filter((t) => t.status === st)
