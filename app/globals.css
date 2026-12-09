@@ -2476,3 +2476,20 @@ body.tema-pic .jadwal-page .jadwal-kpis button b[style*="ring.masalah"] {
   .todo-kanban .kcard .mv button{background:#1b3047 !important;color:#e1efff !important;border-color:#58718b !important}
   .todo-kanban .kcard .mv button:disabled{background:#2b3b4f !important;color:#a6b4c5 !important}
 }
+
+
+/* Multi-entry WhatsApp request builder */
+.fpms-wa-draft{padding:11px;border-top:1px solid #dbe4ed;background:#fff}
+.fpms-wa-draft-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.fpms-wa-draft-title b{font-size:13px;color:#183b5b}
+.fpms-wa-draft-title button{border:1px solid #e2b8b8;background:#fff7f7;color:#a52d2d;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700}
+.fpms-wa-draft .fpms-rab-summary{margin:8px 0}
+.fpms-wa-draft label{margin-top:8px}
+.fpms-wa-draft input,.fpms-wa-draft select{margin-top:4px}
+.fpms-wa-draft .fpms-rab-summary b{display:inline;color:#183b5b}
+@media(prefers-color-scheme:dark){
+ .fpms-wa-draft{background:#1c2d40;border-color:#40566e}
+ .fpms-wa-draft-title b{color:#e6f0fa}
+ .fpms-wa-draft-title button{background:#462d35;color:#ffd8dc;border-color:#84545e}
+ .fpms-wa-draft .fpms-rab-summary b{color:#e6f0fa}
+}
