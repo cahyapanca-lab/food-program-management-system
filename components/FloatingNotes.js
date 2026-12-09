@@ -71,7 +71,8 @@ export default function FloatingNotes() {
     }
     return `${index+1}. ${intro} ${x.place||x.title} > ${fmtQty(x.qty)} ${qtyUnit} @${rupiah(x.price)} = Rp ${new Intl.NumberFormat('id-ID').format(x.total)} ${routing}`
   }
-  const tanggalLabel = tanggal ? new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}) : 'Tanggal belum diisi'\n  const message = `List Pengajuan ${tanggalLabel} :\n` + drafts.map(formatLine).join('\n')
+  const tanggalLabel = tanggal ? new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}) : 'Tanggal belum diisi'
+  const message = `List Pengajuan ${tanggalLabel} :\n` + drafts.map(formatLine).join('\n')
   function sendWA(){
     if(!drafts.length){setStatusMsg('Tambahkan minimal satu pengajuan.');return}
     const incomplete=drafts.find(x=>x.payment?.type!=='vendor_sr'&&!x.payment?.name?.trim())
