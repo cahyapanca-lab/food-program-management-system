@@ -8,6 +8,7 @@ import { iso } from '@/lib/util'
 import BelAdmin from '@/components/BelAdmin'
 import { IkonRumah } from '@/components/Ikon'
 import BottomNav from '@/components/BottomNav'
+import FloatingNotes from '@/components/FloatingNotes'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -134,6 +135,7 @@ export default function AdminLayout({ children }) {
     <div className="pic-shell">
       <Nav showLeaders={akses.leader} />
       <div className="wrap">{children}</div>
+      <FloatingNotes />
       <BottomNav
         activeKey={undefined}
         primary={[
