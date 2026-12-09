@@ -2533,3 +2533,38 @@ body.tema-pic .jadwal-page .jadwal-kpis button b[style*="ring.masalah"] {
  .fpms-draft-edit summary{background:#29425d;color:#e5f1fc;border-color:#5b7895}
  .fpms-notes-body .fpms-wa-actions{background:linear-gradient(180deg,rgba(23,37,54,.88),#172536 28%)}
 }
+
+
+/* v40: tingkatkan keterbacaan khusus halaman Rekomendasi Kegiatan.
+   Layout, ukuran, komponen, dan warna utama dipertahankan; hanya kontras teks diperkuat. */
+body.tema-pic .rec-hero p{color:#f1f6fc}
+body.tema-pic .rec-kpi span,
+body.tema-pic .rec-kpi small,
+body.tema-pic .rec-filter .m,
+body.tema-pic .rec-item-info,
+body.tema-pic .rec-item-title small,
+body.tema-pic .rec-detail-grid span,
+body.tema-pic .rec-source-preview span,
+body.tema-pic .rec-form-modal .m,
+body.tema-pic .rec-form-grid small{color:#4b5d72}
+body.tema-pic .rec-kpi b{color:#173a5d}
+body.tema-pic .rec-expand{color:#174b78}
+body.tema-pic .rec-item-info b,
+body.tema-pic .rec-detail-grid b,
+body.tema-pic .rec-detail-grid p,
+body.tema-pic .rec-source-preview b{color:#1d2a38}
+body.tema-pic .rec-form-modal label{color:#40536a}
+body.tema-pic .rec-form-modal input,
+body.tema-pic .rec-form-modal select,
+body.tema-pic .rec-form-modal textarea{color:#1d2a38;background:#fff}
+body.tema-pic .rec-form-modal input::placeholder,
+body.tema-pic .rec-form-modal textarea::placeholder{color:#68788b;opacity:1}
+body.tema-pic .rec-status.status-direkomendasikan{background:#ffedcf;color:#704000}
+body.tema-pic .rec-status.status-ditinjau{background:#e2ecfa;color:#183f6b}
+body.tema-pic .rec-status.status-disetujui,
+body.tema-pic .rec-status.status-ditugaskan,
+body.tema-pic .rec-status.status-terjadwal{background:#dcefe3;color:#12482c}
+body.tema-pic .rec-status.status-selesai{background:#d5eee6;color:#104b3d}
+body.tema-pic .rec-status.status-ditolak{background:#f8dfdc;color:#76231d}
+body.tema-pic .rec-message{color:#174b35}
+body.tema-pic .rec-empty p{color:#4b5d72}
