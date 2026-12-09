@@ -20,6 +20,7 @@ export default function TugasPage() {
   const [telatSaja, setTelatSaja] = useState(false)
   const [sembunyiSelesai, setSembunyiSelesai] = useState(false)
   const [info, setInfo] = useState('')
+  const [mobileStatus, setMobileStatus] = useState('todo')
   const hari = iso(new Date())
 
   const pj = useMemo(() => [...new Set(rows.map((t) => t.penanggung_jawab).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')), [rows])
@@ -104,12 +105,17 @@ export default function TugasPage() {
           {URUT_STATUS.map((st) => <span key={st}><b>{list.filter((t) => t.status === st).length}</b> {STATUS_TUGAS[st]}</span>)}
         </div>
       </div>
+      <nav className="todo-mobile-status" aria-label="Pilih kolom tugas">
+        {kolomTampil.map((st) => <button type="button" key={st} className={mobileStatus === st ? 'active' : ''} onClick={() => setMobileStatus(st)}>
+          <span>{STATUS_TUGAS[st]}</span><b>{list.filter((t) => t.status === st).length}</b>
+        </button>)}
+      </nav>
       <div className="kanban todo-kanban" aria-label="Papan status to-do">
         {kolomTampil.map((st) => {
           const idx = URUT_STATUS.indexOf(st)
           const kolom = list.filter((t) => t.status === st)
           return (
-            <div key={st} className={`kcol${over === st ? ' over' : ''}`}
+            <div key={st} className={`kcol${over === st ? ' over' : ''}${mobileStatus === st ? ' mobile-active' : ' mobile-inactive'}`}
               onDragOver={(e) => { e.preventDefault(); setOver(st) }} onDragLeave={() => setOver('')} onDrop={(e) => lepas(e, st)}>
               <h3><span>{STATUS_TUGAS[st]}</span><span className="m">{st === 'selesai' && kolom.length > 0 ? <button type="button" className="sec" style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => bersihkan(0)}>🧹 Bersihkan</button> : null} {kolom.length}</span></h3>
               {kolom.map((t) => {
