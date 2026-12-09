@@ -2041,3 +2041,89 @@ body.tema-pic .jadwal-page .jadwal-kpis button b[style*="ring.masalah"] {
   body.tema-pic .jadwal-page .jadwal-kpis button span { color:#435a70 !important; }
   body.tema-pic .jadwal-page .jadwal-kpis button.on { background:#dce8f4 !important; }
 }
+
+
+/* ===== To-do mobile: kolom tidak terpotong dan kartu mudah dibaca ===== */
+@media (max-width: 760px) {
+  .kanban {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:12px !important;
+    width:100% !important;
+    max-width:100% !important;
+    overflow:visible !important;
+    padding:0 0 18px !important;
+    scroll-snap-type:none !important;
+  }
+  .kanban > .kcol {
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:0 !important;
+    padding:12px !important;
+    border:1px solid var(--b) !important;
+    border-radius:15px !important;
+    overflow:visible !important;
+    scroll-snap-align:none !important;
+  }
+  .kanban > .kcol > h3 {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:0 0 10px !important;
+    padding:2px 1px 9px;
+    border-bottom:1px solid var(--b);
+    font-size:15px !important;
+    line-height:1.35;
+  }
+  .kanban .kcard {
+    width:100% !important;
+    min-width:0 !important;
+    margin:0 0 9px !important;
+    padding:12px !important;
+    border-radius:12px !important;
+    background:var(--c) !important;
+    font-size:14px !important;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+    word-break:normal;
+    box-shadow:0 2px 7px rgba(20,40,65,.06);
+  }
+  .kanban .kcard:last-of-type { margin-bottom:0 !important; }
+  .kanban .kcard > div:first-of-type {
+    font-size:14px !important;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+  }
+  .kanban .kcard .meta {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px 10px !important;
+    margin-top:9px !important;
+    font-size:12px !important;
+    line-height:1.4;
+  }
+  .kanban .kcard .meta > span {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .kanban .kcard .mv {
+    justify-content:flex-end !important;
+    gap:7px;
+    margin-top:10px !important;
+  }
+  .kanban .kcard .mv > button {
+    min-width:42px;
+    min-height:38px;
+    padding:5px 12px !important;
+  }
+  .kanban .kcol > .m {
+    padding:8px 2px !important;
+    font-size:13px;
+  }
+}
+@media (max-width: 380px) {
+  .kanban .kcard .meta { grid-template-columns:minmax(0,1fr) !important; }
+}
