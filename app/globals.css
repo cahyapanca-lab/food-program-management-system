@@ -2605,3 +2605,86 @@ body.tema-pic .rec-item-actions .red{color:#8b2525}
 body.tema-pic .rec-filter :focus-visible,
 body.tema-pic .rec-item :focus-visible,
 body.tema-pic .rec-form-modal :focus-visible{outline:3px solid #e19a36;outline-offset:2px}
+
+
+/* v42: fokus kontras halaman Rekomendasi Kegiatan.
+   Permukaan kartu statistik dan rekomendasi dibuat terang agar teks terbaca;
+   hero biru dan layout yang sudah ada tetap dipertahankan. */
+body.tema-pic .rec-kpi{
+  background:#ffffff !important;
+  color:#172b40 !important;
+  border:1px solid #d8e1ea !important;
+  box-shadow:0 2px 8px rgba(23,43,64,.05);
+}
+body.tema-pic .rec-kpi span,
+body.tema-pic .rec-kpi small{color:#526477 !important}
+body.tema-pic .rec-kpi b{color:#173a5d !important}
+body.tema-pic .rec-item{
+  background:#ffffff !important;
+  border:1px solid #d8e1ea !important;
+  color:#172b40 !important;
+  box-shadow:0 2px 9px rgba(23,43,64,.05);
+}
+body.tema-pic .rec-item-main{
+  background:#ffffff !important;
+  color:#172b40 !important;
+}
+body.tema-pic .rec-item-main:hover{background:#f5f8fc !important}
+body.tema-pic .rec-item-title b,
+body.tema-pic .rec-item-info b{color:#172b40 !important}
+body.tema-pic .rec-item-title small,
+body.tema-pic .rec-item-info{color:#526477 !important}
+body.tema-pic .rec-expand{color:#17558a !important}
+body.tema-pic .rec-event-icon{background:#eaf2fa !important}
+body.tema-pic .rec-detail{
+  background:#f6f8fb !important;
+  border-top:1px solid #d8e1ea !important;
+  color:#26384b !important;
+}
+body.tema-pic .rec-detail-grid span{color:#596b7e !important}
+body.tema-pic .rec-detail-grid b,
+body.tema-pic .rec-detail-grid p{color:#203449 !important}
+body.tema-pic .rec-item-actions{
+  background:#ffffff !important;
+  border-top:1px solid #d8e1ea !important;
+}
+body.tema-pic .rec-item-actions label{color:#40536a !important}
+body.tema-pic .rec-item-actions select{
+  color:#203449 !important;
+  background:#ffffff !important;
+  border-color:#cbd5e1 !important;
+}
+body.tema-pic .rec-filter{
+  background:#ffffff !important;
+  color:#203449 !important;
+  border-color:#d8e1ea !important;
+}
+body.tema-pic .rec-filter input,
+body.tema-pic .rec-filter select{
+  background:#ffffff !important;
+  color:#203449 !important;
+}
+body.tema-pic .rec-filter .m{color:#526477 !important}
+@media(prefers-color-scheme:dark){
+  body.tema-pic .rec-kpi,
+  body.tema-pic .rec-item,
+  body.tema-pic .rec-item-main,
+  body.tema-pic .rec-item-actions,
+  body.tema-pic .rec-filter{
+    background:#ffffff !important;
+    color:#172b40 !important;
+  }
+  body.tema-pic .rec-kpi span,
+  body.tema-pic .rec-kpi small,
+  body.tema-pic .rec-item-title small,
+  body.tema-pic .rec-item-info,
+  body.tema-pic .rec-filter .m{color:#526477 !important}
+  body.tema-pic .rec-kpi b,
+  body.tema-pic .rec-item-title b,
+  body.tema-pic .rec-item-info b{color:#173a5d !important}
+  body.tema-pic .rec-detail{background:#f6f8fb !important;color:#203449 !important}
+  body.tema-pic .rec-detail-grid span{color:#596b7e !important}
+  body.tema-pic .rec-detail-grid b,
+  body.tema-pic .rec-detail-grid p{color:#203449 !important}
+  body.tema-pic .rec-item-main:hover{background:#f5f8fc !important}
+}
