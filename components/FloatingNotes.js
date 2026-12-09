@@ -61,13 +61,12 @@ export default function FloatingNotes() {
     const qtyUnit=isBuyd?'kg':'porsi'
     const p=x.payment||{}
     let routing=''
+    const paymentDetail = [p.bank, p.account].filter(Boolean).join(': ')
     if(p.type==='vendor_sr'){
-      routing=isBuyd
-        ? 'konfirmasi GA, (TF ke BCA: 8692238906 An : Indrawati)'
-        : 'konfirmasi GA, (TF ke an : Eka Febriansyah, Dana : 081392142708)'
+      routing=`konfirmasi GA, (TF ke ${isBuyd ? paymentDetail : `an : ${p.name}${p.bank ? `, ${p.bank}`:''}${p.account ? ` : ${p.account}`:''}`}${isBuyd ? ` An : ${p.name}`:''})${p.note ? ` · ${p.note}`:''}`
     }else{
       const dest=p.type==='jejaring'?'Jejaring':'Vendor lain'
-      routing=`${dest}: ${p.name||'Nama belum diisi'}${p.bank? `, ${p.bank}`:''}${p.account? `: ${p.account}`:''}${p.note? `, ${p.note}`:''}`
+      routing=`TF ke ${dest} ${p.name||'Nama belum diisi'}${p.bank? `, ${p.bank}`:''}${p.account? `: ${p.account}`:''}${p.note? `, ${p.note}`:''}`
     }
     return `${index+1}. ${intro} ${x.place||x.title} > ${fmtQty(x.qty)} ${qtyUnit} @${rupiah(x.price)} = Rp ${new Intl.NumberFormat('id-ID').format(x.total)} ${routing}`
   }
@@ -113,8 +112,7 @@ export default function FloatingNotes() {
               <select value={x.payment.type} onChange={e=>patchPayment(x.id,{...makePayment(x.program),type:e.target.value,name:e.target.value==='vendor_sr'?makePayment(x.program).name:'',bank:e.target.value==='vendor_sr'?makePayment(x.program).bank:'',account:e.target.value==='vendor_sr'?makePayment(x.program).account:''})}>
                 <option value="vendor_sr">Vendor SR (konfirmasi GA)</option><option value="jejaring">Jejaring</option><option value="vendor_lain">Vendor lain</option>
               </select>
-              {x.payment.type==='vendor_sr'?<div className="fpms-rab-summary"><b>Detail transfer Vendor SR</b><span>{x.payment.bank} · {x.payment.account} · {x.payment.name}</span><small>Konfirmasi GA sebelum transfer.</small></div>:
-              <><label>Nama penerima / jejaring / vendor</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})} placeholder="Nama penerima"/><label>Bank / dompet digital</label><input value={x.payment.bank||''} onChange={e=>patchPayment(x.id,{bank:e.target.value})} placeholder="Nama bank / Dana"/><label>Nomor rekening / tujuan</label><input value={x.payment.account||''} onChange={e=>patchPayment(x.id,{account:e.target.value})} placeholder="Nomor rekening atau nomor tujuan"/><label>Catatan pembayaran</label><input value={x.payment.note||''} onChange={e=>patchPayment(x.id,{note:e.target.value})} placeholder="Opsional"/></>}
+              <><div className="fpms-rab-summary"><b>{x.payment.type==='vendor_sr'?'Detail transfer Vendor SR · dapat disesuaikan':x.payment.type==='jejaring'?'Detail transfer Jejaring':'Detail transfer Vendor lain'}</b><small>{x.payment.type==='vendor_sr'?'Data awal mengikuti program, tetapi dapat diedit untuk pengajuan ini.':''}</small></div><label>Nama penerima / atas nama</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})} placeholder="Nama penerima"/><label>Bank / dompet digital</label><input value={x.payment.bank||''} onChange={e=>patchPayment(x.id,{bank:e.target.value})} placeholder="Nama bank / Dana"/><label>Nomor rekening / nomor tujuan</label><input value={x.payment.account||''} onChange={e=>patchPayment(x.id,{account:e.target.value})} placeholder="Nomor rekening atau nomor tujuan"/><label>Catatan / konfirmasi pembayaran</label><input value={x.payment.note||''} onChange={e=>patchPayment(x.id,{note:e.target.value})} placeholder="Contoh: konfirmasi GA (opsional)"/></>
             </>}
           </div>)}
         </div>
