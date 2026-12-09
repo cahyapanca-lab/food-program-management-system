@@ -4,172 +4,122 @@ import { useTable } from '@/lib/useTable'
 import { nilaiItem, rupiah } from '@/lib/rab'
 
 const fmtQty = (n) => new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(Number(n)||0)
-const unitProgram = (program) => program === 'BUYD' ? 'kg beras' : 'porsi'
 const WA = 'https://wa.me/?text='
+const makePayment = (program) => program === 'BUYD'
+  ? { type:'vendor_sr', name:'Indrawati', bank:'BCA', account:'8692238906', note:'Konfirmasi GA' }
+  : { type:'vendor_sr', name:'Eka Febriansyah', bank:'Dana', account:'081392142708', note:'Konfirmasi GA' }
 
 export default function FloatingNotes() {
-  const { rows: rabDocs } = useTable('rab_dokumen', { order: 'dibuat_pada', asc: false })
-  const { rows: rabItems } = useTable('rab_item', { order: 'urutan' })
-  const { rows: jadwal } = useTable('jadwal_aksi', { order: 'tanggal' })
-  const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState('notes')
-  const [notes, setNotes] = useState('')
-  const [rabId, setRabId] = useState('')
-  const [jenis, setJenis] = useState('bantuan')
-  const [selected, setSelected] = useState([])
-  const [vendor, setVendor] = useState('vendor_sr')
-  const [manualVendor, setManualVendor] = useState('')
-  const [cashTo, setCashTo] = useState('')
-  const [lokasi, setLokasi] = useState('')
-  const [customTitle, setCustomTitle] = useState('')
-  const [statusMsg, setStatusMsg] = useState('')
+  const { rows: rabDocs } = useTable('rab_dokumen', { order:'dibuat_pada', asc:false })
+  const { rows: rabItems } = useTable('rab_item', { order:'urutan' })
+  const { rows: jadwal } = useTable('jadwal_aksi', { order:'tanggal' })
+  const [open,setOpen] = useState(false)
+  const [tab,setTab] = useState('notes')
+  const [notes,setNotes] = useState('')
+  const [rabId,setRabId] = useState('')
+  const [jenis,setJenis] = useState('bantuan')
+  const [itemId,setItemId] = useState('')
+  const [drafts,setDrafts] = useState([])
+  const [statusMsg,setStatusMsg] = useState('')
+  const [cashTo,setCashTo] = useState('')
 
-  useEffect(() => {
-    try { setNotes(localStorage.getItem('fpms-floating-notes') || '') } catch {}
-  }, [])
-  useEffect(() => {
-    try { localStorage.setItem('fpms-floating-notes', notes) } catch {}
-  }, [notes])
+  useEffect(()=>{ try{setNotes(localStorage.getItem('fpms-floating-notes')||'')}catch{} },[])
+  useEffect(()=>{ try{localStorage.setItem('fpms-floating-notes',notes)}catch{} },[notes])
 
-  const docs = useMemo(() => rabDocs.filter(d => d.status !== 'arsip'), [rabDocs])
-  const activeDoc = docs.find(d => String(d.id) === String(rabId)) || null
-  const items = useMemo(() => rabItems.filter(x => String(x.rab_id) === String(rabId)), [rabItems, rabId])
-  const impl = items.filter(x => x.jenis === 'implementasi')
-  const ops = items.filter(x => x.jenis === 'operasional')
-  const available = jenis === 'bantuan' ? impl : ops
-  const selectedItems = available.filter(x => selected.includes(String(x.id)))
-  const totalSelected = selectedItems.reduce((s,x)=>s+nilaiItem(x),0)
+  const docs = useMemo(()=>rabDocs.filter(d=>d.status!=='arsip'),[rabDocs])
+  const activeDoc = docs.find(d=>String(d.id)===String(rabId))||null
+  const items = useMemo(()=>rabItems.filter(x=>String(x.rab_id)===String(rabId)),[rabItems,rabId])
+  const available = items.filter(x=>jenis==='bantuan'?x.jenis==='implementasi':x.jenis==='operasional')
+  const chosen = available.find(x=>String(x.id)===String(itemId))||null
+  const jadwalFor = (item) => jadwal.find(j=>String(j.id)===String(item?.jadwal_id))
+  const titleFor = (item) => item?.uraian || jadwalFor(item)?.lokasi || activeDoc?.lokasi || 'Lokasi kegiatan'
+  useEffect(()=>{if(!docs.length){setRabId('');return}if(!docs.some(d=>String(d.id)===String(rabId)))setRabId(String(docs[0].id))},[docs,rabId])
+  useEffect(()=>{setItemId('')},[rabId,jenis])
 
-  useEffect(() => {
-    if (!docs.length) { setRabId(''); return }
-    if (!docs.some(d => String(d.id) === String(rabId))) setRabId(String(docs[0].id))
-  }, [docs, rabId])
-  useEffect(() => { setSelected([]); setStatusMsg('') }, [rabId, jenis])
-
-  const jadwalFor = (item) => jadwal.find(j => String(j.id) === String(item.jadwal_id))
-  const titleFor = (item) => {
-    const j = jadwalFor(item)
-    return item.uraian || j?.lokasi || 'Kegiatan'
+  function addDraft(){
+    if(!activeDoc||!chosen){setStatusMsg('Pilih dokumen RAB dan satu rincian terlebih dahulu.');return}
+    const program=activeDoc.program
+    const qty=(Number(chosen.qty)||0)*(Number(chosen.frekuensi)||1)
+    const payment=jenis==='operasional'?{type:'cash',name:cashTo,bank:'',account:'',note:''}:makePayment(program)
+    setDrafts(old=>[...old,{id:`${Date.now()}-${Math.random().toString(36).slice(2,7)}`,program,jenis,docTitle:activeDoc.judul,docLocation:activeDoc.lokasi||'',itemId:chosen.id,title:chosen.uraian||titleFor(chosen),place:jenis==='operasional'?'':(jadwalFor(chosen)?.lokasi||activeDoc.lokasi||chosen.uraian||''),qty,unit:chosen.satuan|| (program==='BUYD'?'kg':'porsi'),price:Number(chosen.harga_satuan)||0,total:nilaiItem(chosen),payment}])
+    setStatusMsg('Rincian ditambahkan. Atur tujuan pembayaran untuk setiap pengajuan.')
+    setItemId('')
   }
-  const qtyFor = (item) => (Number(item.qty)||0) * (Number(item.frekuensi)||1)
-  const priceFor = (item) => Number(item.harga_satuan)||0
+  function patchDraft(id,patch){setDrafts(old=>old.map(x=>x.id===id?{...x,...patch}:x))}
+  function patchPayment(id,patch){setDrafts(old=>old.map(x=>x.id===id?{...x,payment:{...x.payment,...patch}}:x))}
+  function removeDraft(id){setDrafts(old=>old.filter(x=>x.id!==id))}
+  const total = drafts.reduce((s,x)=>s+(Number(x.total)||0),0)
 
-  function buatPesan() {
-    if (!activeDoc) return ''
-    if (!selectedItems.length) { setStatusMsg('Pilih minimal satu rincian dari RAB.'); return '' }
-    const program = activeDoc.program
-    const header = jenis === 'bantuan'
-      ? (program === 'BUYD' ? 'Pengajuan BUYD : Beras BUYD' : 'FFC: Catering FFC')
-      : 'Pengajuan Operasional'
-    const lines = selectedItems.map((x) => {
-      const qty = qtyFor(x), price = priceFor(x), total = nilaiItem(x)
-      if (jenis === 'operasional') return `• ${x.uraian} | ${fmtQty(x.qty)} ${x.satuan || 'unit'} x frekuensi ${fmtQty(x.frekuensi || 1)} x ${rupiah(price)} = ${rupiah(total)}${x.keterangan ? ' | '+x.keterangan : ''}`
-      const place = program === 'BUYD' ? (customTitle.trim() || titleFor(x)) : (lokasi.trim() || x.kota || titleFor(x))
-      return `• ${program === 'BUYD' ? 'Beras BUYD' : 'Catering FFC'} ${place} | ${fmtQty(qty)} ${unitProgram(program)} x ${rupiah(price)} = ${rupiah(total)}`
-    })
-    let routing = ''
-    if (jenis === 'operasional') {
-      if (!cashTo.trim()) { setStatusMsg('Isi nama penerima cash terlebih dahulu.'); return '' }
-      routing = `\n\nMetode: Cash\nCash ke: ${cashTo.trim()}`
-    } else if (vendor === 'vendor_sr') {
-      routing = program === 'BUYD'
-        ? '\n\nKirim ke: Vendor SR (konfirmasi GA)\nTransfer ke BCA: 8692238906\nA.n. Indrawati'
-        : '\n\nKirim ke: Vendor SR (konfirmasi GA)\nTransfer ke: Eka Febriansyah\nDana: 081392142708'
-    } else {
-      if (!manualVendor.trim()) { setStatusMsg('Isi nama jejaring atau vendor tujuan.'); return '' }
-      routing = `\n\nKirim ke: ${vendor === 'jejaring' ? 'Jejaring' : 'Vendor lain'}\nNama / tujuan: ${manualVendor.trim()}`
+  function formatLine(x,index){
+    if(x.jenis==='operasional'){
+      const p=x.payment
+      return `${index+1}. ${x.title} > ${fmtQty(x.qty)} ${x.unit} @${rupiah(x.price)} = ${rupiah(x.total)}${p.name? ` Tunai ke: ${p.name}`:''}`
     }
-    setStatusMsg('')
-    return `${header}\nProgram: ${program}\nRAB: ${activeDoc.judul}\nLokasi: ${activeDoc.lokasi || '-'}\n\n${lines.join('\n')}\n\nTotal pengajuan: ${rupiah(totalSelected)}${routing}`
+    const isBuyd=x.program==='BUYD'
+    const intro=isBuyd?'Beras BUYD':'Catering FFC'
+    const qtyUnit=isBuyd?'kg':'porsi'
+    const p=x.payment||{}
+    let routing=''
+    if(p.type==='vendor_sr'){
+      routing=isBuyd
+        ? 'konfirmasi GA, (TF ke BCA: 8692238906 An : Indrawati)'
+        : 'konfirmasi GA, (TF ke an : Eka Febriansyah, Dana : 081392142708)'
+    }else{
+      const dest=p.type==='jejaring'?'Jejaring':'Vendor lain'
+      routing=`${dest}: ${p.name||'Nama belum diisi'}${p.bank? `, ${p.bank}`:''}${p.account? `: ${p.account}`:''}${p.note? `, ${p.note}`:''}`
+    }
+    return `${index+1}. ${intro} ${x.place||x.title} > ${fmtQty(x.qty)} ${qtyUnit} @${rupiah(x.price)} = Rp ${new Intl.NumberFormat('id-ID').format(x.total)} ${routing}`
+  }
+  const message = drafts.map(formatLine).join('\\n')
+  function sendWA(){
+    if(!drafts.length){setStatusMsg('Tambahkan minimal satu pengajuan.');return}
+    const incomplete=drafts.find(x=>x.payment?.type!=='vendor_sr'&&!x.payment?.name?.trim())
+    if(incomplete){setStatusMsg('Lengkapi nama penerima pada setiap pengajuan Jejaring/Vendor lain.');return}
+    window.open(WA+encodeURIComponent(message),'_blank','noopener,noreferrer')
+  }
+  async function copyMessage(){
+    if(!drafts.length){setStatusMsg('Tambahkan minimal satu pengajuan.');return}
+    try{await navigator.clipboard.writeText(message);setStatusMsg('Rekap pengajuan berhasil disalin.')}catch{setStatusMsg('Gagal menyalin. Coba kirim melalui WhatsApp.')}
   }
 
-  function kirimWA() {
-    const msg = buatPesan()
-    if (!msg) return
-    window.open(WA + encodeURIComponent(msg), '_blank', 'noopener,noreferrer')
-  }
-  async function salinPesan() {
-    const msg = buatPesan()
-    if (!msg) return
-    try { await navigator.clipboard.writeText(msg); setStatusMsg('Format pengajuan berhasil disalin.') }
-    catch { setStatusMsg('Gagal menyalin. Coba gunakan tombol WhatsApp.') }
-  }
-
-  return (
-    <div className="fpms-float-notes">
-      {!open ? (
-        <button type="button" className="fpms-notes-launch" onClick={() => setOpen(true)} aria-label="Buka catatan dan pengajuan">✎<span>Notes</span></button>
-      ) : (
-        <section className="fpms-notes-panel" aria-label="Catatan dan pengajuan">
-          <header className="fpms-notes-head">
-            <div><b>Catatan & Pengajuan</b><small>FPMS · tersimpan di perangkat ini</small></div>
-            <div className="fpms-notes-head-actions">
-              <button type="button" onClick={() => setOpen(false)} aria-label="Minimalkan">—</button>
-              <button type="button" onClick={() => {setOpen(false);setTab('notes')}} aria-label="Tutup">×</button>
-            </div>
-          </header>
-          <div className="fpms-notes-tabs">
-            <button type="button" className={tab==='notes'?'active':''} onClick={()=>setTab('notes')}>Notes</button>
-            <button type="button" className={tab==='request'?'active':''} onClick={()=>setTab('request')}>Pengajuan WhatsApp</button>
-          </div>
-          {tab === 'notes' ? (
-            <div className="fpms-notes-body">
-              <label>Catatan pribadi / pengingat</label>
-              <textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={10} placeholder="Tulis catatan, kebutuhan, atau pengingat di sini…"/>
-              <p>Catatan tersimpan otomatis pada browser/perangkat ini, tidak masuk ke RAB atau database bersama.</p>
-              <button type="button" className="primary" onClick={()=>setTab('request')}>Buat pengajuan dari RAB →</button>
-            </div>
-          ) : (
-            <div className="fpms-notes-body">
-              <label>Pilih RAB</label>
-              <select value={rabId} onChange={e=>setRabId(e.target.value)}>
-                <option value="">Pilih dokumen RAB…</option>
-                {docs.map(d=><option key={d.id} value={d.id}>{d.program} · {d.judul} · {d.status}</option>)}
+  return <div className="fpms-float-notes">
+    {!open?<button type="button" className="fpms-notes-launch" onClick={()=>setOpen(true)} aria-label="Buka catatan dan pengajuan">✎<span>Notes</span></button>:
+    <section className="fpms-notes-panel" aria-label="Catatan dan pengajuan">
+      <header className="fpms-notes-head"><div><b>Catatan & Pengajuan</b><small>FPMS · catatan tersimpan di perangkat</small></div><div className="fpms-notes-head-actions"><button type="button" onClick={()=>setOpen(false)} aria-label="Minimalkan">—</button><button type="button" onClick={()=>{setOpen(false);setTab('notes')}} aria-label="Tutup">×</button></div></header>
+      <div className="fpms-notes-tabs"><button type="button" className={tab==='notes'?'active':''} onClick={()=>setTab('notes')}>Notes</button><button type="button" className={tab==='request'?'active':''} onClick={()=>setTab('request')}>Pengajuan WhatsApp</button></div>
+      {tab==='notes'?<div className="fpms-notes-body"><label>Catatan pribadi / pengingat</label><textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={10} placeholder="Tulis catatan, kebutuhan, atau pengingat di sini…"/><p>Catatan tersimpan otomatis pada browser/perangkat ini dan tidak mengubah RAB.</p><button type="button" className="primary" onClick={()=>setTab('request')}>Buat pengajuan dari RAB →</button></div>:
+      <div className="fpms-notes-body">
+        <label>Tanggal rekap</label><input type="date" id="fpms-wa-date" defaultValue={new Date().toISOString().slice(0,10)}/>
+        <label>Pilih RAB</label><select value={rabId} onChange={e=>setRabId(e.target.value)}><option value="">Pilih dokumen RAB…</option>{docs.map(d=><option key={d.id} value={d.id}>{d.program} · {d.judul}</option>)}</select>
+        {activeDoc&&<div className="fpms-rab-summary"><b>{activeDoc.program} · {activeDoc.status}</b><span>{activeDoc.judul} · {activeDoc.lokasi||'Lokasi belum diisi'}</span><small>Rincian dan nominal bersumber dari RAB terpilih. Setiap baris dapat memiliki tujuan pembayaran berbeda.</small></div>}
+        <div className="fpms-notes-choice"><button type="button" className={jenis==='bantuan'?'active':''} onClick={()=>setJenis('bantuan')}>BUYD / FFC</button><button type="button" className={jenis==='operasional'?'active':''} onClick={()=>setJenis('operasional')}>Operasional</button></div>
+        <label>{jenis==='bantuan'?'Pilih rincian implementasi':'Pilih rincian operasional'}</label>
+        <select value={itemId} onChange={e=>setItemId(e.target.value)}><option value="">Pilih rincian RAB…</option>{available.map(x=><option key={x.id} value={x.id}>{x.uraian} · {rupiah(nilaiItem(x))}</option>)}</select>
+        {chosen&&<div className="fpms-rab-summary"><b>{chosen.uraian}</b><span>{fmtQty((Number(chosen.qty)||0)*(Number(chosen.frekuensi)||1))} {chosen.satuan||''} × {rupiah(chosen.harga_satuan)} = {rupiah(nilaiItem(chosen))}</span></div>}
+        {jenis==='operasional'&&<><label>Cash ke (nama penerima)</label><input value={cashTo} onChange={e=>setCashTo(e.target.value)} placeholder="Nama penerima cash"/></>}
+        <button type="button" className="primary" onClick={addDraft}>+ Tambahkan ke daftar pengajuan</button>
+        <div className="fpms-select-list">
+          <div className="fpms-select-list-head"><b>Daftar pengajuan WhatsApp</b><small>{drafts.length} item · Total {rupiah(total)}</small></div>
+          {!drafts.length&&<p style={{padding:10}}>Belum ada pengajuan. Tambahkan rincian dari RAB di atas.</p>}
+          {drafts.map((x,i)=><div className="fpms-wa-draft" key={x.id}>
+            <div className="fpms-wa-draft-title"><b>{i+1}. {x.program==='BUYD'?'Beras BUYD':x.program==='FFC'?'Catering FFC':'Operasional'}</b><button type="button" onClick={()=>removeDraft(x.id)}>Hapus</button></div>
+            <label>Nama lokasi / pesantren / panti</label><input value={x.place||x.title} onChange={e=>patchDraft(x.id,{place:e.target.value})}/>
+            <div className="fpms-rab-summary"><span>{fmtQty(x.qty)} {x.program==='BUYD'?'kg':x.program==='FFC'?'porsi':x.unit} @ {rupiah(x.price)} = <b>{rupiah(x.total)}</b></span><small>Sumber: {x.docTitle} · item RAB: {x.title}</small></div>
+            {x.jenis==='operasional'?<><label>Cash ke</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})}/></>:
+            <>
+              <label>Tujuan pembayaran untuk pengajuan ini</label>
+              <select value={x.payment.type} onChange={e=>patchPayment(x.id,{...makePayment(x.program),type:e.target.value,name:e.target.value==='vendor_sr'?makePayment(x.program).name:'',bank:e.target.value==='vendor_sr'?makePayment(x.program).bank:'',account:e.target.value==='vendor_sr'?makePayment(x.program).account:''})}>
+                <option value="vendor_sr">Vendor SR (konfirmasi GA)</option><option value="jejaring">Jejaring</option><option value="vendor_lain">Vendor lain</option>
               </select>
-              {activeDoc && <div className="fpms-rab-summary"><b>{activeDoc.program} · {activeDoc.status}</b><span>{activeDoc.lokasi || 'Lokasi belum diisi'}</span><small>Rincian otomatis mengikuti item RAB terpilih. Total dokumen: {rupiah(items.reduce((s,x)=>s+nilaiItem(x),0))}</small></div>}
-              <div className="fpms-notes-choice">
-                <button type="button" className={jenis==='bantuan'?'active':''} onClick={()=>setJenis('bantuan')}>Bantuan implementasi</button>
-                <button type="button" className={jenis==='operasional'?'active':''} onClick={()=>setJenis('operasional')}>Operasional</button>
-              </div>
-              {activeDoc && (
-                <>
-                  <div className="fpms-select-list">
-                    <div className="fpms-select-list-head"><b>{jenis==='bantuan'?'Rincian bantuan implementasi':'Rincian operasional'}</b><small>{selectedItems.length} dipilih · {rupiah(totalSelected)}</small></div>
-                    {available.map(x=><label className="fpms-rab-row" key={x.id}>
-                      <input type="checkbox" checked={selected.includes(String(x.id))} onChange={e=>setSelected(old=>e.target.checked?[...old,String(x.id)]:old.filter(id=>id!==String(x.id)))}/>
-                      <span><b>{x.uraian}</b><small>{fmtQty(x.qty)} {x.satuan || ''} × {fmtQty(x.frekuensi || 1)} × {rupiah(x.harga_satuan)} = {rupiah(nilaiItem(x))}</small></span>
-                    </label>)}
-                    {!available.length && <p>Belum ada rincian pada bagian ini di RAB terpilih.</p>}
-                  </div>
-                  {jenis==='bantuan' ? (
-                    <>
-                      {activeDoc.program==='BUYD' ? <label>Nama pesantren / panti (opsional, jika ingin mengganti uraian RAB)<input value={customTitle} onChange={e=>setCustomTitle(e.target.value)} placeholder="Nama pesantren / panti"/></label>
-                      : <label>Lokasi FFC (opsional, jika ingin mengganti lokasi RAB)<input value={lokasi} onChange={e=>setLokasi(e.target.value)} placeholder="Nama lokasi FFC"/></label>}
-                      <label>Kirim ke</label>
-                      <select value={vendor} onChange={e=>setVendor(e.target.value)}>
-                        <option value="vendor_sr">Opsi 1 · Vendor SR (konfirmasi GA)</option>
-                        <option value="jejaring">Opsi 2 · Jejaring</option>
-                        <option value="vendor_lain">Opsi 3 · Vendor lain</option>
-                      </select>
-                      {vendor!=='vendor_sr' && <label>Nama jejaring / vendor<input value={manualVendor} onChange={e=>setManualVendor(e.target.value)} placeholder="Isi nama tujuan"/></label>}
-                      {vendor==='vendor_sr' && <div className="fpms-rab-summary"><b>Detail tujuan transfer</b><span>{activeDoc.program==='BUYD'?'BCA · 8692238906 · Indrawati':'Eka Febriansyah · Dana 081392142708'}</span><small>Pengajuan hanya menyiapkan pesan. Konfirmasi detail pembayaran dengan GA sebelum transaksi.</small></div>}
-                    </>
-                  ) : (
-                    <label>Cash ke (nama penerima)<input value={cashTo} onChange={e=>setCashTo(e.target.value)} placeholder="Nama penerima cash"/></label>
-                  )}
-                  <div className="fpms-wa-actions">
-                    <button type="button" className="primary" onClick={kirimWA}>Kirim via WhatsApp ↗</button>
-                    <button type="button" onClick={salinPesan}>Salin format</button>
-                  </div>
-                  {statusMsg && <p className="fpms-notes-status" role="status">{statusMsg}</p>}
-                  <p className="fpms-notes-foot">Nominal dihitung dari qty × frekuensi × harga satuan pada RAB. Periksa kembali rincian dan penerima sebelum mengirim.</p>
-                </>
-              )}
-              {!activeDoc && <p>Pilih dokumen RAB untuk memuat rincian bantuan dan operasional.</p>}
-            </div>
-          )}
-        </section>
-      )}
-    </div>
-  )
+              {x.payment.type==='vendor_sr'?<div className="fpms-rab-summary"><b>Detail transfer Vendor SR</b><span>{x.payment.bank} · {x.payment.account} · {x.payment.name}</span><small>Konfirmasi GA sebelum transfer.</small></div>:
+              <><label>Nama penerima / jejaring / vendor</label><input value={x.payment.name||''} onChange={e=>patchPayment(x.id,{name:e.target.value})} placeholder="Nama penerima"/><label>Bank / dompet digital</label><input value={x.payment.bank||''} onChange={e=>patchPayment(x.id,{bank:e.target.value})} placeholder="Nama bank / Dana"/><label>Nomor rekening / tujuan</label><input value={x.payment.account||''} onChange={e=>patchPayment(x.id,{account:e.target.value})} placeholder="Nomor rekening atau nomor tujuan"/><label>Catatan pembayaran</label><input value={x.payment.note||''} onChange={e=>patchPayment(x.id,{note:e.target.value})} placeholder="Opsional"/></>}
+            </>}
+          </div>)}
+        </div>
+        {drafts.length>0&&<><label>Preview pesan WhatsApp</label><textarea rows={Math.min(12,Math.max(5,drafts.length*2))} readOnly value={message}/><div className="fpms-rab-summary"><b>Total keseluruhan: {rupiah(total)}</b><small>Setiap pengajuan memiliki tujuan pembayaran masing-masing. Nominal sumber mengikuti RAB.</small></div><div className="fpms-wa-actions"><button type="button" className="primary" onClick={sendWA}>Kirim rekap via WhatsApp ↗</button><button type="button" onClick={copyMessage}>Salin format</button></div></>}
+        {statusMsg&&<p className="fpms-notes-status" role="status">{statusMsg}</p>}
+        <p className="fpms-notes-foot">Format tetap berupa daftar bernomor seperti contoh WhatsApp. Periksa kembali lokasi, nominal, dan penerima sebelum mengirim. Membuka WhatsApp tidak otomatis mengirim pesan.</p>
+      </div>}
+    </section>}
+  </div>
 }
