@@ -72,7 +72,7 @@ export default function AsetPage() {
   const [info, setInfo] = useState('')
   const kenal = useMemo(() => [...new Set(jadwal.flatMap((r) => r.relawan || []))], [jadwal])
   // data awal form jadwal diisi dari aset (sama seperti memilih "Ambil dari data aset" di halaman Jadwal)
-  const awalJadwal = (a) => ({ ...JADWAL_KOSONG, aset_id: a.id, lokasi: a.nama, kota: a.kota || '', jumlah_pm: a.jumlah_pm ?? '', program: a.program || 'FFC', satuan: a.program === 'BUYD' ? 'kg' : 'porsi', latitude: a.latitude ?? '', longitude: a.longitude ?? '', lokasi_maps: a.lokasi_maps || '' })
+  const awalJadwal = (a) => { const program = (a.programs?.length ? a.programs : (a.program ? [a.program] : ['FFC']))[0]; return { ...JADWAL_KOSONG, aset_id: a.id, lokasi: a.nama, kota: a.kota || '', jumlah_pm: a.jumlah_pm ?? '', program, programs: [program], satuan: program === 'BUYD' ? 'kg' : 'porsi', latitude: a.latitude ?? '', longitude: a.longitude ?? '', lokasi_maps: a.lokasi_maps || '' } }
   const nDup = useMemo(() => {
     const m = {}
     rows.forEach((a) => { const k = normTeks(a.nama); if (k) m[k] = (m[k] || 0) + 1 })
@@ -88,9 +88,9 @@ export default function AsetPage() {
     const kw = q.trim().toLowerCase()
     return rows
       .filter((a) =>
-        (!kw || `${a.nama} ${a.kota} ${a.cluster} ${a.pic} ${a.no_hp}`.toLowerCase().includes(kw)) &&
+        (!kw || `${a.nama} ${a.kota} ${a.cluster} ${a.pic} ${a.no_hp} ${(a.programs?.length ? a.programs : (a.program ? [a.program] : [])).join(' ')}`.toLowerCase().includes(kw)) &&
         (!fk.length || fk.includes(String(a.kota || ''))) && (!fc.length || fc.includes(String(a.cluster || ''))) &&
-        (!fp.length || fp.includes(a.program || '-')) &&
+        (!fp.length || (a.programs?.length ? a.programs : (a.program ? [a.program] : ['-'])).some((p) => fp.includes(p))) &&
         (!fi.length || fi.includes(String(a.sudah_implementasi))) &&
         (!fa.length || fa.some((f) => cocokAkt(akt.get(a.id), f))))
       .sort((a, b) => {
@@ -156,7 +156,7 @@ export default function AsetPage() {
               <span className="m">{list.filter((a) => a.latitude != null && a.longitude != null).length} dari {list.length} aset (sesuai filter) punya titik lokasi</span>
             </div>
             <PetaSemua height={460} items={list.filter((a) => a.latitude != null && a.longitude != null).map((a) => ({
-              id: a.id, lat: a.latitude, lng: a.longitude, title: a.nama, program: a.program,
+              id: a.id, lat: a.latitude, lng: a.longitude, title: a.nama, program: (a.programs?.length ? a.programs : (a.program ? [a.program] : [])).join(' · '),
               sub: `${a.kota || ''}${a.program ? ' - ' + a.program : ''}${a.jumlah_pm ? ' - ' + a.jumlah_pm + ' PM' : ''}${a.titik_perkiraan ? ' - titik perkiraan' : ''}`,
             }))} />
           </>
@@ -171,7 +171,7 @@ export default function AsetPage() {
                 <td><input type="checkbox" checked={!!a.sudah_implementasi} onChange={(e) => centang(a, e.target.checked)} aria-label="Sudah implementasi" /></td>
                 <td><button type="button" onClick={() => setDetail(a)} title="Lihat detail aset" style={{ background: 'none', border: 0, padding: 0, color: 'var(--a)', font: 'inherit', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>{a.nama}</button>{a.dari_pengajuan && <span className="badge">baru</span>}<br/><StatusJadwalAset asetId={a.id} jadwal={jadwal} dariPengajuan={a.dari_pengajuan} />{(rekomendasiByAset.get(String(a.id)) || []).length > 0 && <span className="badge">{rekomendasiByAset.get(String(a.id)).length} kegiatan</span>}</td>
                 <td>{a.kota}</td><td>{a.cluster}</td>
-                <td>{a.program ? <span className={`tag ${a.program}`}>{a.program}</span> : '-'}</td>
+                <td>{(a.programs?.length ? a.programs : (a.program ? [a.program] : [])).length ? (a.programs?.length ? a.programs : [a.program]).map((p) => <span key={p} className={`tag ${p}`} style={{ marginRight: 4 }}>{p}</span>) : '-'}</td>
                 <td>{a.jumlah_pm ?? '-'}</td><td>{a.pic || '-'}</td><td>{a.no_hp || '-'}</td>
                 <td>{a.status === 'perlu_update' ? 'Perlu update' : a.status === 'terbaru' ? 'Terbaru' : '-'}</td>
                 <td>{a.tahun_aset || '-'}{a.tahun_pembaruan ? ` / ${a.tahun_pembaruan}` : ''}</td>
@@ -269,6 +269,11 @@ function EditAset({ a, close, reload, onHapus, onDokumenChanged, onJadwalkan, on
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
+  const programTerpilih = f.programs?.length ? f.programs : (f.program ? [f.program] : [])
+  function ubahProgramAset(program, checked) {
+    const next = checked ? [...new Set([...programTerpilih, program])] : programTerpilih.filter((p) => p !== program)
+    setF({ ...f, programs: next, program: next[0] || '' })
+  }
 
   async function tambahFoto(e) {
     const files = [...e.target.files].slice(0, 10 - f.foto_urls.length)
@@ -292,6 +297,8 @@ function EditAset({ a, close, reload, onHapus, onDokumenChanged, onJadwalkan, on
   async function simpan(setelahSimpan) {
     if (!f.nama?.trim()) return setErr('Nama aset wajib diisi')
     const { id, dibuat_pada, ...rest } = f
+    rest.programs = [...new Set((Array.isArray(rest.programs) && rest.programs.length ? rest.programs : (rest.program ? [rest.program] : [])).filter((p) => ['FFC', 'BUYD'].includes(p)))];
+    rest.program = rest.programs[0] || null;
     for (const k of ['jumlah_pm', 'kg_beras_per_hari', 'tahun_aset', 'tahun_pembaruan', 'latitude', 'longitude']) rest[k] = rest[k] === '' || rest[k] == null ? null : Number(rest[k])
     for (const k of ['program', 'status', 'implementasi_terakhir', 'kota', 'cluster', 'pic', 'no_hp', 'lokasi_maps', 'story', 'keterangan', 'alamat', 'pimpinan', 'rekomendasi']) if (!rest[k]) rest[k] = null
     if ('link_dokumentasi' in rest) rest.link_dokumentasi = String(rest.link_dokumentasi ?? '').trim() || null
@@ -320,7 +327,14 @@ function EditAset({ a, close, reload, onHapus, onDokumenChanged, onJadwalkan, on
       {inp('pic', 'Nama pengusul / PIC')}{inp('no_hp', 'No. Telp / WhatsApp (08… atau 62…)')}{inp('organisasi', 'Nama organisasi')}
       <label>Alamat pengusul<textarea rows={2} value={f.alamat_pengaju ?? ''} onChange={set('alamat_pengaju')} maxLength={400} /></label>
       <h3 style={{ margin: '16px 0 0' }}>Data pondok / panti</h3>
-      <label>Program<select value={f.program || ''} onChange={set('program')}><option value="">-</option><option>FFC</option><option>BUYD</option></select></label>
+      <label>Program aset (bisa pilih lebih dari satu)</label>
+      <div className="grid2" style={{ margin: '4px 0 8px' }}>
+        {['FFC', 'BUYD'].map((p) => <label key={p} className="card" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: 11, cursor: 'pointer' }}>
+          <input type="checkbox" checked={programTerpilih.includes(p)} onChange={(e) => ubahProgramAset(p, e.target.checked)} />
+          <span><b>{p}</b><small className="m" style={{ display: 'block' }}>{p === 'FFC' ? 'Free Food Car' : 'Beras Untuk Yatim Dhuafa'}</small></span>
+        </label>)}
+      </div>
+      <div className="m" style={{ marginBottom: 8 }}>Satu aset tetap tercatat satu kali. Jumlah bantuan dan RAB ditetapkan terpisah pada setiap Jadwal Aksi sesuai program yang dipilih.</div>
       {inp('cluster', 'Jenis lembaga (cluster)')}{inp('nama', 'Nama pondok / panti / lokasi')}{inp('kota', 'Kota / Kabupaten')}
       <label>Alamat lengkap<textarea rows={3} value={f.alamat ?? ''} onChange={set('alamat')} /></label>
       {inp('jumlah_pm', 'Jumlah santri & pengurus (penerima manfaat)', 'number')}{inp('pimpinan', 'Pimpinan pondok / panti')}{inp('kg_beras_per_hari', 'Konsumsi beras (kg / hari)', 'number')}
