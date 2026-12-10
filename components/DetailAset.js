@@ -54,7 +54,7 @@ export function ProfilIsi({ a, riwayat = KOSONG, tugas = [], dataLama = [], data
       {editable && <B l="No. Telp / WhatsApp">{a.no_hp && (wa ? <a href={wa} target="_blank" rel="noopener noreferrer">{a.no_hp} · Chat WhatsApp</a> : a.no_hp)}</B>}
       {editable && <B l="Nama organisasi">{a.organisasi}</B>}
       {editable && <B l="Alamat pengusul">{a.alamat_pengaju}</B>}
-      <B l="Program">{a.program}</B>
+      <B l="Program">{(a.programs?.length ? a.programs : (a.program ? [a.program] : [])).join(" · ") || a.program}</B>
       <B l="Jenis lembaga (cluster)">{a.cluster}</B>
       <B l="Pimpinan pondok / panti">{a.pimpinan}</B>
       <B l="Tahun perolehan / pembaruan aset">{[a.tahun_aset, a.tahun_pembaruan].some(Boolean) ? `${a.tahun_aset || '-'} / ${a.tahun_pembaruan || '-'}` : ''}</B>
