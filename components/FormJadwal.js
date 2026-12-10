@@ -185,18 +185,16 @@ Tindakan ini tidak dapat dibatalkan.`
       {riwayatOtomatis && <div className="card" style={{ margin: '8px 0', borderColor: 'var(--a)' }}><b>Catatan historis · hanya lihat</b><div className="m">Entri ini berasal dari {f.riwayat_aset_sumber === 'aset_terakhir' ? 'tanggal implementasi terakhir pada profil Data Aset' : 'Riwayat Implementasi / impor data lama'}. Untuk memperbaiki rincian sumber, buka Data Aset → Detail Aset → Riwayat Implementasi, lalu jalankan kembali sinkronisasi riwayat pada halaman ini. Data sumber tidak diubah dari kalender.</div></div>}
       <fieldset disabled={riwayatOtomatis} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {inp('tanggal', 'Tanggal', 'date')}
-      <label>Program untuk aksi ini</label>
-      <div className="grid2" style={{margin:'4px 0 12px'}}>
-        {pilihanProgram.map((p) => <label key={p} className="card" style={{display:'flex',alignItems:'center',gap:9,padding:11,cursor:'pointer',borderColor:programAktif===p?'var(--a)':'var(--b)'}}>
-          <input type="radio" name="program-jadwal" checked={programAktif===p} onChange={() => pilihProgramAksi(p)}/>
-          <span><b>{p}</b><small className="m" style={{display:'block'}}> {p === 'FFC' ? 'Free Food Car · porsi' : 'Beras Untuk Yatim Dhuafa · kg'}</small></span>
-        </label>)}
-      </div>
-      {programAset.length > 1 && <div className="card" style={{margin:'0 0 12px',padding:11,borderColor:'#d6a34a',background:'var(--a2)'}}>
-        <b>Aset terdaftar di FFC dan BUYD</b>
-        <div className="m" style={{marginTop:4}}>Pilih satu program untuk jadwal ini. Jumlah bantuan, satuan, dan harga RAB akan dihitung sendiri-sendiri. Untuk program lainnya, buat Jadwal Aksi baru dengan aset yang sama.</div>
-      </div>}
       <label>Ambil dari data aset (opsional)<AssetPicker assets={aset} value={f.aset_id} onChange={pilihAset} disabled={riwayatOtomatis} /></label>
+      <section className="jadwal-program-section">
+        <div className="jadwal-program-heading">Program untuk aksi ini</div>
+        <div className="jadwal-program-switch">
+          {pilihanProgram.map((p) => <button key={p} type="button" className={programAktif===p?'active':'sec'} onClick={() => pilihProgramAksi(p)} aria-pressed={programAktif===p}>
+            <b>{p}</b><small>{p === 'FFC' ? 'Free Food Car · porsi' : 'Beras Untuk Yatim Dhuafa · kg'}</small>
+          </button>)}
+        </div>
+        {programAset.length > 1 && <p className="jadwal-program-hint">Aset ini terdaftar di dua program. Pilih program untuk jadwal ini; jumlah bantuan dan RAB akan dicatat terpisah. Buat jadwal baru untuk program lainnya.</p>}
+      </section>
       {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.program || 'Program belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
       {inp('kota', 'Kota')}{inp('lokasi', 'Lokasi / nama aset')}{inp('sumber_dana', 'Sumber dana')}
       <label>Pelaksana<select value={f.pelaksana || ''} onChange={set('pelaksana')}><option>SR</option><option>Jejaring</option></select></label>
