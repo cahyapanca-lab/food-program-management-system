@@ -5,7 +5,7 @@ export default function AssetPicker({ assets = [], value = '', onChange, disable
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const selected = assets.find((a) => String(a.id) === String(value))
-  const filtered = useMemo(() => assets.filter((a) => (String(a.nama || '') + ' ' + String(a.kota || '') + ' ' + String(a.program || '')).toLowerCase().includes(query.toLowerCase())).slice(0, 150), [assets, query])
+  const filtered = useMemo(() => assets.filter((a) => (String(a.nama || '') + ' ' + String(a.kota || '') + ' ' + (a.programs?.length ? a.programs.join(' ') : String(a.program || ''))).toLowerCase().includes(query.toLowerCase())).slice(0, 150), [assets, query])
   function choose(id) { onChange(id); setOpen(false); setQuery('') }
   return <>
     <button type="button" className="aset-picker-trigger" disabled={disabled} onClick={() => setOpen(true)}>
