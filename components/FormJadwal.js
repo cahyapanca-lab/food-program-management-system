@@ -24,12 +24,24 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
   const [cl, setCl] = useState(() => tugasTerkait.filter((t) => t.tahap)) // checklist persiapan aksi ini
   const [clBusy, setClBusy] = useState(false)
   const riwayatOtomatis = !!(f.implementasi_aset_id || f.riwayat_aset_sumber)
+  const asetTerpilih = aset.find((a) => String(a.id) === String(f.aset_id))
+  const programAset = asetTerpilih?.programs?.length ? asetTerpilih.programs : (asetTerpilih?.program ? [asetTerpilih.program] : [])
+  const programAktif = f.program || f.programs?.[0] || 'FFC'
+  const pilihanProgram = [...new Set([...(asetTerpilih && programAset.length ? programAset : ['FFC', 'BUYD']), programAktif])]
   const aksiLainPadaAset = (jadwal || []).filter((x) => f.aset_id && String(x.aset_id) === String(f.aset_id) && String(x.id) !== String(f.id || '') && String(x.status_aksi || '').toLowerCase() !== 'dibatalkan').sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const inp = (k, l, t = 'text') => <label>{l}<input type={t} value={f[k] ?? ''} onChange={set(k)} /></label>
   function pilihAset(id) {
     const a = aset.find((x) => String(x.id) === String(id))
-    setF({ ...f, aset_id: id, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program: (a?.programs?.[0] || a?.program || f.program), programs: (a?.programs?.length ? a.programs : (a?.program ? [a.program] : (f.programs || [f.program]))), latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
+    const tersedia = a?.programs?.length ? a.programs : (a?.program ? [a.program] : [])
+    const program = tersedia.includes(programAktif) ? programAktif : (tersedia[0] || programAktif)
+    setF({ ...f, aset_id: id, lokasi: a ? a.nama : f.lokasi, kota: a?.kota || f.kota, jumlah_pm: a?.jumlah_pm ?? f.jumlah_pm, program, programs: [program], satuan: program === 'BUYD' ? 'kg' : 'porsi', latitude: a?.latitude ?? f.latitude, longitude: a?.longitude ?? f.longitude, lokasi_maps: a?.lokasi_maps || f.lokasi_maps })
+  }
+  function pilihProgramAksi(program) {
+    if (program === programAktif) return
+    const adaRincian = [f.jumlah_bantuan, f.rab_harga_satuan, f.rab_keterangan].some((v) => v !== '' && v != null)
+    if (adaRincian && !confirm(`Ganti program aksi ke ${program}? Isian jumlah bantuan dan anggaran RAB akan dikosongkan agar tidak tercampur dengan program sebelumnya.`)) return
+    setF({ ...f, program, programs: [program], satuan: program === 'BUYD' ? 'kg' : 'porsi', jumlah_bantuan: '', rab_frekuensi: 1, rab_harga_satuan: '', rab_keterangan: '' })
   }
   function gps() {
     if (!navigator.geolocation) return setErr('Browser tidak mendukung GPS')
@@ -49,8 +61,9 @@ export default function FormJadwal({ j, aset, kenal, close, reload, onSaved, jad
       if ((f.link_dokumentasi || '').trim() && !/^https?:\/\//i.test(f.link_dokumentasi.trim())) return setErr('Link dokumentasi harus diawali http:// atau https://')
     }
     const { id, ...rest } = f
-    rest.programs = [...new Set((rest.programs?.length ? rest.programs : [rest.program]).filter((p) => ['FFC','BUYD'].includes(p)))];
-    rest.program = rest.programs[0] || rest.program;
+    rest.program = ['FFC','BUYD'].includes(rest.program) ? rest.program : (rest.programs?.[0] || 'FFC');
+    // Satu baris Jadwal Aksi hanya mewakili satu program supaya bantuan dan RAB tidak tercampur.
+    rest.programs = [rest.program];
     rest.selesai = rest.status_aksi === 'terlaksana'
     if (rest.selesai) {
       rest.story_implementasi = (rest.story_implementasi || '').trim() || null
@@ -172,19 +185,19 @@ Tindakan ini tidak dapat dibatalkan.`
       {riwayatOtomatis && <div className="card" style={{ margin: '8px 0', borderColor: 'var(--a)' }}><b>Catatan historis · hanya lihat</b><div className="m">Entri ini berasal dari {f.riwayat_aset_sumber === 'aset_terakhir' ? 'tanggal implementasi terakhir pada profil Data Aset' : 'Riwayat Implementasi / impor data lama'}. Untuk memperbaiki rincian sumber, buka Data Aset → Detail Aset → Riwayat Implementasi, lalu jalankan kembali sinkronisasi riwayat pada halaman ini. Data sumber tidak diubah dari kalender.</div></div>}
       <fieldset disabled={riwayatOtomatis} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       {inp('tanggal', 'Tanggal', 'date')}
-      <label>Program aset / aksi</label>
+      <label>Program untuk aksi ini</label>
       <div className="grid2" style={{margin:'4px 0 12px'}}>
-        {['FFC','BUYD'].map((p) => <label key={p} className="card" style={{display:'flex',alignItems:'center',gap:9,padding:11,cursor:'pointer'}}>
-          <input type="checkbox" checked={(f.programs?.length ? f.programs : [f.program]).includes(p)} onChange={(e) => {
-            const next = e.target.checked ? [...new Set([...(f.programs || [f.program]), p])] : (f.programs || [f.program]).filter((x) => x !== p);
-            if (!next.length) return setErr('Pilih minimal satu program.');
-            setF({ ...f, programs: next, program: next[0], satuan: next.includes('BUYD') && !next.includes('FFC') ? 'kg' : (next.includes('FFC') && !next.includes('BUYD') ? 'porsi' : f.satuan) });
-          }}/>
-          <span><b>{p}</b><small className="m" style={{display:'block'}}> {p === 'FFC' ? 'Food for Children' : 'Beras Untuk Yatim Dhuafa'}</small></span>
+        {pilihanProgram.map((p) => <label key={p} className="card" style={{display:'flex',alignItems:'center',gap:9,padding:11,cursor:'pointer',borderColor:programAktif===p?'var(--a)':'var(--b)'}}>
+          <input type="radio" name="program-jadwal" checked={programAktif===p} onChange={() => pilihProgramAksi(p)}/>
+          <span><b>{p}</b><small className="m" style={{display:'block'}}> {p === 'FFC' ? 'Free Food Car · porsi' : 'Beras Untuk Yatim Dhuafa · kg'}</small></span>
         </label>)}
       </div>
+      {programAset.length > 1 && <div className="card" style={{margin:'0 0 12px',padding:11,borderColor:'#d6a34a',background:'var(--a2)'}}>
+        <b>Aset terdaftar di FFC dan BUYD</b>
+        <div className="m" style={{marginTop:4}}>Pilih satu program untuk jadwal ini. Jumlah bantuan, satuan, dan harga RAB akan dihitung sendiri-sendiri. Untuk program lainnya, buat Jadwal Aksi baru dengan aset yang sama.</div>
+      </div>}
       <label>Ambil dari data aset (opsional)<AssetPicker assets={aset} value={f.aset_id} onChange={pilihAset} disabled={riwayatOtomatis} /></label>
-      {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
+      {aksiLainPadaAset.length > 0 && <div className="card" role="status" style={{ margin: '8px 0 12px', borderColor: '#f5b544', background: '#fffaeb' }}><b style={{ color: '#93370d' }}>⚠️ Aset ini sudah digunakan di {aksiLainPadaAset.length} aksi lain</b><div className="m" style={{ marginTop: 4, color: '#7a2e0e' }}>Aksi baru tetap bisa disimpan. Periksa jadwal berikut agar tidak terjadi penjadwalan ganda yang tidak disengaja:</div>{aksiLainPadaAset.map((x) => <div key={x.id} style={{ marginTop: 5, fontSize: 13, color: '#7a2e0e' }}>• {x.tanggal || 'Tanggal belum diisi'} · {x.program || 'Program belum diisi'} · {x.lokasi || x.kota || 'Lokasi belum diisi'} · {x.status_aksi || 'Terjadwal'}</div>)}</div>}
       {inp('kota', 'Kota')}{inp('lokasi', 'Lokasi / nama aset')}{inp('sumber_dana', 'Sumber dana')}
       <label>Pelaksana<select value={f.pelaksana || ''} onChange={set('pelaksana')}><option>SR</option><option>Jejaring</option></select></label>
       {inp('jejaring', 'Nama jejaring')}{inp('jumlah_bantuan', 'Jumlah bantuan', 'number')}
